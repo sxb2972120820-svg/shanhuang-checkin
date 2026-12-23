@@ -1,0 +1,26 @@
+{
+  "name": "珊皇炼体阁",
+  "short_name": "珊皇炼体阁",
+  "description": "珊皇专属可爱每日健身打卡与日历小本本",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF9FB",
+  "theme_color": "#FFF6F8",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icons/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

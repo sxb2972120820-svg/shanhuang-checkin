@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>珊皇炼体阁 · 每日健身打卡</title>
+  <meta name="description" content="珊皇专属可爱每日健身打卡与日历小本本">
+
+  <!-- iPhone 15 / iOS Safari PWA 优化 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="珊皇炼体阁">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#FFF6F8">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
+  <link rel="manifest" href="./manifest.json">
+
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 柔和梦境装饰光晕 -->
+    <div class="bg-blob blob-1" aria-hidden="true"></div>
+    <div class="bg-blob blob-2" aria-hidden="true"></div>
+
+    <!-- 顶部极简可爱标题区 -->
+    <header class="top-header">
+      <div class="title-row">
+        <div class="title-badge">
+          <svg class="crown-icon" viewBox="0 0 28 22" width="22" height="18" aria-hidden="true">
+            <path d="M3 18 L5.5 6.5 L11 11.5 L14 4 L17 11.5 L22.5 6.5 L25 18 Z" fill="#FFD35C" stroke="#EFA026" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="5.5" cy="5" r="2" fill="#FFE68C"/>
+            <circle cx="14" cy="3" r="2.2" fill="#FFE68C"/>
+            <circle cx="22.5" cy="5" r="2" fill="#FFE68C"/>
+          </svg>
+          <h1 class="app-title">珊皇炼体阁</h1>
+        </div>
+        <div class="stats-pills" aria-label="打卡统计">
+          <span class="mini-pill pink">
+            <span class="pill-dot" aria-hidden="true"></span>
+            连续 <strong id="stat-streak">0</strong> 天
+          </span>
+          <span class="mini-pill butter">
+            累计 <strong id="stat-total">0</strong> 天
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-stack">
+      <!-- 卡片 1：今日打卡 -->
+      <section class="cute-card today-card" id="today-card" aria-label="今日打卡">
+        <div class="card-top-bar">
+          <span class="today-date" id="today-date-label">--月--日 · 星期-</span>
+          <span class="status-chip" id="today-status-chip">待打卡</span>
+        </div>
+
+        <!-- 超萌小兔互动区 -->
+        <div class="mascot-stage" id="mascot-stage">
+          <div class="speech-bubble" id="mascot-speech">今天也要元气满满动一动呀～</div>
+          <div class="mascot-wrap" id="mascot-wrap">
+            <!-- 打卡成功后飘浮的小爱心与星星装饰 -->
+            <span class="deco-float deco-1" aria-hidden="true">💗</span>
+            <span class="deco-float deco-2" aria-hidden="true">✨</span>
+            <span class="deco-float deco-3" aria-hidden="true">🌸</span>
+            <span class="deco-float deco-4" aria-hidden="true">💕</span>
+            <div class="mascot-frame" id="mascot-frame">
+              <img src="./icons/mascot-idle.png?v=2" alt="戴皇冠的元气小兔" class="mascot-img" id="mascot-img" width="138" height="138">
+            </div>
+          </div>
+        </div>
+
+        <!-- 未打卡态操作区 -->
+        <div class="today-action-area" id="today-pending-area">
+          <div class="memo-input-wrap">
+            <input type="text" id="today-note-input" class="cute-input" maxlength="60" placeholder="写一句今天练了啥呀？（可不填，直接打卡）" autocomplete="off">
+          </div>
+          <button type="button" class="jelly-btn" id="checkin-today-btn">
+            <span class="jelly-btn-icon" aria-hidden="true">💗</span>
+            <span>今天练完啦 · 点我打卡</span>
+          </button>
+        </div>
+
+        <!-- 已打卡态展示区 -->
+        <div class="today-done-area hidden" id="today-done-area">
+          <div class="done-banner">
+            <div class="done-headline">
+              <span class="done-check-badge" aria-hidden="true">✓</span>
+              <span>今日已打卡啦！</span>
+              <span class="done-time" id="today-done-time">--:--</span>
+            </div>
+            <p class="done-note hidden" id="today-done-note"></p>
+          </div>
+
+          <!-- 轻量修改备注行（点击“写/改备注”时展开） -->
+          <div class="inline-edit-row hidden" id="today-edit-row">
+            <input type="text" id="today-edit-input" class="cute-input" maxlength="60" placeholder="记录今天练了什么或心情～" autocomplete="off">
+            <button type="button" class="soft-pink-btn" id="today-save-note-btn">保存</button>
+          </div>
+
+          <div class="subtle-links">
+            <button type="button" class="link-pill" id="toggle-edit-note-btn">✏️ 写点备注</button>
+            <button type="button" class="link-pill muted" id="undo-today-btn">取消今日打卡</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 卡片 2：打卡日历 -->
+      <section class="cute-card calendar-card" aria-label="打卡日历">
+        <div class="calendar-header">
+          <div class="cal-month-controls">
+            <button type="button" class="round-nav-btn" id="cal-prev-btn" aria-label="上个月">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <h2 class="cal-month-title" id="cal-month-title">2026年12月</h2>
+            <button type="button" class="round-nav-btn" id="cal-next-btn" aria-label="下个月">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+          <div class="cal-right-meta">
+            <button type="button" class="back-month-btn hidden" id="cal-today-btn">回本月</button>
+            <span class="month-count-pill">本月 <strong id="cal-month-count">0</strong> 天</span>
+          </div>
+        </div>
+
+        <div class="cal-weekdays" aria-hidden="true">
+          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+        </div>
+
+        <div class="cal-grid" id="cal-grid"></div>
+
+        <!-- 选中日期轻量详情条 -->
+        <div class="selected-day-bar" id="selected-day-bar">
+          <div class="selected-day-info">
+            <div class="selected-day-title-row">
+              <span class="selected-day-date" id="sel-date-label">--月--日</span>
+              <span class="selected-day-tag" id="sel-status-tag">未打卡</span>
+            </div>
+            <p class="selected-day-note" id="sel-note-text">点日历上的日期可以查看记录或补打哦～</p>
+          </div>
+          <button type="button" class="day-toggle-btn" id="sel-action-btn">补打卡</button>
+        </div>
+      </section>
+
+      <!-- 苹果15添加桌面极简提示（添加到主屏幕后自动隐藏） -->
+      <p class="ios-tip" id="ios-tip">
+        <span>提示：在 Safari 点底部</span>
+        <svg class="inline-share-svg" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12.5V3.5"/><polyline points="6.5 6.8 10 3.3 13.5 6.8"/><path d="M4.5 9.5v6a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-6"/></svg>
+        <span>→「添加到主屏幕」，桌面一键打开更方便</span>
+      </p>
+    </main>
+  </div>
+
+  <!-- 可爱粉彩爱心礼花画布 -->
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- 补打卡极简小弹窗 -->
+  <div class="modal-backdrop hidden" id="day-modal" role="dialog" aria-modal="true" aria-labelledby="day-modal-title">
+    <div class="cute-modal">
+      <h3 class="modal-title" id="day-modal-title">补打 12月22日 💗</h3>
+      <p class="modal-desc" id="day-modal-desc">那天也运动啦？确认补打这一天吧～</p>
+      <div class="modal-actions">
+        <button type="button" class="soft-gray-btn" id="day-modal-cancel">算啦</button>
+        <button type="button" class="soft-pink-btn primary-sm" id="day-modal-confirm">确认打卡 ✨</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>
