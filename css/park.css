@@ -1,0 +1,225 @@
+/* 让画面延伸到 iPhone 顶部的安全区。未取得画布时保留天空和地面的渐变。 */
+html[data-season] { background: var(--zenith); }
+[data-season] body { background: var(--page-edge); }
+[data-season] .app-shell {
+  background: linear-gradient(var(--zenith) var(--safe-top), var(--page) calc(var(--safe-top) + var(--scene-height) + 165px));
+}
+[data-season] .app-shell::before { content: none; }
+[data-season] .park {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  inset: var(--safe-top) 0 auto;
+  height: calc(var(--scene-height) + 190px);
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(var(--zenith), var(--horizon) 60%, var(--path) 76%),
+    var(--static-garden, none) center / 100% 100%;
+  background-blend-mode: multiply;
+  -webkit-mask-image: linear-gradient(transparent, black 6%, black 87%, transparent);
+  mask-image: linear-gradient(transparent, black 6%, black 87%, transparent);
+}
+#park-view, #park-breeze { position: absolute; inset: 0; width: 100%; height: 100%; }
+#park-view { display: block; }
+[data-season] .mascot-wrap::before, [data-season] .showcase::before {
+  background: radial-gradient(ellipse, var(--shade) 0%, transparent 72%);
+  opacity: calc(var(--ground, 1) * .66);
+  transform: translateX(var(--shade-x)) scaleX(calc(var(--ground, 1) * var(--shade-size)));
+  height: 7%;
+}
+[data-season] .glint { opacity: var(--shine); }
+[data-season] .bunny { filter: var(--fur-light, none); }
+[data-season] .app-title { color: var(--title-ink); text-shadow: 0 2px 0 #fff9; }
+[data-season] .today-date { color: var(--date-ink); text-shadow: 0 1px 2px #fff8; }
+[data-season] .stats {
+  border-color: var(--rim);
+  background: color-mix(in srgb, var(--porcelain) 82%, transparent);
+}
+[data-season] .stats div + div { border-left-color: color-mix(in srgb, var(--ink-sub) 45%, transparent); }
+[data-sky="dark"] .app-title, [data-sky="dark"] .today-date {
+  text-shadow: 0 1px 3px #25264885;
+}
+[data-sky="dark"] .app-title::after { background: #d0939366; }
+[data-sky="dark"] .stats { background: var(--porcelain); }
+
+/* 梅子粉的打卡按钮和爱心保留原来的辨识度。纸张、糖霜和阴影随天空调色。 */
+[data-season] .app-shell, [data-season] dialog {
+  --shadow-card: 0 4px 0 color-mix(in srgb, var(--card-shadow) 9%, transparent),
+    0 9px 24px color-mix(in srgb, var(--card-shadow) 10%, transparent);
+}
+[data-season] .bunny-tool, [data-season] .speech-bubble,
+[data-season] .today-done-area, [data-season] .memo-btn {
+  background: var(--porcelain);
+  border-color: var(--rim);
+  box-shadow: var(--shadow-card);
+  color: var(--ink-main);
+}
+[data-season] .bunny-tool span { color: var(--ink-sub); }
+[data-season] .bunny-tool.ready { background: #fff3d1; }
+[data-season] .bunny-tool.ready span { color: white; background: #ce3b60; }
+[data-season] .memo-btn[aria-expanded=true] { background: #ffe7c2; }
+[data-season] .memo-btn { box-shadow: 0 4px color-mix(in srgb, var(--porcelain) 62%, var(--shade)); }
+[data-season] .speech-bubble { box-shadow: 0 2px 0 #7c435329, 0 5px 14px #79474410; }
+[data-season] .speech-bubble::after { box-shadow: 2px 2px #7c43531e; }
+[data-season] .jelly-btn {
+  background: linear-gradient(var(--button-top), var(--button-base));
+  border-color: var(--button-base);
+  box-shadow: inset 0 2px #ffc0ccbf, 0 4px 0 var(--button-edge), 0 8px 16px #c63f632e;
+}
+[data-season] .jelly-btn:active:enabled { box-shadow: 0 1px var(--button-edge); }
+[data-season] .calendar-card { background: var(--paper); border-color: var(--line); }
+[data-season] .round-nav-btn svg, [data-season] .month-count-pill { background: var(--rose-wash); }
+[data-season] :is(.cal-weekdays, .round-nav-btn, .subtle-links, .selected-day-tag, .ios-tip) { color: var(--ink-sub); }
+[data-season] :is(.selected-day-bar, .month-hint) { border-color: var(--line); }
+[data-season] .selected-day-tag.done { color: #206c50; }
+[data-season] .date-heart { color: var(--strawberry); }
+[data-season] .cal-cell.future { color: color-mix(in srgb, var(--ink-sub) 62%, var(--paper)); }
+[data-season] .cal-cell.today:not(.checked), [data-season] .month-count-pill { color: var(--pink-deep); }
+
+/* 衣橱与扭蛋结果共享首页画面，底部渐隐，避免杂色透到文字和衣片上。 */
+[data-season] .boutique {
+  --window-height: calc(min(210px, 27dvh) + 80px);
+  background: var(--paper);
+  isolation: isolate;
+  border-color: var(--rim);
+}
+[data-season] .boutique[data-panel="closet"] {
+  background: var(--paper);
+  --window-height: calc(var(--fit-height) + 80px);
+}
+[data-season] #park-window {
+  display: block;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: var(--window-height);
+  object-fit: cover;
+  object-position: 50% 34%;
+  -webkit-mask-image: linear-gradient(#000 0%, #000d 40%, #0009 72%, transparent);
+  mask-image: linear-gradient(#000 0%, #000d 40%, #0009 72%, transparent);
+}
+[data-season] .showcase {
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--light-haze) 68%, transparent), transparent 70%);
+}
+[data-season] .boutique-close { color: var(--ink-main); }
+[data-sky="dark"] .boutique :is(#boutique-title, .boutique-close) { color: #fff7ec; text-shadow: 0 1px 4px #34324c70; }
+[data-sky="dark"] #name-bunny { background: #fffbfbdb; width: 36px; height: 36px; margin: 4px; }
+[data-season] .boutique :is(.filter-group, .reset-outfit, .outfit, #closet-empty, #draw:disabled) {
+  color: var(--ink-main);
+  background: var(--mild);
+  border-color: var(--line);
+}
+[data-season] .outfit:disabled { color: var(--ink-sub); background: var(--porcelain); }
+[data-season] :is(.outfit, .reset-outfit)[aria-pressed="true"] {
+  background: var(--rose-wash);
+  border-color: var(--pink-main);
+  color: var(--pink-deep);
+}
+[data-season] .boutique #boutique-message { color: var(--pink-deep); }
+[data-season] .boutique[data-panel="closet"] #boutique-message { color: var(--ink-main); }
+[data-season] .meter-label { color: var(--ink-sub); }
+[data-season] .cute-modal { background: linear-gradient(var(--rose-wash), var(--porcelain) 65%); }
+[data-season] .soft-gray-btn { background: var(--paper); }
+
+/* 风只吹过公园两侧。花瓣、叶子和雪都在角色与按钮的后面。 */
+#park-breeze i {
+  position: absolute;
+  top: 26%;
+  pointer-events: none;
+  opacity: 0;
+  animation: park-fall var(--duration) ease-in-out var(--delay) infinite;
+}
+#park-breeze[data-kind="petal"] i {
+  top: 32%;
+  width: 9px;
+  height: 6px;
+  border-radius: 4% 85% 10% 88%;
+  background: linear-gradient(150deg, #fff5ec, #ff98b5 85%);
+  box-shadow: inset 0 0 0 .6px #da6a855c;
+}
+#park-breeze[data-kind="leaf"] i {
+  top: 32%;
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(115deg, #ffdf88, #ec784d 72%);
+  clip-path: polygon(50% 0, 60% 32%, 81% 12%, 78% 45%, 100% 38%, 67% 76%, 54% 76%, 50% 100%, 46% 76%, 32% 76%, 0 38%, 23% 45%, 19% 12%, 40% 32%);
+}
+@keyframes park-fall {
+  0% { transform: translate(0, 0) rotate(-15deg); }
+  10% { opacity: .83; }
+  22% { transform: translate(var(--drift), 32px) rotate(83deg) scaleY(.63); }
+  42% { transform: translate(-3px, 86px) rotate(155deg); opacity: .68; }
+  68%, 100% { transform: translate(var(--drift), 152px) rotate(243deg) scaleY(.52); opacity: 0; }
+}
+#park-breeze[data-kind="snow"] i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fffeff;
+  box-shadow: 0 0 4px #fff7, 0 1px 1px #797ea232;
+  animation-name: park-snow;
+  animation-timing-function: linear;
+}
+#park-breeze[data-kind="snow"] i:nth-child(3n+1) { width: 4px; height: 4px; }
+#park-breeze[data-kind="snow"] i:nth-child(even) { top: 17%; }
+@keyframes park-snow {
+  0% { transform: translate(0, 0); }
+  12%, 72% { opacity: .92; }
+  29% { transform: translate(var(--drift), 54px); }
+  53% { transform: translate(2px, 101px); }
+  92%, 100% { transform: translate(var(--drift), 180px); opacity: 0; }
+}
+#park-breeze[data-kind="firefly"] i {
+  top: 61%;
+  width: 3px;
+  height: 3px;
+  background: #fffdd7;
+  border-radius: 50%;
+  box-shadow: 0 0 3px 1px #ffed92, 0 0 9px 3px #ffd36582;
+  animation-name: park-glow;
+}
+#park-breeze[data-kind="firefly"] i:nth-child(odd) { top: 45%; }
+@keyframes park-glow {
+  0%, 100% { transform: translate(0, 0); }
+  18%, 65% { opacity: var(--night); }
+  44% { opacity: .08; transform: translate(var(--drift), -20px); }
+  78% { transform: translate(5px, -12px); }
+}
+#park-breeze[data-kind="butterfly"] i {
+  top: 41%;
+  width: 11px;
+  height: 10px;
+  animation: park-flight 24s ease-in-out -3s infinite;
+}
+#park-breeze[data-kind="butterfly"] i::before,
+#park-breeze[data-kind="butterfly"] i::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 6px;
+  height: 8px;
+  border-radius: 70% 80% 35% 75%;
+  transform-origin: 100% 75%;
+  background: linear-gradient(135deg, #fff8c5, #ffc157);
+  border: .75px solid #d68e48;
+  box-shadow: 1px 4px 0 -1px #f2ae66;
+  animation: park-wing .39s infinite alternate ease-in-out;
+}
+#park-breeze[data-kind="butterfly"] i::after { left: 5px; transform-origin: 0 75%; border-radius: 80% 70% 75% 35%; }
+@keyframes park-wing { to { transform: scaleX(.4) scaleY(.96); } }
+@keyframes park-flight {
+  0% { transform: translate(-45px, 6px) rotate(-18deg); }
+  7% { opacity: .88; }
+  15% { transform: translate(2px, -12px) rotate(15deg); }
+  22% { transform: translate(10px, 3px) rotate(-5deg); }
+  35% { opacity: .85; transform: translate(-18px, -16px) rotate(-22deg); }
+  44%, 100% { opacity: 0; transform: translate(-42px, 4px) rotate(-15deg); }
+}
+html:has(dialog[open]) #park-breeze i, html:has(dialog[open]) #park-breeze i::before,
+html:has(dialog[open]) #park-breeze i::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  #park-breeze { display: none; }
+}

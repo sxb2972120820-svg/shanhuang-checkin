@@ -607,20 +607,34 @@ const bunnyLife = (() => {
     }
   }
 
-  reduced.addEventListener('change', () => {
+  let still = reduced.matches;
+  function syncMotion() {
+    if (still === reduced.matches) return;
+    still = reduced.matches;
     for (const id of ['home-bunny', 'preview-bunny']) {
       const root = document.getElementById(id);
+      if (!root) continue;
       root.classList.remove('is-alive');
       root.parentElement.style.removeProperty('--ground');
       const a = actors.get(id);
-      if (a) { a.cue = null; a.ready = false; }
-      if (!reduced.matches && root.dataset.wearing) {
+      if (a) { a.cue = null; a.ready = false; a.ticket = null; a.shadow = null; }
+      if (!still && root.dataset.wearing) {
         wear(id, outfits.styles.find(item => item.id === root.dataset.wearing) || { id: 'original' });
       }
     }
+  }
+  let motionTimer;
+  reduced.addEventListener('change', () => {
+    syncMotion();
+    // 同一帧内快速切换两次时，浏览器可能只派发第一次变化。等设置稳定后再核对。
+    clearTimeout(motionTimer);
+    motionTimer = setTimeout(syncMotion, 100);
   });
-  document.addEventListener('visibilitychange', wake);
-  window.addEventListener('pageshow', wake);
+  function resume() {
+    if (!document.hidden) { syncMotion(); wake(); }
+  }
+  document.addEventListener('visibilitychange', resume);
+  window.addEventListener('pageshow', resume);
   const dialogs = new MutationObserver(wake);
   dialogs.observe(boutique, { attributes: true, attributeFilter: ['open','data-panel','class'] });
   for (const modal of covers) dialogs.observe(modal, { attributes: true, attributeFilter: ['open'] });

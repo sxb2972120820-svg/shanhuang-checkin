@@ -18,9 +18,10 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="manifest" href="./manifest.json">
 
-  <link rel="preload" href="./icons/park.webp" as="image">
   <link rel="preload" href="./icons/bunny.webp" as="image">
+  <script src="./js/park.js"></script>
   <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/park.css">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -51,6 +52,10 @@
     </defs>
   </svg>
   <div class="app-shell">
+    <div class="park" aria-hidden="true" hidden>
+      <canvas id="park-view" width="1200" height="1200"></canvas>
+      <div id="park-breeze"></div>
+    </div>
     <header class="top-header">
       <div>
         <div class="title-badge">
@@ -199,6 +204,7 @@
   </dialog>
 
   <dialog class="boutique" id="boutique" aria-labelledby="boutique-title">
+    <canvas id="park-window" width="1" height="1" aria-hidden="true" hidden></canvas>
     <button type="button" id="name-bunny" class="hidden" aria-label="给小兔取名" aria-haspopup="dialog">
       <svg width="23" height="23" aria-hidden="true"><use href="#pencil"/></svg>
     </button>
