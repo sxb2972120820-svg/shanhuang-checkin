@@ -82,7 +82,7 @@
               <strong>扭蛋</strong>
               <span id="gacha-count"></span>
             </button>
-            <button type="button" class="mascot-wrap" id="mascot-wrap" aria-label="摸摸小兔">
+            <button type="button" class="mascot-wrap" id="mascot-wrap" aria-label="摸摸小兔" aria-description="轻点耳朵、脸颊、肚子或哑铃，小兔会有不同反应">
               <svg class="glint one" aria-hidden="true"><use href="#shine"/></svg>
               <svg class="glint two" aria-hidden="true"><use href="#shine"/></svg>
               <svg class="glint three" aria-hidden="true"><use href="#heart"/></svg>
@@ -199,15 +199,18 @@
   </dialog>
 
   <dialog class="boutique" id="boutique" aria-labelledby="boutique-title">
+    <button type="button" id="name-bunny" class="hidden" aria-label="给小兔取名" aria-haspopup="dialog">
+      <svg width="23" height="23" aria-hidden="true"><use href="#pencil"/></svg>
+    </button>
     <button type="button" class="boutique-close" id="close-boutique" aria-label="关闭">×</button>
     <h2 id="boutique-title" tabindex="-1" autofocus></h2>
     <div class="showcase" id="showcase">
       <svg class="glint one" aria-hidden="true"><use href="#shine"/></svg>
       <svg class="glint two" aria-hidden="true"><use href="#shine"/></svg>
       <img class="machine" src="./icons/gacha.svg" alt="" width="180" height="180">
-      <div class="bunny" id="preview-bunny">
+      <button type="button" class="bunny" id="preview-bunny" aria-label="摸摸试衣的小兔">
         <img src="./icons/bunny.webp" class="mascot-img" alt="小兔试衣" width="180" height="180">
-      </div>
+      </button>
       <span class="capsule" aria-hidden="true"></span>
     </div>
     <p id="boutique-message" role="status"></p>
@@ -245,11 +248,25 @@
     <p id="boutique-error" role="alert"></p>
   </dialog>
 
+  <dialog id="name-dialog" aria-labelledby="name-title">
+    <form method="dialog" class="cute-modal" id="name-form">
+      <h3 class="modal-title" id="name-title">给小兔取个名字</h3>
+      <label for="bunny-name" class="modal-desc">最多 6 个字，留空就叫「小兔」</label>
+      <input class="cute-input" id="bunny-name" maxlength="6" autocomplete="off" placeholder="小兔" autofocus>
+      <p id="name-error" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" class="soft-gray-btn" id="cancel-name">取消</button>
+        <button type="submit" class="soft-pink-btn primary-sm">就叫这个</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   <script src="./js/tailor.js"></script>
   <script src="./js/outfits.js"></script>
+  <script src="./js/bunny.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

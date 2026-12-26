@@ -1,16 +1,18 @@
-const CACHE_NAME = 'shanhuang-cute-v7';
+const CACHE_NAME = 'shanhuang-cute-v8';
 const ASSETS = [
   './',
   './index.html',
   './css/style.css',
   './js/tailor.js',
   './js/outfits.js',
+  './js/bunny.js',
   './js/app.js',
   './manifest.json',
   './icons/favicon.svg',
   './icons/icon-180.png',
   './icons/icon-512.png',
   './icons/gacha.svg',
+  './icons/looks.webp',
   './icons/park.webp',
   './icons/bunny.webp'
 ];

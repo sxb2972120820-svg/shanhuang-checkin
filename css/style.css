@@ -122,7 +122,12 @@ svg { display: block; }
   place-items: center;
   height: var(--scene-height);
 }
-.mascot-wrap { width: 100%; height: 100%; position: relative; border-radius: 45%; }
+.mascot-wrap {
+  width: 100%; height: 100%; position: relative; border-radius: 45%;
+  overflow: visible; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.mascot-wrap:active:enabled, #preview-bunny:active:enabled { transform: none; }
+#preview-bunny { overflow: visible; -webkit-touch-callout: none; }
 .mascot-wrap::before, .showcase::before {
   content: "";
   position: absolute;
@@ -133,25 +138,29 @@ svg { display: block; }
   border-radius: 50%;
   background: #bc71675c;
   filter: blur(2px);
+  opacity: var(--ground, 1);
+  transform: scaleX(var(--ground, 1));
 }
 .bunny { display: block; position: relative; width: 100%; height: 100%; }
 .bunny > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .mascot-wrap::before { bottom: 2.5%; }
 .bunny > svg { filter: drop-shadow(0 1px 1px #7d443635); }
-#home-bunny {
-  width: 94%; height: 94%; margin: 1% auto 0;
-  animation: breathe 3.6s ease-in-out infinite;
-  transform-origin: 50% 90%;
+#home-bunny { width: 94%; height: 94%; margin: 1% auto 0; }
+/* 额外的透明区给耳尖留出空间。保留原图，解码中和减少动态效果时都可直接换装。 */
+.bunny > .bunny-canvas {
+  visibility: hidden;
+  inset: calc(-1 * var(--bleed));
+  width: calc(100% + 2 * var(--bleed));
+  height: calc(100% + 2 * var(--bleed));
 }
-#mascot-wrap.is-done #home-bunny { animation: hop .65s ease, breathe 3.6s .65s ease-in-out infinite; }
+.bunny.is-alive > .bunny-canvas { visibility: visible; }
+.bunny.is-alive > :is(img,svg) { opacity: 0; }
 .glint { position: absolute; width: 18px; height: 22px; pointer-events: none; }
 .glint.one { top: 29%; left: 10%; transform: rotate(-13deg); }
 .glint.two { top: 61%; right: 9%; width: 13px; }
 .glint.three { top: 24%; right: 16%; width: 15px; color: #f98391; transform: rotate(14deg); }
-.is-done .glint.three { animation: beat 1.9s ease-in-out infinite; }
-@keyframes breathe { 50% { transform: translateY(-2px) rotate(1.2deg); } }
-@keyframes hop { 45% { transform: translateY(-13px) rotate(-3deg); } 75% { transform: translateY(0); } }
-@keyframes beat { 50% { transform: translateY(-5px) scale(1.28) rotate(16deg); } }
+.is-done .glint.three { animation: beat 2.7s ease-in-out infinite; }
+@keyframes beat { 50% { transform: translateY(-2px) scale(1.1) rotate(16deg); } }
 
 .bunny-tool {
   color: #74433e;
@@ -386,11 +395,26 @@ dialog::backdrop {
   font-size: 24px;
   color: #996779;
 }
+#name-bunny {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
 
 #boutique-title {
   font-size: 20px;
   font-weight: 800;
   outline: none;
+  margin: 0 auto;
+  max-width: calc(100% - 62px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .showcase {
@@ -415,7 +439,7 @@ dialog::backdrop {
 .boutique.drawing .bunny,
 .boutique:not([data-panel="gacha"]):not(.drawing) .machine { display: none; }
 
-.boutique[data-panel="result"] .bunny { animation: popOut .4s ease-out; }
+.boutique[data-panel="result"] .bunny { animation: reveal .28s ease-out; }
 .boutique.drawing .machine { animation: wiggle .18s linear 4; }
 
 .capsule {
@@ -449,10 +473,7 @@ dialog::backdrop {
   25% { transform: rotate(-6deg); }
   75% { transform: rotate(6deg); }
 }
-@keyframes popOut {
-  0% { transform: scale(.5); }
-  65% { transform: scale(1.08); }
-}
+@keyframes reveal { from { opacity: 0; } }
 
 #boutique-message {
   color: #ae4768;
@@ -584,7 +605,8 @@ dialog::backdrop {
   color: #764644;
   padding: 7px 1px 6px;
 }
-.outfit svg { width: 72px; max-width: 100%; height: 63px; }
+.outfit :is(svg,.mini) { width: 72px; max-width: 100%; height: 63px; }
+.outfit .mini { background: url('../icons/looks.webp') no-repeat; background-size: 600% 500%; }
 .outfit[aria-pressed="true"] {
   border-color: var(--pink-main);
   box-shadow: inset 0 0 0 1px var(--pink-main);
@@ -602,7 +624,7 @@ dialog::backdrop {
   line-height: 18px;
 }
 .outfit:disabled { background: #fffaf7; border-color: #f8eee7; color: #8b6d66; }
-.outfit:disabled svg { opacity: .68; filter: saturate(.7); }
+.outfit:disabled :is(svg,.mini) { opacity: .68; filter: saturate(.7); }
 .outfit:disabled::after {
   content: "";
   position: absolute;
@@ -616,7 +638,7 @@ dialog::backdrop {
 }
 @media (max-height: 690px) {
   .boutique[data-panel="closet"] { --fit-height: clamp(100px, 24dvh, 155px); padding-block: 10px; }
-  .outfit svg { height: 48px; }
+  .outfit :is(svg,.mini) { width: 55px; height: 48px; }
   .outfits, #closet-empty { height: 32dvh; }
   .closet-toolbar { margin: 5px 0; }
 }
@@ -643,7 +665,7 @@ dialog::backdrop {
   z-index: 120;
 }
 
-#day-modal {
+#day-modal, #name-dialog {
   width: min(330px, calc(100vw - 40px));
   margin: auto;
   border: 0;
@@ -651,6 +673,10 @@ dialog::backdrop {
   color: inherit;
   overflow: visible;
 }
+#name-form label { display: block; margin-bottom: 10px; }
+#name-form input { text-align: center; }
+#name-error { margin: 8px 0; font-size: 13px; color: var(--pink-deep); }
+#name-form .modal-actions { margin-top: 16px; }
 
 .cute-modal {
   width: 100%;

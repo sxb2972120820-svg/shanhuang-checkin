@@ -143,8 +143,13 @@ const tailor = (() => {
     ? at(231, 133, art, size, angle ?? -24)
     : at(389, 131, art, size, angle ?? 22);
 
+  // 静态缩略图保留原有绘制顺序。试穿时让袖子、长裤和耳饰随相应关节移动。
+  const piece = (joint, shapes) => `<g data-joint="${joint}">${shapes}</g>`;
+  const sleeves = (color, type, trim, detail = '') =>
+    piece('arms', sleeveShape(color, type, trim) + detail);
+
   // 肩线和手臂跟随底图的高低，衣片不能盖到护腕。
-  function sleeves(color, type = 'puff', trim = 'ivory') {
+  function sleeveShape(color, type = 'puff', trim = 'ivory') {
     if (type === 'none') return '';
     const stroke = edge(color);
     if (type === 'long') {
@@ -212,7 +217,8 @@ const tailor = (() => {
       path('M231 465L299 476L296 491L231 480ZM313 476L377 466L378 481L316 490Z', trim, edge(trim), 3);
   }
 
-  function pants(color, trim = 'ivory') {
+  const pants = (color, trim, detail = '') => piece('legs', trouserShape(color, trim) + detail);
+  function trouserShape(color, trim = 'ivory') {
     return path('M246 392Q305 405 356 392C383 421 366 472 382 502L379 514L392 542L381 554L345 566L331 544L332 532L304 470L294 521L298 530L286 572L244 569L236 540L241 525Q220 437 246 392Z', color) +
       patch('M237 450Q265 493 304 447Q336 495 370 442L349 493L327 491L305 466L291 518L263 551Q278 481 237 450Z', edge(color), .22) +
       path('M241 553L291 558L286 576L245 572ZM340 553L386 538L391 557L349 572Z', trim, edge(trim), 3) +
@@ -280,12 +286,30 @@ const tailor = (() => {
       const layer = thumbnail ? 'body' : view;
       return `<svg class="costume" aria-hidden="true" viewBox="${frame}" stroke-linejoin="round" stroke-linecap="round"><use href="#${id}-${layer}"/></svg>`;
     }
-    return { styles, svg };
+    // 不对整件服装做几何变形。将同一套纸样交给动画组件分层绘制。
+    function layers(item) {
+      const { body, ears, feet, front, back } = item.draw();
+      const parts = { feet, front, back };
+      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      function separate(shapes) {
+        group.innerHTML = shapes || '';
+        for (const part of group.querySelectorAll('[data-joint]')) {
+          const name = part.dataset.joint;
+          parts[name] = (parts[name] || '') + part.innerHTML;
+          part.remove();
+        }
+        return group.innerHTML;
+      }
+      parts.body = separate(body);
+      parts.ears = separate(ears);
+      return { parts, defs: fabrics() };
+    }
+    return { styles, svg, layers };
   }
 
   return {
     path, patch, line, oval, spot, at, repeat, pair, glow, edge,
     bow, heart, flower, star, leaf, sprig, strawberry, cherries, butterfly, ear,
-    sleeves, bodice, collar, sash, skirt, shorts, pants, jacket, socks, shoes, catalog
+    piece, sleeves, bodice, collar, sash, skirt, shorts, pants, jacket, socks, shoes, catalog
   };
 })();

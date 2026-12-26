@@ -5,7 +5,7 @@ const outfits = (() => {
   const {
     path, patch, line, oval, spot, at, repeat, pair, glow, edge,
     bow, heart, flower, star, leaf, sprig, strawberry, cherries, butterfly, ear,
-    sleeves, bodice, collar, sash, skirt, shorts, pants, jacket, socks, shoes, catalog
+    piece, sleeves, bodice, collar, sash, skirt, shorts, pants, jacket, socks, shoes, catalog
   } = tailor;
   const styles = [];
 
@@ -146,15 +146,15 @@ const outfits = (() => {
   }));
 
   design('dance', '香芋街舞', () => ({
-    body: pants('plum','lilac') +
-      line('M247 407Q237 432 248 492L258 551M350 408L364 483L353 475L371 541', '#7cf9ce', 8) +
+    body: pants('plum','lilac',
+      line('M247 407Q237 432 248 492L258 551M350 408L364 483L353 475L371 541', '#7cf9ce', 8)) +
       jacket('lilac','mint') +
       path('M246 367L284 340L302 361L330 346L358 374L341 370L302 391L284 366Z','plum') +
       patch('M247 358L286 333L302 355L338 332L354 358L337 351L302 373L281 349Z','#fffceb') +
       path('M212 299Q219 277 261 301L303 329L338 303Q377 288 387 321L364 349L343 326L303 349L267 323L242 335Z', 'violet') +
       line('M278 330L271 370M332 332L341 371', '#f7ff70', 6) +
       at(223, 309, star('sun'), .65) + at(367, 354, star('sun'), .56),
-    ears: headphones(),
+    ears: piece('head', headphones()),
     feet: shoes('lilac','mint','sport')
   }), full);
 
@@ -182,8 +182,8 @@ const outfits = (() => {
 
   const bolt = () => path('M-26 4L1-29L-4-6L22-12L-9 28L-2-1Z', 'sun', '#bc6429', 2.7);
   design('sprint', '珊瑚晨跑', () => ({
-    body: path('M248 399L352 395Q376 431 371 493L380 526L335 539L306 473L291 543L247 543Q243 514 236 457Z', 'navy') +
-      path('M238 457L291 503L294 489L241 439ZM328 501L371 469L372 486L333 516Z', 'peach') +
+    body: piece('legs', path('M248 399L352 395Q376 431 371 493L380 526L335 539L306 473L291 543L247 543Q243 514 236 457Z', 'navy') +
+      path('M238 457L291 503L294 489L241 439ZM328 501L371 469L372 486L333 516Z', 'peach')) +
       jacket('red', 'ivory') +
       path('M209 288L248 301L286 361L303 345L322 358L362 330L385 356L354 351L309 392L286 381L248 332Z', 'ivory') +
       patch('M244 328L259 332L285 365L301 353L321 368L355 345L358 353L316 385L289 372L282 378Z', 'orange') +
@@ -291,8 +291,8 @@ const outfits = (() => {
     spot(-9,7,6,'#945f47') +
     ['berry','sun','pine','cobalt'].map((color,i) => spot([-23,-13,4,20][i],[-6,-17,-19,-8][i],6.4,color)).join('');
   design('artist', '调色盘', () => ({
-    body: sleeves('pearl','long','blue') +
-      line('M216 292Q217 316 197 316M224 332L239 305M378 344L366 386M353 323L352 361', '#557ccb',7) +
+    body: sleeves('pearl','long','blue',
+      line('M216 292Q217 316 197 316M224 332L239 305M378 344L366 386M353 323L352 361', '#557ccb',7)) +
       shorts('navy', 'blue') + bodice('pearl') +
       path('M260 308L277 306L289 345H325L332 309L347 317L348 370Q370 420 382 464Q304 489 223 463L261 363Z','butter') +
       spot(273,349,5,'cocoa') + spot(334,349,5,'cocoa') +
@@ -469,12 +469,12 @@ const outfits = (() => {
     return shoes('lilac') + at(257,596,slipper,1.08) + at(378,596,slipper,1.08);
   }
   design('cloud', '云朵晚安', () => ({
-    body: pants('lilac','pearl') + jacket('lilac','pearl') +
+    body: pants('lilac','pearl',
+      at(269,469,cloud(),.73) + at(354,500,cloud(),.69,9) +
+      at(351,447,star('butter'),.51) + at(263,525,star('butter'),.5)) + jacket('lilac','pearl') +
       line('M306 328V412', '#fff5f5',5) +
       collar() + repeat(3,i => spot(305,347 + i*24, 4.5,'sun','#bb843b',2)) +
-      at(265,368,cloud(),.67,8) + at(340,389,star('butter'),.49) +
-      at(269,469,cloud(),.73) + at(354,500,cloud(),.69,9) +
-      at(351,447,star('butter'),.51) + at(263,525,star('butter'),.5),
+      at(265,368,cloud(),.67,8) + at(340,389,star('butter'),.49),
     ears: ear(path('M-42-13Q0-28 32-12Q54-13 50 10Q64 36 25 30Q4 7-12 25C-56 46-69-22-42-13Z', 'lilac') +
       line('M-38 2Q-27 16-15 3M12 3Q26 14 38 2', '#704175',4) + at(34,-15,star('butter'),.57),'right',.91,18),
     feet: slippers()
@@ -532,7 +532,7 @@ const outfits = (() => {
       at(305,350,heart('gold'),.48) + sash('butter') + at(275,400,lily()) +
       at(351,497,lily(),.57) + glow(280,508,1,'#e7b567') + glow(318,535,.68,'#e7b567'),
     ears: ear(lily(), 'left',1.22) + ear(at(0,0,leaf(),.78,42) + flower('ivory','gold'), 'right',.82) +
-      line('M209 145Q128 229 204 349M404 131Q476 198 413 310','#c29287',4,'1 10'),
+      piece('head', line('M209 145Q128 229 204 349M404 131Q476 198 413 310','#c29287',4,'1 10')),
     feet: shoes('pearl') + ankleBows('butter')
   }), full, true);
 

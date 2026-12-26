@@ -7,7 +7,9 @@
 
   const STORAGE_KEY = 'shanhuang_cute_v1';
   const LEGACY_KEY = 'shanhuang_liantige_v1';
+  const NAME_KEY = 'shanhuang_bunny_name_v1';
   const { styles, svg } = outfits;
+  const companion = typeof bunnyLife === 'undefined' ? null : bunnyLife;
   const original = { id: 'original', name: '原装小兔' };
   const collection = [original, ...styles];
 
@@ -25,12 +27,13 @@
     '今天辛苦啦，抱一下！',
     '我的哑铃也可以下班啦。'
   ];
-  const PET_SPEECHES = [
-    '耳朵痒！再摸一下？',
-    '这边的哑铃有点沉……',
-    '偷偷给你留了颗草莓。',
-    '珊皇，给你比个心！'
-  ];
+  const PET_SPEECHES = {
+    pet: ['嗯……再摸一会儿。', '手心暖暖的，喜欢。', '低一点头，给你摸摸。'],
+    ear: ['耳朵痒！它自己动的。', '听见啦，珊皇。', '嘘，我在听花开的声音。'],
+    belly: ['呀，这里怕痒！', '刚刚藏了一颗草莓。', '被你发现小肚子啦。'],
+    weight: ['看，稳稳的！', '这一下，算我们一起举的。', '这边再来一下？'],
+    shy: ['好啦好啦，脸都热了。', '等一下，让我害羞一会儿。']
+  };
 
   const WEEKDAY_CN = ['日', '一', '二', '三', '四', '五', '六'];
 
@@ -201,6 +204,7 @@
       if (item.back) bunny.insertAdjacentHTML('afterbegin', svg(item, 'back'));
       bunny.insertAdjacentHTML('beforeend', svg(item, 'front'));
     }
+    companion?.wear(id, item);
   }
 
   function renderRewards() {
@@ -210,6 +214,25 @@
     $('gacha-count').textContent = available ? count : (usedToday ? '今日已扭' : '打卡可扭');
     $('closet-count').textContent = `${state.wardrobe.owned.length}/${styles.length} 套`;
     dressBunny('home-bunny');
+  }
+
+  // 衣橱列表共用一张三倍分辨率的缩略图，避免开门时同时渲染 30 套矢量细节。
+  // 位置按固定 ID 匹配。没加载好、更新中或新增的款式仍能直接使用矢量纸样。
+  const previews = new Image();
+  previews.fetchPriority = 'low';
+  previews.src = './icons/looks.webp';
+  const previewIds = [
+    'berry', 'mint', 'daisy', 'ocean', 'lilac', 'peach',
+    'cocoa', 'cherry', 'tennis', 'dance', 'snow', 'sprint',
+    'skate', 'denim', 'rain', 'matcha', 'mail', 'artist',
+    'teddy', 'rose', 'violet', 'honey', 'lagoon', 'moon',
+    'soda', 'rock', 'cloud', 'holly', 'spell', 'lily'
+  ];
+  function thumbnail(item) {
+    const i = previewIds.indexOf(item.id);
+    if (i < 0 || !previews.naturalWidth) return svg(item, 'thumbnail');
+    const pos = `${i % 6 * 20}% ${Math.floor(i / 6) * 25}%`;
+    return `<span class="mini" aria-hidden="true" style="background-position:${pos}"></span>`;
   }
 
   let ownedOnly = false;
@@ -229,14 +252,66 @@
       const locked = !owned.includes(item.id);
       return `<button type="button" class="outfit" data-id="${item.id}"
         aria-pressed="${wearing === item.id}" ${locked ? 'disabled aria-label="' + item.name + '，未解锁"' : ''}>
-        ${svg(item, 'thumbnail')}<span>${item.name}</span>
+        ${thumbnail(item)}<span>${item.name}</span>
       </button>`;
     }).join('');
     const selected = $('outfits').querySelector('[aria-pressed=true]');
     $('outfits').scrollTop = selected ? selected.offsetTop - $('outfits').clientHeight / 3 : 0;
   }
 
+  let bunnyName = '';
+  let previewSpeechTimer;
+  function readName() {
+    try {
+      bunnyName = (localStorage.getItem(NAME_KEY) || '').trim().slice(0, 6);
+    } catch {
+      bunnyName = '';
+    }
+    $('mascot-wrap').setAttribute('aria-label', '摸摸' + (bunnyName || '小兔'));
+    if ($('boutique').dataset.panel === 'closet') $('boutique-title').textContent = closetTitle();
+  }
+  function closetTitle() {
+    return bunnyName ? bunnyName + '的衣橱' : '小兔衣橱';
+  }
+
+  function bindNameEditor() {
+    const dialog = $('name-dialog');
+    if (!dialog) return; // 离线缓存正在更新时，旧首页仍能打卡、换装。
+    const input = $('bunny-name');
+    $('name-bunny').addEventListener('click', () => {
+      input.value = bunnyName;
+      $('name-error').textContent = '';
+      dialog.showModal();
+      input.focus();
+      input.select();
+    });
+    $('cancel-name').addEventListener('click', () => dialog.close());
+    $('name-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const name = input.value.trim();
+      try {
+        if (name) localStorage.setItem(NAME_KEY, name);
+        else localStorage.removeItem(NAME_KEY);
+      } catch {
+        $('name-error').textContent = '名字没能保存，请检查浏览器存储设置';
+        return;
+      }
+      readName();
+      dialog.close();
+      companion?.perform('preview-bunny', 'pet', -1);
+      previewSpeech(`以后就叫我${bunnyName || '小兔'}吧！`);
+    });
+  }
+
+  function previewSpeech(text) {
+    if ($('boutique').dataset.panel !== 'closet') return;
+    clearTimeout(previewSpeechTimer);
+    $('boutique-message').textContent = text;
+    previewSpeechTimer = setTimeout(renderWearing, 2800);
+  }
+
   function renderWearing() {
+    clearTimeout(previewSpeechTimer);
     const current = collection.find(item => item.id === state.wardrobe.wearing);
     $('boutique-message').textContent = `正在穿「${current.name}」`;
     dressBunny('preview-bunny');
@@ -251,9 +326,11 @@
     const { wearing, owned } = state.wardrobe;
     const complete = owned.length === styles.length;
     dialog.dataset.panel = panel;
+    clearTimeout(previewSpeechTimer);
+    $('name-bunny')?.classList.toggle('hidden', !closet);
     $('boutique-error').textContent = '';
     const resultTitle = justCompleted ? `${styles.length} 套集齐啦！` : '叮！换好啦';
-    $('boutique-title').textContent = closet ? '小兔衣橱' : result ? resultTitle : '小兔扭蛋机';
+    $('boutique-title').textContent = closet ? closetTitle() : result ? resultTitle : '小兔扭蛋机';
     $('closet-panel').classList.toggle('hidden', !closet);
     $('gacha-panel').classList.toggle('hidden', closet);
     $('switch-panel').textContent = closet ? (available ? `去扭蛋 · ${available} 次` : '去扭蛋') : '去衣橱换装';
@@ -269,6 +346,7 @@
     } else {
       if (result) {
         dressBunny('preview-bunny');
+        companion?.perform('preview-bunny', 'show');
         const verb = complete && !justCompleted ? '换上了' : '扭到了';
         const prize = collection.find(item => item.id === wearing);
         $('boutique-message').textContent = `${verb}「${prize.name}」`;
@@ -322,12 +400,17 @@
 
   function bindBoutique() {
     const dialog = $('boutique');
+    bindNameEditor();
+    $('preview-bunny').addEventListener('click', pet);
     $('open-gacha').addEventListener('click', () => showPanel('gacha'));
     $('open-closet').addEventListener('click', () => showPanel('closet'));
     $('switch-panel').addEventListener('click', () =>
       showPanel(dialog.dataset.panel === 'closet' ? 'gacha' : 'closet'));
     $('close-boutique').addEventListener('click', () => dialog.close());
-    dialog.addEventListener('close', finishDraw);
+    dialog.addEventListener('close', () => {
+      clearTimeout(previewSpeechTimer);
+      finishDraw();
+    });
     $('draw').addEventListener('click', drawOutfit);
     $('all-styles').addEventListener('click', () => {
       ownedOnly = false;
@@ -342,11 +425,15 @@
       if (!button || button.disabled) return;
       const id = button.dataset.id;
       if (id !== original.id && !state.wardrobe.owned.includes(id)) return;
-      if (id === state.wardrobe.wearing) return;
+      if (id === state.wardrobe.wearing) {
+        companion?.perform('preview-bunny', 'show', -1);
+        return;
+      }
       if (!saveData(state.records, { ...state.wardrobe, wearing: id })) return;
       $('boutique-error').textContent = '';
       renderRewards();
       renderWearing();
+      companion?.perform('preview-bunny', 'show', collection.findIndex(item => item.id === id) % 2 ? -1 : 1);
       $('closet-panel').querySelectorAll('[data-id]').forEach(el =>
         el.setAttribute('aria-pressed', String(el.dataset.id === id)));
     });
@@ -362,6 +449,18 @@
     $('ios-tip').classList.toggle('hidden', isStandalone);
   }
 
+  function greeting() {
+    const today = getTodayKey();
+    return pickByDate(state.records[today] ? DONE_SPEECHES : IDLE_SPEECHES, today);
+  }
+
+  let speechTimer;
+  function say(text, duration = 4200) {
+    clearTimeout(speechTimer);
+    $('mascot-speech').textContent = text;
+    speechTimer = setTimeout(() => { $('mascot-speech').textContent = greeting(); }, duration);
+  }
+
   function renderTodayCard() {
     const todayKey = getTodayKey();
     const rec = state.records[todayKey];
@@ -370,9 +469,8 @@
     $('today-date-label').textContent = formatTodayTitle(todayKey);
 
     $('mascot-wrap').classList.toggle('is-done', done);
-    $('mascot-speech').textContent = done
-      ? pickByDate(DONE_SPEECHES, todayKey)
-      : pickByDate(IDLE_SPEECHES, todayKey);
+    clearTimeout(speechTimer);
+    $('mascot-speech').textContent = greeting();
 
     $('today-pending-area').classList.toggle('hidden', done);
     $('today-done-area').classList.toggle('hidden', !done);
@@ -498,6 +596,7 @@
     if (key === getTodayKey()) selectToday();
     else state.selectedDate = key;
     renderAll();
+    if (key === getTodayKey()) companion?.perform('home-bunny', 'done');
     launchCuteConfetti();
     showToast(rewards().available > before ? '打卡成功！获得 1 次扭蛋机会 💗' : message);
     return true;
@@ -635,22 +734,71 @@
     state.selectedDate = formatDateKey(now);
   }
 
+  // 轻触只改变表情和气泡，不写入打卡或衣橱。
+  const petCounts = {};
+  let previousTouch = -Infinity, touches = 0;
+  function pet(event) {
+    const preview = event.currentTarget.id === 'preview-bunny';
+    const target = preview ? 'preview-bunny' : 'home-bunny';
+    const rect = $(target).getBoundingClientRect();
+    const x = event.detail ? (event.clientX - rect.left) / rect.width : .5;
+    const y = event.detail ? (event.clientY - rect.top) / rect.height : .36;
+    const now = performance.now();
+    touches = now - previousTouch < 730 ? touches + 1 : 1;
+    previousTouch = now;
+    let kind = 'pet';
+    if (touches >= 3) kind = 'shy';
+    else if (y < .265) kind = 'ear';
+    else if (y > .31 && y < .64 && (x < .333 || x > .648)) kind = 'weight';
+    else if (y >= .51) kind = 'belly';
+    const lines = PET_SPEECHES[kind];
+    const index = petCounts[kind] || 0;
+    const words = bunnyName && kind === 'pet' && index % 3 === 1
+      ? `${bunnyName}最喜欢这样啦。` : lines[index % lines.length];
+    if (preview) previewSpeech(words);
+    else say(words);
+    petCounts[kind] = index + 1;
+    companion?.perform(target, kind, x < .49 ? -1 : 1);
+  }
+
+  function welcome() {
+    const hour = new Date().getHours();
+    const dates = checkinDays().sort();
+    const away = dates.length && dates[dates.length - 1] <= shiftDateKey(getTodayKey(), -3);
+    if (hour >= 22 || hour < 6) {
+      say('哈欠……今晚也要睡个好觉呀。', 5500);
+      companion?.perform('home-bunny', 'sleep');
+    } else if (away) {
+      say('你来啦！给你留了颗草莓。', 5500);
+      companion?.perform('home-bunny', 'hello');
+    }
+  }
+
   function bindEvents() {
     bindBoutique();
     // 在本地午夜换日。主屏幕应用在后台可能被暂停，返回时再核对一次。
     let currentDay = getTodayKey();
+    let hiddenAt = 0;
     let midnightTimer;
     function refreshDate() {
       clearTimeout(midnightTimer);
-      if (document.hidden) return;
+      if (document.hidden) {
+        hiddenAt = Date.now();
+        return;
+      }
       const today = getTodayKey();
       if (currentDay !== today) {
         currentDay = today;
         closeBackfillModal();
+        if ($('name-dialog')?.open) $('name-dialog').close();
         if ($('boutique').open) $('boutique').close();
         selectToday();
         renderAll();
       }
+      if (hiddenAt && Date.now() - hiddenAt >= 30 * 60 * 1000 && !document.querySelector('dialog[open]')) {
+        welcome();
+      }
+      hiddenAt = 0;
       const tomorrow = parseDateKey(shiftDateKey(today, 1));
       midnightTimer = setTimeout(refreshDate, Math.max(1000, tomorrow - Date.now() + 50));
     }
@@ -658,19 +806,9 @@
     window.addEventListener('pageshow', refreshDate);
     refreshDate();
     $('add-note-btn').addEventListener('click', () => setMemoOpen($('memo-wrap').classList.contains('hidden')));
-    let petIndex = 0;
-    $('mascot-wrap').addEventListener('click', () => {
-      $('mascot-speech').textContent = PET_SPEECHES[petIndex++ % PET_SPEECHES.length];
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        $('home-bunny').animate([
-          { transform: 'translateY(0)' },
-          { transform: 'translateY(-10px) rotate(-4deg)' },
-          { transform: 'translateY(0) rotate(2deg)' },
-          { transform: 'translateY(0)' }
-        ], { duration: 420, easing: 'ease-out' });
-      }
-    });
+    $('mascot-wrap').addEventListener('click', pet);
     window.addEventListener('storage', e => {
+      if (e.key === NAME_KEY) return readName();
       if (e.key !== STORAGE_KEY || !e.newValue) return;
       finishDraw();
       loadData();
@@ -777,9 +915,11 @@
 
   function init() {
     loadData();
+    readName();
     state.selectedDate = getTodayKey();
     bindEvents();
     renderAll();
+    welcome();
     registerServiceWorker();
   }
 
