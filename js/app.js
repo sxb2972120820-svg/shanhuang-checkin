@@ -13,29 +13,6 @@
   const original = { id: 'original', name: '原装小兔' };
   const collection = [original, ...styles];
 
-  const IDLE_SPEECHES = [
-    '珊皇，今天一起动一动？',
-    '我热好身啦，等你呢！',
-    '想练什么？今天听你的。',
-    '珊皇，慢慢来，我陪你。'
-  ];
-
-  const DONE_SPEECHES = [
-    '今天这颗心，给珊皇盖上啦！',
-    '练完啦，过来击个掌！',
-    '歇一会儿，喝口水吧。',
-    '今天辛苦啦，抱一下！',
-    '我的哑铃也可以下班啦。'
-  ];
-  const PET_SPEECHES = {
-    pet: ['嗯……再摸一会儿。', '手心暖暖的，喜欢。', '低一点头，给你摸摸。'],
-    ear: ['耳朵痒！它自己动的。', '听见啦，珊皇。', '嘘，我在听花开的声音。'],
-    hello: ['击掌！说好一起练的。', '珊皇，看这里，耶！', '我也和你挥挥手。'],
-    belly: ['呀，这里怕痒！', '刚刚藏了一颗草莓。', '被你发现小肚子啦。'],
-    weight: ['看，稳稳的！', '这一下，算我们一起举的。', '这边再来一下？'],
-    shy: ['好啦好啦，脸都热了。', '等一下，让我害羞一会儿。']
-  };
-
   const WEEKDAY_CN = ['日', '一', '二', '三', '四', '五', '六'];
 
   const state = {
@@ -86,14 +63,6 @@
     const dt = new Date(iso);
     if (Number.isNaN(dt.getTime())) return '';
     return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
-  }
-
-  function pickByDate(list, dateKey) {
-    let hash = 0;
-    for (let i = 0; i < dateKey.length; i++) {
-      hash = (hash * 31 + dateKey.charCodeAt(i)) >>> 0;
-    }
-    return list[hash % list.length];
   }
 
   // ---------------- Storage ----------------
@@ -199,7 +168,7 @@
     const item = collection.find(item => item.id === state.wardrobe.wearing);
     if (bunny.dataset.wearing === item.id) return;
     bunny.dataset.wearing = item.id;
-    bunny.querySelector('img').alt = item === original ? '穿草莓网球衫的兔耳女生' : `穿着${item.name}的兔耳女生`;
+    bunny.querySelector('img').alt = item === original ? '戴小皇冠的白兔' : `穿着${item.name}的小白兔`;
     companion?.wear(id, item);
   }
 
@@ -216,7 +185,7 @@
   // 位置按固定 ID 匹配。没加载好、更新中或新增的款式仍能直接使用矢量纸样。
   const previews = new Image();
   previews.fetchPriority = 'low';
-  previews.src = './icons/looks.webp';
+  previews.src = './icons/rabbit-looks.webp';
   const previewIds = [
     'berry', 'mint', 'daisy', 'ocean', 'lilac', 'peach',
     'cocoa', 'cherry', 'tennis', 'dance', 'snow', 'sprint',
@@ -241,7 +210,7 @@
     $('reset-outfit').setAttribute('aria-pressed', String(wearing === original.id));
     $('closet-empty').classList.toggle('hidden', !ownedOnly || owned.length !== 0);
     $('closet-hint').textContent = rewards().available
-      ? '来扭第一件新衣吧！' : '每天打卡，给小兔扭件新衣吧。';
+      ? '可以扭第一件新衣了。' : '打卡可获得 1 次扭蛋机会。';
     $('outfits').classList.toggle('hidden', ownedOnly && !owned.length);
     const visible = ownedOnly ? styles.filter(item => owned.includes(item.id)) : styles;
     $('outfits').innerHTML = visible.map(item => {
@@ -295,7 +264,7 @@
       readName();
       dialog.close();
       companion?.perform('preview-bunny', 'pet', -1);
-      previewSpeech(`以后就叫我${bunnyName || '小兔'}吧！`);
+      previewSpeech('名字已保存');
     });
   }
 
@@ -309,7 +278,9 @@
   function renderWearing() {
     clearTimeout(previewSpeechTimer);
     const current = collection.find(item => item.id === state.wardrobe.wearing);
-    $('boutique-message').textContent = `正在穿「${current.name}」`;
+    const closer = $('boutique').classList.contains('closer');
+    $('boutique-message').textContent = closer ? current.name : `正在穿「${current.name}」`;
+    $('look-next')?.parentElement.classList.toggle('can-switch', state.wardrobe.owned.length>0);
     dressBunny('preview-bunny');
   }
 
@@ -325,7 +296,7 @@
     clearTimeout(previewSpeechTimer);
     $('name-bunny')?.classList.toggle('hidden', !closet);
     $('boutique-error').textContent = '';
-    const resultTitle = justCompleted ? `${styles.length} 套集齐啦！` : '叮！换好啦';
+    const resultTitle = justCompleted ? `${styles.length} 套集齐啦！` : '换好啦！';
     $('boutique-title').textContent = closet ? closetTitle() : result ? resultTitle : '小兔扭蛋机';
     $('closet-panel').classList.toggle('hidden', !closet);
     $('gacha-panel').classList.toggle('hidden', closet);
@@ -354,7 +325,7 @@
       $('album-progress').max = styles.length;
       $('album-progress').value = owned.length;
       let hint = '没用完的次数可以攒着';
-      if (!available) hint = usedToday ? '今天的扭蛋抽过啦，明天再来吧！' : '今天打个卡，就能扭一次啦！';
+      if (!available) hint = usedToday ? '今天已经扭过了' : '今天打卡后可扭 1 次';
       else if (result) hint = complete ? '再扭一次，小兔会随机换装' : '已穿上新衣，随时可以换装';
       $('gacha-progress').textContent = hint;
       $('draw').disabled = !available;
@@ -380,7 +351,7 @@
     renderRewards();
     dialog.classList.add('drawing');
     $('draw').disabled = $('switch-panel').disabled = true;
-    $('draw').textContent = '咕噜咕噜…';
+    $('draw').textContent = '扭蛋中…';
     $('boutique-message').textContent = '小兔正在换衣服…';
     revealTimer = setTimeout(() => {
       finishDraw();
@@ -394,9 +365,103 @@
     $('switch-panel').disabled = false;
   }
 
+  function wearFromCloset(id) {
+    if (!$('boutique').open || $('boutique').dataset.panel !== 'closet') return;
+    if (id !== original.id && !state.wardrobe.owned.includes(id)) return;
+    if (id === state.wardrobe.wearing) {
+      companion?.perform('preview-bunny', 'show', -1);
+      return;
+    }
+    if (!saveData(state.records, { ...state.wardrobe, wearing: id })) return;
+    $('boutique-error').textContent = '';
+    renderRewards();
+    renderWearing();
+    companion?.perform('preview-bunny', 'show', collection.findIndex(item => item.id === id) % 2 ? -1 : 1);
+    $('closet-panel').querySelectorAll('[data-id]').forEach(el =>
+      el.setAttribute('aria-pressed', String(el.dataset.id === id)));
+  }
+
+  // 放大和收起共用同一只小兔。只有主动换衣时才沿用衣橱的保存流程。
+  function bindCloseUp(dialog) {
+    const toggle=$('look-size');
+    if (!toggle) return;
+    const list=$('outfits');
+    const stage=$('showcase');
+    const enlarged=()=>dialog.classList.contains('closer');
+    let scroll, firstId, press, swiped=false;
+    function setSize(active) {
+      if (active===enlarged()) return;
+      if (active) {
+        scroll=list.scrollTop;
+        firstId=state.wardrobe.wearing;
+      }
+      press=null;
+      dialog.classList.toggle('closer',active);
+      toggle.setAttribute('aria-expanded', String(active));
+      toggle.setAttribute('aria-label',active ? '返回衣橱' : '放大试衣');
+      if (!dialog.open || dialog.dataset.panel!=='closet') return;
+      renderWearing();
+      if (!active) {
+        const current=list.querySelector('[aria-pressed=true]');
+        list.scrollTop=firstId===state.wardrobe.wearing || !current
+          ? scroll : Math.max(0,current.offsetTop-list.clientHeight/3);
+      }
+      if (active) dialog.scrollTop=0;
+      toggle.focus({preventScroll:true});
+    }
+    function change(step) {
+      if (!enlarged() || !state.wardrobe.owned.length) return;
+      const {owned,wearing}=state.wardrobe;
+      const choices=collection.filter(item=>item.id===original.id||owned.includes(item.id));
+      const index=choices.findIndex(item=>item.id===wearing);
+      wearFromCloset(choices[(index+step+choices.length)%choices.length].id);
+    }
+    toggle.addEventListener('click',()=>setSize(!enlarged()));
+    $('look-prev').addEventListener('click',()=>change(-1));
+    $('look-next').addEventListener('click',()=>change(1));
+    dialog.addEventListener('close',()=>setSize(false));
+    dialog.addEventListener('cancel',e=>{
+      if (!enlarged()) return;
+      e.preventDefault();
+      setSize(false);
+    });
+    dialog.addEventListener('keydown',e=>{
+      if (!enlarged() || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key==='ArrowLeft'||e.key==='ArrowRight') {
+        e.preventDefault();
+        change(e.key==='ArrowLeft'?-1:1);
+      }
+    });
+    // 保留轻点互动与系统双指缩放，水平划动只触发一次换装。
+    stage.addEventListener('pointerdown',e=>{
+      swiped=false;
+      press=null;
+      if (!enlarged() || !e.isPrimary || e.button!==0) return;
+      press={id:e.pointerId,x:e.clientX,y:e.clientY};
+      e.target.setPointerCapture?.(e.pointerId);
+    });
+    stage.addEventListener('pointercancel',()=>{press=null;});
+    stage.addEventListener('pointerup',e=>{
+      if (!press || press.id!==e.pointerId) return;
+      const dx=e.clientX-press.x,dy=e.clientY-press.y;
+      press=null;
+      if (Math.abs(dx)<42 || Math.abs(dx)<1.45*Math.abs(dy)) return;
+      swiped=true;
+      change(dx<0?1:-1);
+    });
+    stage.addEventListener('click',e=>{
+      if (swiped && e.detail) {
+        e.preventDefault();
+        e.stopPropagation();
+        swiped=false;
+      }
+    },true);
+  }
+
   function bindBoutique() {
     const dialog = $('boutique');
     bindNameEditor();
+    bindCloseUp(dialog);
     $('preview-bunny').addEventListener('click', pet);
     $('open-gacha').addEventListener('click', () => showPanel('gacha'));
     $('open-closet').addEventListener('click', () => showPanel('closet'));
@@ -420,18 +485,7 @@
       const button = e.target.closest('button[data-id]');
       if (!button || button.disabled) return;
       const id = button.dataset.id;
-      if (id !== original.id && !state.wardrobe.owned.includes(id)) return;
-      if (id === state.wardrobe.wearing) {
-        companion?.perform('preview-bunny', 'show', -1);
-        return;
-      }
-      if (!saveData(state.records, { ...state.wardrobe, wearing: id })) return;
-      $('boutique-error').textContent = '';
-      renderRewards();
-      renderWearing();
-      companion?.perform('preview-bunny', 'show', collection.findIndex(item => item.id === id) % 2 ? -1 : 1);
-      $('closet-panel').querySelectorAll('[data-id]').forEach(el =>
-        el.setAttribute('aria-pressed', String(el.dataset.id === id)));
+      wearFromCloset(id);
     });
   }
 
@@ -446,8 +500,13 @@
   }
 
   function greeting() {
-    const today = getTodayKey();
-    return pickByDate(state.records[today] ? DONE_SPEECHES : IDLE_SPEECHES, today);
+    if (state.records[getTodayKey()]) return '今天辛苦啦！';
+    const h = new Date().getHours();
+    if (h < 5 || h >= 22) return '晚安，做个好梦。';
+    if (h < 11) return '早上好呀！';
+    if (h < 14) return '中午好呀！';
+    if (h < 18) return '下午好呀！';
+    return '晚上好呀！';
   }
 
   let speechTimer;
@@ -564,13 +623,13 @@
     if (done) {
       noteText.textContent = typeof rec.note === 'string' && rec.note.trim()
         ? rec.note.trim()
-        : '这一天也留下了一颗心。';
+        : '这天已完成运动。';
       btn.textContent = '取消打卡';
       btn.classList.add('is-undo');
     } else {
       noteText.textContent = key === todayKey
-        ? '练完来找小兔盖章吧。'
-        : '这天练过了？可以补打哦。';
+        ? '运动后可以在这里打卡。'
+        : '这天运动过的话，可以补打卡。';
       btn.textContent = key === todayKey ? '去打卡' : '补打卡';
       btn.classList.remove('is-undo');
     }
@@ -593,8 +652,7 @@
     else state.selectedDate = key;
     renderAll();
     if (key === getTodayKey()) {
-      const cheer = pickByDate(['done', 'peace'], key);
-      companion?.perform('home-bunny', cheer);
+      companion?.perform('home-bunny', 'done');
     }
     launchCuteConfetti();
     showToast(rewards().available > before ? '打卡成功！获得 1 次扭蛋机会 💗' : message);
@@ -602,7 +660,7 @@
   }
 
   function checkinToday() {
-    if (!addCheckin(getTodayKey(), $('today-note-input').value.trim(), '打卡成功！珊皇今天超级棒 💕')) return;
+    if (!addCheckin(getTodayKey(), $('today-note-input').value.trim(), '今天已打卡')) return;
     $('today-note-input').value = '';
     setMemoOpen(false);
   }
@@ -626,7 +684,7 @@
   function openBackfillModal(dateKey) {
     state.modalDate = dateKey;
     $('day-modal-title').textContent = `补打 ${formatShortDate(dateKey)}`;
-    $('day-modal-desc').textContent = '给这一天也盖上爱心吧？';
+    $('day-modal-desc').textContent = '确认补上这一天的运动记录吗？';
     $('day-modal').showModal();
   }
 
@@ -638,7 +696,7 @@
   function confirmBackfill() {
     if (!state.modalDate) return;
     const key = state.modalDate;
-    if (addCheckin(key, '', `已补打 ${formatShortDate(key)} 啦 ✨`)) closeBackfillModal();
+    if (addCheckin(key, '', `已补打 ${formatShortDate(key)}`)) closeBackfillModal();
   }
 
   function showToast(msg) {
@@ -728,7 +786,6 @@
   }
 
   // 轻触只改变表情和气泡，不写入打卡或衣橱。
-  const petCounts = {};
   let previousTouch = -Infinity, touches = 0;
   function pet(event) {
     const preview = event.currentTarget.id === 'preview-bunny';
@@ -742,33 +799,20 @@
     const touched = companion?.hit?.(target, x, y);
     let kind = 'pet';
     if (touches >= 3) kind = 'shy';
-    else if (y < .122) kind = 'ear';
+    else if (y < .25) kind = 'ear';
     else if (touched) kind = touched;
-    else if (x < .34 && y < .55) kind = 'hello';
-    else if (x >= .67 && y >= .33 && y <= .65) kind = 'weight';
-    else if (y >= .31) kind = 'belly';
-    const lines = PET_SPEECHES[kind];
-    const index = petCounts[kind] || 0;
-    const words = bunnyName && kind === 'pet' && index % 3 === 1
-      ? `${bunnyName}最喜欢这样啦。` : lines[index % lines.length];
-    if (preview) previewSpeech(words);
-    else say(words);
-    petCounts[kind] = index + 1;
-    const action = kind === 'hello' && index % lines.length === 1 ? 'peace' : kind;
-    companion?.perform(target, action, x < .49 ? -1 : 1);
+    else if (x < .34 && y < .63) kind = 'hello';
+    else if (x >= .65 && y >= .34 && y <= .73) kind = 'weight';
+    else if (y >= .51) kind = 'belly';
+    // 摸耳朵、脸颊和小道具时只用动作回应，试衣时始终能看清衣服名。
+    if (kind === 'hello' && !preview) say('击掌！', 1500);
+    companion?.perform(target, kind, x < .49 ? -1 : 1);
   }
 
   function welcome() {
     const hour = new Date().getHours();
-    const dates = checkinDays().sort();
-    const away = dates.length && dates[dates.length - 1] <= shiftDateKey(getTodayKey(), -3);
-    if (hour >= 22 || hour < 6) {
-      say('哈欠……今晚也要睡个好觉呀。', 5500);
-      companion?.perform('home-bunny', 'sleep');
-    } else if (away) {
-      say('你来啦！给你留了颗草莓。', 5500);
-      companion?.perform('home-bunny', 'hello');
-    }
+    if (hour >= 22 || hour < 5) companion?.perform('home-bunny', 'sleep');
+    else companion?.perform('home-bunny', 'hello');
   }
 
   function bindEvents() {
@@ -776,9 +820,9 @@
     // 在本地午夜换日。主屏幕应用在后台可能被暂停，返回时再核对一次。
     let currentDay = getTodayKey();
     let hiddenAt = 0;
-    let midnightTimer;
+    let clockTimer;
     function refreshDate() {
-      clearTimeout(midnightTimer);
+      clearTimeout(clockTimer);
       if (document.hidden) {
         hiddenAt = Date.now();
         return;
@@ -792,12 +836,17 @@
         selectToday();
         renderAll();
       }
+      clearTimeout(speechTimer);
+      $('mascot-speech').textContent = greeting();
       if (hiddenAt && Date.now() - hiddenAt >= 30 * 60 * 1000 && !document.querySelector('dialog[open]')) {
         welcome();
       }
       hiddenAt = 0;
-      const tomorrow = parseDateKey(shiftDateKey(today, 1));
-      midnightTimer = setTimeout(refreshDate, Math.max(1000, tomorrow - Date.now() + 50));
+      // 只在本地问候时段切换和午夜唤醒，不反复刷新页面。
+      const next = new Date();
+      const hour = [5, 11, 14, 18, 22, 24].find(h => h > next.getHours());
+      next.setHours(hour, 0, 0, 0);
+      clockTimer = setTimeout(refreshDate, Math.max(1000, next - Date.now() + 50));
     }
     document.addEventListener('visibilitychange', refreshDate);
     window.addEventListener('pageshow', refreshDate);

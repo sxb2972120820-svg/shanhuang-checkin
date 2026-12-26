@@ -1,367 +1,540 @@
-// id 为已发布的衣橱编号，保留顺序、中文名和获得状态。
+// 每一款都可以单独改版。已发布的 id 用于本地解锁记录，不随名称或排序变化。
 const outfits = (() => {
   'use strict';
 
-  const {path,patch,line,spot,oval,at,repeat,pair,glow,edge,colors,
-    bow,heart,flower,star,leaf,sprig,strawberry,cherries,butterfly,
-    cloth,littleButton,arms,top,collar,placket,belt,skirt,shorts,pants,socks,shoes,catalog}=tailor;
-  const styles=[];
-  const regular='-20 326 896 784', long='-130 313 1120 980', gown='-378 300 1616 1414';
-  function design(id,name,draw,frame=regular) { styles.push({id,name,draw,frame}); }
+  const {
+    path, patch, line, oval, spot, at, repeat, pair, glow, edge,
+    bow, heart, flower, star, leaf, sprig, strawberry, cherries, butterfly, ear,
+    piece, sleeves, bodice, collar, sash, skirt, shorts, pants, jacket, socks, shoes, catalog
+  } = tailor;
+  const styles = [];
 
-  const clip=(shape,k=.9,tilt=24)=>at(502,209,shape,k,tilt);
-  const tie=(color,trim='gold',extra='')=>at(403,535,bow(color,trim,true)+extra,.89,12);
-  const pin=(shape,k=.85)=>at(534,532,shape,k,11);
-  const badge=(shape,x=443,y=730,k=.9)=>at(x,y,shape,k,5);
-  const beltBow=(color,trim,motif='')=>badge(bow(color,trim,true)+at(0,0,motif,.6),452,728,1.42);
-  const lace=(x,y,w,n=12)=>repeat(n,i=>oval(x+(i+.5)*w/n,y+Math.sin((i+.5)*Math.PI/n)*12,w/n*.56,9,'milk','#c59591',1.4));
-  const number=path('M419 521L509 524L508 545L460 628L424 626L474 551L420 550Z','pearl','#216571',3)+
-    line('M426 531L496 533L447 616','#377886',3);
-  const trainers=(color,high=false)=>socks('milk',color,high)+shoes('milk',color,'sport');
-  const mary=(color,high=false)=>socks('milk',color,high)+shoes(color,'milk')+at(363,1644,bow(color),.67)+at(537,1624,bow(color),.69,-9);
-
-  // 01–06  果园和球场
-  design('berry','莓莓甜心',()=>({
-    body:top('petal','milk','puff','dots')+collar('milk','berry')+placket('berry')+
-      pin(strawberry(),1.05)+at(473,478,bow('berry','gold',true),.89),
-    waist:skirt('petal','milk','flare','',strawberry())+belt('berry')+beltBow('berry','milk',heart('gold')),
-    head:clip(bow('berry','gold',true)+at(0,-4,strawberry(),.73),1.08),
-    braid:tie('berry','milk'),feet:mary('berry')
-  }));
-  design('mint','薄荷球衣',()=>({
-    body:top('mint','navy','short','pin')+collar('milk','navy','sport')+
-      line('M299 452L315 425M560 458Q592 466 605 496','#27597d',10)+number+pin(star('sun'),.67),
-    waist:shorts('navy','mint')+belt('navy','mint')+badge(bow('milk','mint',true),442,734,.65)+at(510,940,star('mint'),.84),
-    head:clip(star('mint')+at(25,22,star('milk'),.58)),braid:tie('navy','mint'),feet:trainers('mint',true)
-  }));
-  design('daisy','柠檬雏菊',()=>({
-    body:top('milk','butter','puff')+collar('milk','sun')+
-      cloth('M332 425L366 409L399 520L513 529L538 437L565 448L539 693L336 703L343 585L357 539Z','butter')+
-      littleButton(376,542,'caramel',10)+littleButton(525,548,'caramel',10)+pin(flower('milk','sun'),.88)+
-      path('M418 591Q450 604 494 593L483 641Q436 674 408 635Z','butter')+at(447,622,flower(),1.12),
-    waist:skirt('butter','milk','bell','',flower())+belt('sun','milk')+badge(flower(),448,736,1.32),
-    feet:mary('cream'),head:clip(sprig()+at(-28,-9,flower(),.69)+at(25,14,flower(),.7)+flower('milk','sun')),
-    braid:tie('sun','cream',flower('milk','sun'))
-  }),long);
-  design('ocean','海盐水手',()=>({
-    body:top('pearl','navy')+collar('navy','milk','sailor')+
-      line('M438 498L470 530L500 495','#f4fafc',5)+at(469,517,bow('red','gold',true),1.18,7)+pin(star('gold'),.67),
-    waist:skirt('navy','milk','pleat')+belt('navy','pearl')+littleButton(372,720,'gold',9)+littleButton(508,736,'gold',9),
-    feet:mary('navy',true),head:clip(bow('navy','gold',true)+at(0,0,star(),.58),1.03),braid:tie('navy','milk')
-  }));
-
-  const wrap=(color,trim,detail='')=>cloth('M340 496Q381 516 460 571Q516 529 576 506L566 610L539 679L535 733L342 725L351 655Z',color)+
-    line('M349 512Q403 544 451 583L565 517',colors[trim][2],6)+
-    patch('M420 605L350 647L428 620L373 674L463 616L543 632L485 611L562 569',edge(color),.22)+detail;
-  const ankle=(color)=>shoes(color,'milk')+
-    line('M315 1520L380 1577L332 1618M367 1514L327 1571L381 1613M501 1506L559 1555L505 1600M559 1502L498 1550L557 1591',colors[color][2],7)+
-    at(357,1615,bow(color,'milk',true),.68,12)+at(529,1596,bow(color,'milk',true),.72,-13);
-  const stars=(color='milk')=>repeat(5,i=>at(340+i*49,869+i%3*41,star(color),.38+i%2*.28,13*i));
-
-  design('lilac','星光芭蕾',()=>({
-    body:top('pearl','lilac','puff')+wrap('lilac','pearl',badge(star('gold'),454,566,1.06))+
-      line('M428 478L510 610M515 474L416 604','#fff7eacc',4),
-    waist:skirt('lilac','pearl','flare')+skirt('silk','pearl','tutu')+stars('gold')+
-      belt('violet','lilac')+badge(bow('lilac','gold',true),384,718,1.33),
-    feet:socks('pearl','lilac')+ankle('lilac'),
-    head:clip(star('gold')+at(-32,1,glow(0,0,1.3))+at(25,29,star('lilac'),.71)),braid:tie('lilac','milk',star())
-  }));
-
-  function straps(color,trim,cut='normal') {
-    const over='M330 419L360 409L386 537L509 551L541 440L567 451L541 566L530 730L339 714L351 620L344 553L356 542Z';
-    return cloth(over,color,cut==='denim'?'weave':'')+
-      line('M341 422L370 554Q411 540 522 560L554 449','#fff7ebb3',3,'6 4')+
-      littleButton(372,553,trim,10)+littleButton(519,566,trim,10)+
-      path('M397 582Q441 592 487 587L484 647L441 662L399 642Z',color,edge(color),2)+
-      line('M405 595L407 634L442 654L477 642L480 595',colors[trim][2],3,'6 4');
+  // 衣身用于衣橱缩略图。后层可放翅膀、头纱等需要被身体部分遮住的装饰。
+  function design(id, name, draw, frame, back = false) {
+    styles.push({ id, name, draw, frame, back });
   }
-  design('peach','蜜桃背带',()=>({
-    body:top('milk','peach','short','pin')+straps('peach','butter')+badge(heart('pink'),445,620,.91),
-    waist:shorts('peach','milk','denim')+belt('peach','butter')+badge(heart('milk'),509,828,1.45)+
-      line('M407 731L394 893Q460 906 465 839','#fff8d9',3,'8 5'),
-    head:clip(bow('peach','milk',true)+at(0,0,heart('milk'),.7)),
-    braid:tie('peach','milk'),feet:trainers('peach')
+  const long = '161 262 283 257';
+  const full = '158 264 283 315';
+
+  const ankleBows = color => at(263, 577, bow(color), .42, 14) + at(368, 577, bow(color), .42, -12);
+  const headBow = (color, badge, side) => ear(bow(color, 'gold', true) + at(0, 0, badge, .65), side, 1.06);
+  const hem = (motif, size = .6) => [235, 268, 303, 339, 371].map((x, i) =>
+    at(x, 450 - (i - 2) ** 2 * 2.7, motif, size, (i - 2) * 8)).join('');
+
+  // 原有八套
+  design('berry', '莓莓甜心', () => ({
+    body: sleeves('pink', 'puff', 'ivory') + bodice('pink') + collar() +
+      at(304, 344, heart('berry'), .83) +
+      skirt('pink') + hem(strawberry(), .53) +
+      sash('berry') + at(304, 397, bow('berry', 'ivory', true), .93) +
+      at(304, 398, heart('gold'), .53),
+    ears: headBow('berry', strawberry(), 'right'),
+    feet: socks('ivory', 'blush') + shoes('berry') + ankleBows('pink')
   }));
 
-  // 07–12  学院、街舞和晨跑
-  function beret(color,extra='') {
-    return at(452,144,path('M-109-5Q-90-61-23-52Q42-59 82-41Q121-20 108 38Q99 61 64 44Q-7 12-104 19Z',color)+
-      patch('M-103-4Q14-54 94-25Q34-51-25-45Q-68-46-103-4','#fff8ec',.35)+
-      path('M-89 3Q34-12 96 38L86 58Q26 12-94 19Z',color)+
-      line('M-2-50Q-4-60 4-65',edge(color),9)+at(74,21,extra,.88),1,14);
+  design('mint', '薄荷球衣', () => ({
+    body: shorts('navy', 'mint') + sleeves('mint', 'tee', 'navy') +
+      path('M270 308L303 332L334 308L350 337L354 376L368 420Q311 437 237 420L256 342Z', 'mint') +
+      line('M270 310L303 334L334 310M242 411Q305 426 363 411', '#fffef5', 9) +
+      line('M270 310L303 334L334 310M242 411Q305 426 363 411', '#285988', 3) +
+      path('M283 348H326V359L303 400H286L310 361H283Z', 'ivory', '#2c7c83', 3.5) +
+      at(340, 341, star(), .38),
+    ears: at(246, 113, path('M-47-15Q0-6 46-16V16Q0 24-46 13Z', 'mint') +
+      line('M-45-6Q0 4 45-7M-44 4Q0 13 44 3', '#fffdf7', 4) + at(14, 0, star('sun'), .65), 1, -35),
+    feet: socks('pearl', 'mint', true) + shoes('mint', 'pearl', 'sport')
+  }));
+
+  design('daisy', '柠檬雏菊', () => ({
+    body: sleeves('ivory') + bodice('ivory') +
+      path('M262 315L279 310L288 342H326L331 309L347 320L349 355L360 405H244L256 354Z', 'sun') +
+      spot(275, 348, 6, 'ivory', '#c18339') + spot(337, 348, 6, 'ivory', '#c18339') +
+      at(305, 361, flower(), .77) + skirt('sun', 'butter') +
+      sash('sage') + at(344, 401, bow('sage', 'gold', true), .68, 21) +
+      hem(flower(), .55),
+    ears: ear(sprig() + at(-28, 0, flower(), .74) + at(29, -3, flower(), .8) + flower(), 'left'),
+    feet: shoes('sun') + at(263, 578, flower(), .53) + at(368, 578, flower(), .53)
+  }));
+
+  design('ocean', '海盐水手', () => ({
+    body: skirt('navy', 'pearl', 'pleat') + sleeves('pearl', 'tee', 'navy') +
+      bodice('pearl') + sash('navy') +
+      path('M245 304L277 305L305 335L332 305L365 317L305 370Z', 'navy') +
+      line('M253 311L305 363L357 321M265 312L305 355L348 320', '#fff8e5', 3.6) +
+      at(304, 358, bow('red', 'gold', true), .78),
+    ears: ear(path('M-45-12Q-55-40-9-41Q37-44 48-13L38 10L-38 10Z', 'pearl') +
+      path('M-40-3Q3 9 44-4L39 15Q-1 27-39 16Z', 'navy') +
+      line('M-35 8Q0 19 38 7', '#fff9dc', 3) +
+      spot(0, -17, 12, 'gold', '#955c40') + at(0, -17, star('ivory'), .36), 'right', .98, 19),
+    feet: socks('pearl', 'navy', true) + shoes('navy') + ankleBows('red')
+  }));
+
+  design('lilac', '星光芭蕾', () => ({
+    body: bodice('lilac') +
+      path('M264 326Q305 331 348 369L351 384Q306 358 258 346Z', 'pearl', '#ad77be', 3) +
+      path('M344 321Q319 345 249 374L248 392Q303 376 350 339Z', 'pearl', '#ad77be', 3) +
+      path('M244 403L189 477Q206 503 238 491Q252 513 293 501Q329 518 351 498Q390 507 411 478L355 403Z', 'pearl') +
+      skirt('lilac', 'blush') +
+      path('M245 393Q301 414 355 393L409 449Q394 468 368 452Q335 481 306 458Q272 479 248 451Q219 464 198 443Z', 'silk', '#ab79c3') +
+      at(304, 444, star(), .63) + at(262, 434, star(), .44) + at(346, 434, star(), .44) +
+      sash('violet') + at(304, 394, bow('lilac', 'sun')) + at(304, 394, star(), .62),
+    ears: ear(at(22, 32, star(), .57) + at(-27, -16, star('pearl'), .68) + star('gold') + glow(35, -12, .9, '#faac35')),
+    feet: line('M251 531L281 566M291 534L244 570M333 533L378 559M372 528L351 574', '#a364b9', 7) +
+      shoes('lilac') + at(268, 534, bow('lilac'), .6) + at(354, 532, bow('lilac'), .6, -12)
+  }), '184 288 238 234');
+
+  design('peach', '蜜桃背带', () => ({
+    body: sleeves('butter','tee','peach') + bodice('ivory') +
+      line('M263 329L342 335M262 343L343 349', '#fa957c', 6) +
+      shorts('peach', 'butter') +
+      path('M257 314L274 309L290 342H320L331 310L347 317L342 364L361 413Q310 429 239 412L263 360Z', 'peach') +
+      spot(275, 352, 6, 'gold', '#b86a33') + spot(333, 352, 6, 'gold', '#b86a33') +
+      path('M276 368H333V399Q303 422 276 399Z', 'ivory') + at(305, 385, heart('peach'), .72) +
+      at(311, 380, leaf(), .45, 53) +
+      line('M248 427L242 458M359 431L366 462', '#fff8dd', 4, '4 6'),
+    ears: headBow('peach', heart('ivory'), 'left'),
+    feet: socks('butter', 'peach') + shoes('peach', 'ivory', 'sport')
+  }));
+
+  design('cocoa', '可可学院', () => ({
+    body: skirt('plaid', 'butter', 'pleat') + sleeves('ivory', 'long', 'cream') +
+      bodice('cream') + patch('M266 321H338L356 396H246Z', 'knit', .48) +
+      sash('cocoa') + path('M270 308Q303 314 336 309L306 376Z', 'ivory') +
+      line('M265 313L306 382L343 315', '#7c3e3d', 7) +
+      path('M290 321L314 319L309 334L316 352L305 366L295 353L298 334Z', 'wine') +
+      collar() + at(341, 364, star('gold'), .46),
+    ears: ear(path('M-50-6C-62-35-5-47 12-42Q63-34 54-13L39 8H-37Z', 'cocoa') +
+      path('M-38-2Q0-8 40-2L37 14H-37Z', 'wine') +
+      line('M-5-40L-1-48', '#734040', 8) + at(24, 6, bow('wine'), .53), 'left', .94, -21),
+    feet: socks('ivory', 'wine', true) + shoes('cocoa') +
+      line('M249 584L276 589M358 590L386 584', '#f3bd70', 5)
+  }), long);
+
+  design('cherry', '樱桃格裙', () => ({
+    body: sleeves('ivory', 'puff', 'red') + bodice('gingham') + collar('ivory') +
+      at(304, 354, cherries(), .92) + skirt('gingham') + sash('red') +
+      at(256, 401, bow('red', 'gold', true), .8, -21) +
+      line('M222 445Q310 476 383 448', '#fffaea', 5),
+    ears: ear(at(1, -12, bow('red'), 1.1) + at(-2, 15, cherries(), 1), 'right', 1.04, 16),
+    feet: socks('ivory', 'red') + shoes('red') + ankleBows('red')
+  }));
+
+  // 运动日：短裙、街舞、滑雪、跑步和轮滑
+  function headphones() {
+    const cup = at(0, 0, oval(0, 0, 27, 34, 'plum', '#51315e', 4) +
+      oval(-5, -1, 22, 28, 'lilac', '#714288', 3) +
+      oval(-6, 0, 15, 21, 'mint', '#413666') +
+      at(-6, 0, star('ivory'), .47), 1, -8);
+    return line('M208 231Q199 169 274 147M345 151Q410 165 405 243', '#552e77', 15) +
+      line('M208 231Q199 169 274 147M345 151Q410 165 405 243', '#cdacff', 9) +
+      at(211, 248, cup) + at(399, 247, cup, 1, 7);
   }
-  const vest=(color,trim)=>cloth('M345 417L389 404L461 537L516 423L562 452Q539 499 575 572L539 684L542 733L338 714L348 652L332 584Q366 506 345 417Z',color,'knit',.12)+
-    line('M384 419L459 551L525 433M347 671Q438 701 532 686',colors[trim][2],8)+
-    line('M378 432L458 565L532 448','#ffffff99',4);
-  design('cocoa','可可学院',()=>({
-    ...arms('milk','cream'),
-    body:top('milk','cream','long')+collar('milk','cream')+vest('cocoa','butter')+at(469,481,bow('wine','gold',true),1.03,8)+
-      at(523,571,star('gold'),.65),
-    waist:skirt('cream','butter','pleat','plaid')+belt('cocoa','butter')+
-      path('M411 701L468 704L466 745L408 741Z','gold')+path('M421 713L455 716L454 734L420 732Z','cocoa'),
-    head:beret('cream',bow('wine','gold',true)),braid:tie('wine'),feet:mary('cocoa',true)
+  const tennis = () =>
+    spot(0, 0, 23, 'sage', '#5b853a') +
+    line('M-20-9C1-16 16 5 9 19M-18 10Q-9 6-7 21', '#ffffed', 4.5);
+  design('tennis', '蓝莓网球', () => ({
+    body: skirt('pearl','cobalt','pleat') + sleeves('blue','tee','pearl') +
+      bodice('blue') + sash('pearl') +
+      path('M266 308Q306 316 339 308L334 345L308 328L272 342Z', 'pearl') +
+      path('M294 314L315 313L304 350Z', 'cobalt') +
+      at(333, 361, tennis(), .67) +
+      line('M265 382Q303 389 344 383', '#4568b1', 4),
+    ears: ear(path('M-46-17Q3-25 46-16L43 7L-45 9Z', 'pearl') +
+      path('M-47-3Q25-9 56 1Q78 13 29 23Q-18 29-47 10Z', 'blue') +
+      line('M-39 4Q8 19 50 8', '#fffaf0', 3.8) +
+      at(0, -7, tennis(), .52), 'right', .98, 28),
+    feet: socks('pearl', 'blue', true) + shoes('pearl', 'cobalt', 'sport')
   }));
-  design('cherry','樱桃格裙',()=>({
-    body:top('milk','red','puff')+straps('red','milk')+collar('milk','red')+badge(cherries(),445,613,1.14),
-    waist:skirt('milk','milk','flare','gingham')+belt('red')+
-      beltBow('milk','berry',cherries())+at(512,918,cherries(),1.05,14),
-    feet:mary('red'),head:clip(bow('red','berry')+at(15,25,cherries(),.92),1.08),
-    braid:tie('red','milk')
-  }));
-  const tennis=spot(0,0,26,'sun','#aa7832',2.5)+line('M-22-10Q-2-9 1-25M-5 25Q1 3 24 5','#fffaf2',5)+spot(-6,-8,3);
-  const visor=(color,trim)=>at(407,182,path('M-120 4Q-45-71 93-19L120 29Q25 12-100 56Z',color)+
-    path('M-100 36Q-24 5 107 15Q179 28 138 43Q80 21 1 36L-44 51Z',trim)+
-    line('M-87 38Q42 1 136 36','#fffcf4',3.4)+at(70,-3,tennis,.67),.95,-11);
-  design('tennis','蓝莓网球',()=>({
-    body:top('mist','blue','short')+collar('pearl','cobalt','sport')+
-      line('M501 475L483 561M528 464L507 568','#5268a6',5)+
-      line('M347 624Q441 651 548 635','#fff8ee',9)+pin(tennis,.74),
-    waist:skirt('pearl','cobalt','tennis')+belt('cobalt','milk')+badge(tennis,488,737,.78),
-    head:visor('pearl','cobalt'),braid:tie('blue','pearl'),feet:trainers('cobalt')
-  }));
-  function jacket(color,trim,inner='milk') {
-    return top(inner,trim,'long','',color)+
-      cloth('M403 389L426 514L412 747Q373 750 312 722L337 676L321 564L347 423Z',color)+
-      cloth('M502 405L560 443Q598 508 572 605L543 667L558 745Q510 757 478 751L481 606L510 490Z',color)+
-      line('M403 400L426 514L412 742M504 421L510 490L481 606L479 747',colors[trim][2],8)+
-      path('M320 703L415 723L409 758L308 730ZM478 721L552 715L555 751L477 757Z',trim)+
-      line('M331 631L376 671M542 635L508 677','#fffaf595',7);
+
+  design('dance', '香芋街舞', () => ({
+    body: pants('plum','lilac',
+      line('M247 407Q237 432 248 492L258 551M350 408L364 483L353 475L371 541', '#7cf9ce', 8)) +
+      jacket('lilac','mint') +
+      path('M246 367L284 340L302 361L330 346L358 374L341 370L302 391L284 366Z','plum') +
+      patch('M247 358L286 333L302 355L338 332L354 358L337 351L302 373L281 349Z','#fffceb') +
+      path('M212 299Q219 277 261 301L303 329L338 303Q377 288 387 321L364 349L343 326L303 349L267 323L242 335Z', 'violet') +
+      line('M278 330L271 370M332 332L341 371', '#f7ff70', 6) +
+      at(223, 309, star('sun'), .65) + at(367, 354, star('sun'), .56),
+    ears: piece('head', headphones()),
+    feet: shoes('lilac','mint','sport')
+  }), full);
+
+  const snowflake = () => repeat(6, i => at(0, 0,
+    line('M0 0V-24M-6-16L0-11L6-16', '#fffeff', 3.5), 1, i * 60));
+  function snowGoggles() {
+    return path('M-60-21C-29-33 33-32 59-20Q64 12 43 21Q21 32 9 12Q0 3-10 13Q-29 37-51 18Q-63 6-60-21Z', 'pearl') +
+      path('M-50-15Q0-26 48-14Q54 12 34 14C14 17 22-5 1-5C-18-5-20 19-37 12Q-54 10-50-15Z', 'opal', '#74528c', 3) +
+      line('M-39 2L-23-14M-30 2L-18-10M16-10L31-13', '#fff', 4);
   }
-  function phones(color,trim) {
-    return line('M303 336Q218 184 369 138Q519 107 532 294',edge(color),15)+
-      line('M304 335Q222 188 367 143Q515 111 532 294',colors[color][2],9)+
-      [[311,339,-14],[519,295,18]].map(([x,y,a])=>at(x,y,oval(0,0,30,44,trim,edge(trim))+
-        oval(-4,0,24,33,color,edge(color))+at(-6,1,star('milk'),.67),1,a)).join('');
+  design('snow', '初雪滑行', () => ({
+    body: pants('blue','pearl') + jacket('aqua','pearl') +
+      path('M245 328Q273 363 360 329L363 350Q304 378 242 347Z','pearl') +
+      line('M245 375Q298 394 361 376', '#4993ad', 4.3) +
+      line('M249 380Q304 396 360 381', '#d4ffff', 3.4) +
+      line('M304 327V410', '#355774', 9) + line('M304 327V410', '#fcffff', 5) +
+      at(333, 370, snowflake(), .93) +
+      path('M260 298Q302 324 348 303Q364 308 354 332Q305 354 250 326Q237 303 260 298Z', 'berry') +
+      line('M251 311Q301 339 352 315', '#ffdbd8', 5) +
+      path('M262 324Q232 345 227 387L261 374L284 334Z','pink') +
+      line('M231 379L258 367', '#fffbec', 5),
+    ears: ear(snowGoggles(), 'right', .97, 24) + ear(at(0,0,flower('pearl', 'aqua')), 'left', .64),
+    front: shoes('blue', 'pearl', 'boot') + at(259, 580, snowflake(), .58) + at(375, 580, snowflake(), .58)
+  }), full);
+
+  const bolt = () => path('M-26 4L1-29L-4-6L22-12L-9 28L-2-1Z', 'sun', '#bc6429', 2.7);
+  design('sprint', '珊瑚晨跑', () => ({
+    body: piece('legs', path('M248 399L352 395Q376 431 371 493L380 526L335 539L306 473L291 543L247 543Q243 514 236 457Z', 'navy') +
+      path('M238 457L291 503L294 489L241 439ZM328 501L371 469L372 486L333 516Z', 'peach')) +
+      jacket('red', 'ivory') +
+      path('M209 288L248 301L286 361L303 345L322 358L362 330L385 356L354 351L309 392L286 381L248 332Z', 'ivory') +
+      patch('M244 328L259 332L285 365L301 353L321 368L355 345L358 353L316 385L289 372L282 378Z', 'orange') +
+      line('M304 330V411', '#792e40', 8) + line('M304 330V410', '#fff1aa', 4.4) +
+      path('M254 298L304 322L344 302L349 325L305 340L251 316Z', 'red') + at(337, 352, bolt(), .68),
+    ears: ear(bow('peach','red',true) + at(1, 2, bolt(), .66), 'left', 1.07),
+    feet: socks('ivory', 'navy') + shoes('red', 'butter', 'sport')
+  }), full);
+
+  function wing() {
+    return path('M0 0Q36 0 55-33Q64-7 48-1Q61 2 37 15Q41 26 8 24Z', 'pearl') +
+      line('M8 12Q30 12 48-1M13 18L36 15', '#bc91bd', 3);
   }
-  const bolt=path('M-16-30L13-28L-3-5L22-6L-14 32L-4 6L-23 8Z','sun','#915329',2);
-  const cargo = (color,trim) =>
-    path('M265 970L359 980L354 1074L270 1065ZM495 995L601 982L600 1058L517 1071Z',color)+
-    path('M264 962L365 970L358 1002L265 994ZM494 988L600 975L604 1000L503 1017Z',trim)+
-    littleButton(321,988,'gold')+littleButton(543,998,'gold');
-  design('dance','香芋街舞',()=>({
-    ...arms('lilac','plum'),body:jacket('lilac','plum')+pin(heart('violet'))+at(460,505,star('plum'),.82),
-    legs:pants('plum','lilac')+cargo('violet','lilac'),
-    waist:at(437,725,bow('violet','pearl',true),.78),
-    feet:shoes('milk','lilac','sport'),head:phones('lilac','plum'),braid:tie('violet','pearl')
-  }),gown);
-  const snowflake=repeat(6,i=>at(0,0,line('M0 0V-32M-10-24L0-13L10-24','#5086a7',8)+
-    line('M0 0V-32M-10-24L0-13L10-24','#fffffa',5),1,i*60));
-  const muff=(color,trim)=>cloth('M376 379Q448 403 493 379L517 430L500 459Q467 484 391 443Z',color,'knit')+
-    path('M491 453L528 432Q538 514 563 580L507 595L493 505Z',color)+
-    line('M503 564L556 551M505 575L559 562',colors[trim][2],6);
-  design('snow','初雪滑行',()=>({
-    ...arms('aqua','pearl'),
-    body:jacket('aqua','pearl','blue')+line('M357 522L391 557M513 561L571 508','#fff',20)+muff('pearl','blue')+
-      at(535,529,snowflake,.67),legs:pants('blue','pearl','jog')+cargo('aqua','pearl'),
-    head:beret('aqua',snowflake)+spot(454,80,32,'pearl','#7592b0',2),
-    feet:shoes('pearl','aqua','boot'),braid:tie('aqua','pearl')
-  }),gown);
-  design('sprint','珊瑚晨跑',()=>({
-    body:top('sunset','milk','short','pin','peach')+collar('milk','peach','sport')+
-      patch('M350 575L425 617L564 536L554 586L417 662L342 610','#fffbef',.85)+
-      pin(bolt,.78)+badge(heart('red'),453,513,.62),
-    waist:shorts('midnight','peach')+belt('peach','milk')+at(507,911,bolt,1.13,13),
-    head:clip(bow('red','gold')+at(2,0,bolt,.68)),braid:tie('peach'),feet:trainers('peach')
-  }));
+  design('skate', '虹彩轮滑', () => ({
+    body: skirt('violet', 'mint', 'pleat') + sleeves('opal', 'long', 'lilac') +
+      bodice('opal') + sash('violet') +
+      path('M266 308L283 308L305 355L328 309L346 317L324 384H285Z', 'pearl') +
+      line('M264 310L289 385M344 315L320 385', '#8246a0', 6) +
+      at(303, 355, heart('pink'), .84) +
+      at(267, 438, star('sun'), .55) + at(348, 444, star('mint'), .5),
+    ears: ear(wing() + at(-13, 4, heart('pink'), .98), 'right', 1, 14),
+    feet: socks('pearl', 'lilac', true) + shoes('pink', 'mint', 'skate')
+  }), long);
 
-  // 13–18  午后出门
-  const wing=path('M0 11Q16-41 68-42Q70-25 53-20Q71-17 45-4Q60 6 35 10Q28 24 0 11Z','pearl','#8462b0',3)+
-    line('M16 0L51-24M23 5L48-9','#ae83d9',3);
-  design('skate','虹彩轮滑',()=>({
-    ...arms('opal','lilac'),body:jacket('opal','lilac','violet')+pin(star('pearl'))+
-      line('M328 600L409 650M487 648L561 621','#fff8f7',14),
-    waist:skirt('violet','aqua','pleat')+belt('opal','milk')+badge(star('milk'),467,730,.93),
-    feet:socks('lilac','mint',true)+shoes('violet','aqua','skate'),
-    head:clip(wing+at(6,0,heart('pink'),.91),.97,0),braid:tie('lilac','aqua')
-  }));
-  design('denim','晴天牛仔',()=>({
-    body:top('milk','sun','short')+straps('denim','butter','denim')+badge(flower('sun','cocoa'),443,617,.98),
-    waist:shorts('denim','butter','denim')+belt('denim','butter')+littleButton(437,732,'gold',10)+
-      line('M438 766L426 898L463 863M282 843L302 810M510 845L542 823','#fff3b3',3,'6 5'),
-    feet:trainers('blue'),head:clip(bow('sun','cocoa')+at(0,0,flower('sun','cocoa'),.85)),
-    braid:tie('denim','gold')
-  }));
-
-  const duck=oval(0,9,27,20,'sun','#aa6b2f')+spot(6,-9,21,'butter','#ad772b')+
-    spot(12,-12,3.4,'#553627')+oval(23,-4,12,6,'orange','#aa6625')+oval(-13,7,15,10,'butter');
-  const hood=(color)=>cloth('M334 411Q271 414 252 373Q215 244 283 160Q317 117 393 118Q559 112 584 268Q601 354 548 458Z',color);
-  const pocket=(x,y,color,detail)=>at(x,y,path('M-32-29H32L35 13Q29 38-3 35Q-34 34-34 10Z',color)+
-    line('M-27-14L-27 11Q-20 29 5 27L29 14V-12','#fff9ecc4',2,'4 5')+at(-1,2,detail,.7),1,9);
-  design('rain','小鸭雨衣',()=>({
-    ...arms('sun','orange'),back:hood('butter'),
-    body:top('sun','orange','long')+collar('butter','orange')+placket('cream')+pin(duck),
-    waist:skirt('sun','orange','coat')+path('M342 677Q423 699 540 687L554 741Q424 742 327 716Z','sun')+
-      line('M461 701L452 1005','#fff2ac',5)+pocket(325,854,'butter',duck)+pocket(511,880,'butter',heart('orange'))+
-      repeat(5,i=>littleButton(457-2*i,722+62*i,'orange',9)),
-    head:clip(duck,1.05,12),braid:tie('orange','milk'),feet:shoes('sun','orange','boot')
-  }));
-  const teacup=path('M14-4Q38-9 27 9Q23 17 6 13Z','gold')+
-    path('M-23-8H20Q21 24 0 23Q-23 22-23-8Z','milk')+oval(-2,-7,21,6,'cocoa','#996036')+
-    line('M-9-20Q-21-29-7-38M6-16Q17-28 7-33','#f6e5bf',4);
-  design('matcha','抹茶茶会',()=>({
-    body:top('moss','milk','puff','weave')+vest('pine','butter')+collar('milk','pine')+
-      at(467,499,bow('moss','gold',true),1.14)+pin(teacup,.68),
-    waist:skirt('pine','milk','tea','',flower('milk','butter'))+
-      cloth('M359 731Q461 747 515 740L543 988Q496 1041 396 1021Q274 1019 296 949Z','milk','pin')+
-      line('M314 974Q418 1044 536 987','#97ae88',7)+at(420,936,teacup,1.52)+
-      belt('moss','butter')+badge(bow('milk','gold',true),502,741,1.36),
-    head:clip(sprig()+bow('pine','gold',true)+at(0,-17,teacup,.76)),braid:tie('pine'),feet:mary('pine')
-  }),long);
-  const envelope=path('M-32-22H32V20H-32Z','milk','#975b4a')+
-    line('M-30 18L-8 0M10 0L30 18M-30-18L0 3L31-18','#b5815c',3)+at(0,3,heart('red'),.47);
-  const bag=(color,mark)=>line('M359 432Q392 559 516 700L542 742','#6a3e39',20)+
-    line('M359 432Q392 559 516 700L542 742',colors[color][2],14)+
-    at(530,731,path('M-75-45Q-74-59-52-51H56Q75-57 77-30L72 56Q7 70-80 50Z',color)+
-      path('M-76-50Q0-62 79-48L75 6Q-8 22-78 6Z',color)+
-      line('M-63-35Q4-43 62-35','#ffecbc',3,'6 4')+at(0,4,mark,1.13),1,-12);
-  design('mail','森林邮差',()=>({
-    ...arms('pine','cream'),body:top('pine','cream','long')+collar('butter','cocoa')+placket('gold'),
-    waist:skirt('cocoa','cream','pleat')+belt('cocoa','cream')+littleButton(409,718,'gold',15),
-    bag:bag('caramel',envelope),head:beret('pine',envelope),feet:shoes('cocoa','cream','boot'),braid:tie('cream','cocoa')
-  }));
-  const palette=path('M-33-13C-3-53 43-14 31 8Q22 23 16 16Q-7 1-1 23Q-4 40-28 20Q-44 2-33-13Z','butter','#a87042')+
-    ['#db5171','#fd9a4c','#69b482','#68a6eb','#b995d1'].map((c,i)=>spot(24*Math.cos(i*.74+2.84),22*Math.sin(i*.74+2.84),6,c)).join('')+
-    line('M-14 19L18-13','#a06441',5)+path('M14-11Q16-28 35-34Q29-13 14-11Z','pink');
-  design('artist','调色盘',()=>({
-    ...arms('pearl','blue',true),body:top('pearl','blue','long','pin')+straps('denim','butter','denim')+
-      at(437,612,palette,1.1),
-    waist:skirt('denim','butter','tea','weave')+belt('denim','butter')+pocket(343,923,'denim',flower())+
-      repeat(12,i=>spot(320+i*18,1001+Math.cos(i*2.43)*66,5+4*Math.sin(i*1.71),['#f39790','#fffac0','#a6d5e4','#feefe6'][i%4])),
-    head:beret('red',star()),braid:tie('red'),feet:trainers('denim')
-  }),long);
-  const bear=pair(spot(22,-17,13,'caramel','#894434')+spot(22,-17,6,'blush'))+
-    oval(0,0,28,26,'cream','#99573c')+pair(spot(11,-3,3,'#572f34'))+
-    oval(0,9,13,9,'ivory')+oval(0,5,5,4,'cocoa');
-  design('teddy','焦糖小熊',()=>({
-    ...arms('cream','cocoa'),back:hood('cream'),body:jacket('cream','cocoa','butter')+
-      at(456,557,bear,1.15)+pin(heart('butter'),.62),
-    waist:shorts('cocoa','cream','denim')+pocket(327,874,'cream',bear),
-    feet:shoes('caramel','butter','boot'),head:clip(bow('cocoa','gold',true)+at(4,0,bear,.84)),
-    braid:tie('cream','cocoa',at(1,2,bear,.67))
-  }));
-
-  // 20–24  舞会和花园
-  const rose=(color='red')=>repeat(6,i=>at(0,0,oval(0,-14,14,18,color,edge(color),2),1,i*60))+
-    spot(0,0,20,color,edge(color),2)+line('M-12-9Q11-22 14 3Q5 20-9 7Q-16-3-2-5Q10-7 2 4','#fff5e6b0',3);
-  const roses=sprig()+at(-30,8,rose('blush'),.68)+at(31,3,rose('wine'),.73)+rose();
-  const festoon=(color='gold',y=796)=>repeat(4,i=>at(280+89*i,y+36*Math.sin((i+.5)*Math.PI/4),
-    line('M-44-25Q0 54 45-23',colors[color][1],4)+repeat(9,j=>spot(-39+10*j,14-.02*(j*10-40)**2,4.5,'milk',edge(color),1.2))+
-    at(0,23,heart(color),.48),1,13-i*8));
-  design('rose','玫瑰舞会',()=>({
-    body:top('wine','gold','puff','','red')+wrap('bloom','gold')+
-      at(481,472,roses,.97,11)+line('M429 612Q450 641 500 626M391 638Q451 668 514 645','#ffdb8e',4),
-    waist:skirt('bloom','gold','gown','',rose('blush'))+skirt('wine','red','tea')+
-      festoon('gold',930)+belt('wine','gold')+at(355,729,roses,1.4,-9),
-    feet:shoes('wine','gold'),head:clip(roses,.94),braid:tie('wine','gold',at(0,0,rose(),.7))
-  }),gown);
-
-
-  function wings(color,lower) {
-    const art=path('M-68 43C-206-263-381-307-328-135Q-315-23-184 23C-415 23-274 258-188 192Q-93 155-68 43Z',color,edge(lower),4)+
-      path('M-130 65Q-293-4-266 126Q-204 209-130 65Z',lower)+
-      line('M-108 41Q-203-127-313-192M-157 14Q-258-107-303-77M-122 60L-242 147','#fff8eeaa',6)+
-      spot(-275,-124,20,'#fffdf392')+spot(-304,-164,8,'#fffdf387');
-    return at(429,554,'<g opacity=".76">'+pair(art)+'</g>',.98);
+  // 口袋里装着小小的日常
+  function pocket(x, y, color, scale = 1, angle = 0) {
+    return at(x, y, path('M-24-16H24V10L0 24L-24 10Z', color, edge(color), 3) +
+      line('M-18-9H18V8L0 18L-18 8Z', '#fff4c9', 2.1, '4 4'), scale, angle);
   }
-  const butterflyPin=butterfly('lilac','aqua');
-  design('violet','蝶舞花园',()=>({
-    back:wings('lilac','aqua'),body:top('lilac','aqua','puff')+
-      wrap('opal','pearl')+at(455,557,butterflyPin,1.32)+pin(glow(0,0,1.2)),
-    waist:skirt('lilac','aqua','tea','',butterflyPin)+skirt('silk','lilac','tutu')+
-      belt('lilac','pearl')+badge(butterflyPin,464,726,1.47),feet:ankle('lilac'),
-    head:clip(butterflyPin,1.1),braid:tie('mint','pearl',at(0,0,butterflyPin,.64))
-  }),long);
-  const bee=pair(oval(12,-12,14,18,'milk','#bd9237'))+
-    oval(0,8,24,17,'sun','#924417')+line('M-10-7Q-1 10-9 23M5-7Q14 8 5 23','#734437',6)+spot(16,6,3,'#3b2022');
-  design('honey','蜂蜜花房',()=>({
-    back:wings('pearl','butter'),
-    body:top('butter','cocoa','puff','dots')+wrap('sun','milk')+collar('milk','sun')+
-      line('M350 602Q440 635 557 614M346 655Q431 672 542 652','#915037',17)+pin(bee,.92),
-    waist:skirt('sun','cream','bell','',flower('milk','sun'))+belt('cocoa','butter')+
-      badge(flower('ivory','sun'),492,736,1.54),head:clip(flower('milk')+at(35,-10,bee,.81)),
-    feet:mary('cream',true),braid:tie('sun','milk',at(0,0,bee,.81))
-  }),long);
-  const shell=path('M-11 19C-57-6-31-34-18-21Q-7-47 5-25Q24-39 27-15Q50-12 12 21Z','blush','#ab7085')+
-    line('M-19-16L0 15M-5-22L3 13M21-18L6 17','#fff9ef',3)+spot(2,14,9,'pearl','#cb9396');
-  design('lagoon','浅海珍珠',()=>({
-    body:top('pearl','aqua','puff')+wrap('lagoon','pearl')+
-      line('M410 440Q463 560 518 456','#e2c193',7)+at(477,501,shell,.84),
-    waist:skirt('lagoon','pearl','long','',shell)+skirt('aqua','pearl','flare')+festoon('gold',918)+
-      belt('mint','pearl')+badge(shell,475,725,1.47),
-    feet:ankle('aqua'),head:clip(shell+line('M1 23Q37 53 45 13','#fff8de',4)+spot(46,9,9,'pearl','#bc92bb')),
-    braid:tie('aqua','milk',at(0,1,shell,.67))
-  }),gown);
-  const moon=path('M10-31A32 32 0 1 0 27 17Q-13 17 10-31Z','gold','#bf7b34')+
-    at(19,-6,star('butter'),.51,-13);
-  design('moon','月光晚宴',()=>({
-    back:cloth('M321 427Q244 807 154 1579Q349 1631 517 1583L777 1508Q543 839 544 471Z','sky','dots',.24),
-    body:top('navy','gold','puff')+wrap('midnight','gold')+at(464,555,moon,1.06)+
-      line('M425 439Q484 500 508 442','#ffdf8e',5),
-    waist:skirt('sky','gold','gown')+belt('midnight','gold')+festoon('gold',975)+
-      stars()+badge(star(),455,730,1.15)+at(534,1314,moon,1.9)+
-      repeat(13,i=>glow(278+i*23,1100+(i*73)%339,.47+i%3*.32)),
-    feet:shoes('navy','gold'),head:clip(bow('navy','gold',true)+at(0,-10,moon,.86)),braid:tie('midnight','gold')
-  }),gown);
+  design('denim', '晴天牛仔', () => ({
+    body: sleeves('ivory', 'tee','sun') + bodice('ivory') +
+      line('M266 326L343 329M261 341L345 344', '#ed9a31', 6) +
+      path('M261 309L276 309L287 344H319L331 311L344 315L345 374L394 471Q305 501 213 470L258 371Z', 'denim') +
+      line('M303 350V477M249 395Q304 402 355 395M222 462Q304 488 384 463', '#ffe0a1', 3, '6 5') +
+      spot(274, 351, 6, 'gold', '#845439') + spot(335, 351, 6, 'gold', '#845439') +
+      pocket(268, 423, 'blue', .91, -9) + pocket(345, 423, 'blue', .91, 8) +
+      at(303, 372, flower('sun', 'cocoa'), .65) +
+      at(348, 406, star('butter'), .48),
+    ears: ear(bow('sun','cocoa',true) + at(0,0,flower('sun','cocoa'),.72),'right'),
+    feet: socks('ivory', 'sun') + shoes('denim', 'ivory','sport')
+  }));
 
-  // 25–30  汽水、乐队和节日
-  const citrus=spot(0,0,29,'orange','#b76835')+spot(0,0,24,'sun','#fffce4',4)+
-    repeat(8,i=>at(0,0,line('M0 0V-21','#fffce4',3),1,45*i))+at(6,-20,leaf('mint'),.86,62);
-  design('soda','橙子汽水',()=>({
-    body:top('mint','butter','short')+collar('milk','mint','sport')+
-      line('M344 642L560 548M347 667L557 577','#fff6dd',12)+at(471,562,citrus,1.32,13)+spot(537,508,12,'milk'),
-    waist:skirt('milk','mint','pleat','',citrus)+belt('orange','milk')+badge(citrus,430,723),
-    head:clip(bow('mint','gold')+at(0,-6,citrus,.73)),braid:tie('orange','mint'),feet:trainers('orange')
+  function duck() {
+    return path('M-19-6Q-22-21-5-22Q12-22 8-2Q20 4 24-9Q29 16 8 20Q-24 25-19-6Z', 'sun') +
+      path('M-17-9L-31-4L-15 0Z', 'orange') +
+      spot(-10,-11,3.8,'#5a3734') + line('M1 5Q9 14 17 4', '#fff2bd', 3.5);
+  }
+  function hood(color) {
+    return path('M199 280Q155 203 222 167Q238 145 263 143L303 155L349 145Q432 158 423 265Q421 306 355 331H264Z', color) +
+      line('M188 214Q190 189 220 178M383 172Q400 184 405 203', '#ffffffa8', 6);
+  }
+  design('rain', '小鸭雨衣', () => ({
+    back: hood('sun'),
+    body: sleeves('sun','long','orange') +
+      path('M262 304L296 324L341 305Q356 420 407 485Q322 504 306 488Q270 504 205 479Q227 429 262 304Z', 'sun') +
+      line('M311 341L306 489', '#bf681c', 5) +
+      line('M221 472Q267 487 304 478Q328 490 393 478M263 369L254 396M348 363L358 403', '#fffbe4', 5) +
+      path('M244 292L303 318L353 298L366 335L332 358L306 330L274 358L242 334Z', 'orange') +
+      repeat(3, i => spot(297, 363 + i * 43, 6.7, 'ivory', '#c08341')) +
+      pocket(353,439,'orange',1.1,-17) + at(343,407,duck(), .85, -9) +
+      pocket(250,435,'orange',1.05,14),
+    ears: ear(duck(), 'left', 1.4, -12),
+    feet: shoes('sun','orange','boot') + at(257,568,heart('ivory'),.5) + at(378,568,heart('ivory'),.5)
+  }), long, true);
+
+  const teaCup = () => path('M14-3Q38-9 32 6Q28 13 13 11Z', 'ivory') +
+    path('M-24-6Q-24 25-1 25Q20 25 21-6Z', 'ivory') +
+    oval(-1,-6,22,6,'cocoa','#925038') + line('M-12-18Q-19-24-11-31M3-18Q9-24 4-33','#dfad81',3) +
+    at(-2, 10, heart('sage'), .43);
+  design('matcha', '抹茶茶会', () => ({
+    body: sleeves('sage', 'puff', 'ivory') + bodice('pine') + skirt('sage','ivory') +
+      path('M270 307Q308 334 339 310L323 374L344 398Q375 436 373 467Q355 473 344 466Q335 479 306 471Q280 478 258 465Q242 470 235 459Q244 419 269 396L281 370Z', 'ivory') +
+      line('M244 451Q303 475 365 457', '#9b7650', 3, '4 6') + at(305,436,teaCup(), .81) +
+      collar() + at(305, 336, bow('pine', 'sun', true), .68) +
+      sash('pine') + at(349,398,bow('sage','butter', true), .74, 22),
+    ears: ear(at(0, 15, bow('pine', 'sage',true),1.06) + at(0,-13,teaCup(),1.15), 'right',1.05,17),
+    feet: socks('ivory', 'sage') + shoes('cocoa') + ankleBows('sage')
   }));
-  design('rock','黑莓摇滚',()=>({
-    ...arms('ink','pink'),body:jacket('ink','pink','slate')+at(454,524,star('pink'),1.26,-6)+
-      path('M514 429L559 461L539 528L556 530L485 601Z','ink')+littleButton(531,500,'pearl',8)+pin(bolt,.72),
-    waist:skirt('plum','ink','pleat','plaid')+belt('ink','pink')+
-      repeat(6,i=>littleButton(365+i*28,721+i*3,'pearl',6))+
-      line('M360 734Q380 897 520 743','#ddd4ed',5,'6 5')+badge(star('pink'),487,740,1.1),
-    head:clip(bow('ink','pink',true)+at(4,1,star('pink'),.75)),braid:tie('ink','pink'),
-    feet:socks('ink','pink',true)+shoes('ink','pink','boot')
+
+  const letter = () => path('M-32-20H32V20H-32Z', 'ivory', '#96594c',3.4) +
+    path('M-32-20L0 7L32-20Z','butter', '#a36150',3.2) + at(0,3,heart('red'),.47);
+  function satchel(color, detail) {
+    return path('M-38-27Q-37-33-32-33H31Q39-33 39-25L38 26Q39 34 27 34H-27Q-38 33-38 27Z', color) +
+      path('M-39-26Q0-35 39-28L40-5Q0 19-40-3Z', 'cream') +
+      line('M-33 5V24H33V3','#ffdda3',2,'4 4') + detail;
+  }
+  design('mail', '森林邮差', () => ({
+    body: skirt('cocoa','cream','pleat') + sleeves('pine','long','cream') + bodice('pine') +
+      sash('cocoa') + path('M258 304L303 327L347 304L359 339L306 375L255 333Z','mint') +
+      path('M264 305L305 319L342 307L304 366Z','ivory') +
+      path('M296 322L314 323L309 339L315 350L303 369L291 347L300 336Z','berry') +
+      line('M343 315L249 430', '#723635', 15) + line('M343 315L249 430', '#df9b58', 10) +
+      line('M343 315L249 430', '#fff0c5', 2,'4 6') +
+      at(246,430,satchel('caramel', at(0,3,letter(),.68)),1.04,10),
+    ears: ear(path('M-52-20L-23-33Q0-37 47-24Q57-17 44 7L-41 11Z','pine') +
+      path('M-39 1Q-3 9 45-1L50 13Q14 36-43 12Z','cocoa') + at(0,-7,letter(),.59),'left',1.03,-19),
+    feet: shoes('cocoa','cream','boot') +
+      line('M241 576L276 580M357 579L388 575', '#edbc72',6)
+  }), long);
+
+  const brush = () => path('M-5 28L-8-15H7L5 28Z','sun') +
+    path('M-8-13C-23-23 0-31 3-45Q23-16 7-13Z','blue') +
+    path('M-10-14L9-13L8-5L-9-5Z','pearl');
+  const palette = () => path('M-26-23Q13-43 33-7Q38 9 22 9C-7 8 16 28-2 28C-42 28-41-12-26-23Z','butter') +
+    spot(-9,7,6,'#945f47') +
+    ['berry','sun','pine','cobalt'].map((color,i) => spot([-23,-13,4,20][i],[-6,-17,-19,-8][i],6.4,color)).join('');
+  design('artist', '调色盘', () => ({
+    body: sleeves('pearl','long','blue',
+      line('M216 292Q217 316 197 316M224 332L239 305M378 344L366 386M353 323L352 361', '#557ccb',7)) +
+      shorts('navy', 'blue') + bodice('pearl') +
+      path('M260 308L277 306L289 345H325L332 309L347 317L348 370Q370 420 382 464Q304 489 223 463L261 363Z','butter') +
+      spot(273,349,5,'cocoa') + spot(334,349,5,'cocoa') +
+      at(340, 409, brush(), .89, 20) + at(320,422,brush(),.86,-17) +
+      pocket(329,437,'cream',1.31,-4) +
+      at(269,421,palette(),.83,-7) +
+      spot(299,370,10,'berry') + spot(279,381,6,'aqua') + spot(314,366,5,'orange'),
+    ears: ear(path('M-49-4C-69-27-16-45-2-44Q50-39 56-15Q54-3 36 11L-27 12Z','red') +
+      path('M-37 1Q4-8 38-2L35 16Q5 10-36 17Z','berry') +
+      line('M-7-40L-3-49', '#98224a',9) + at(21,9,star('sun'),.57),'right', 1,19),
+    feet: socks('pearl','red') + shoes('cobalt','pearl','sport')
+  }), long);
+
+  const bear = () => pair(spot(-20,-17,11,'cream','#804429') + spot(-20,-17,5,'blush')) +
+    oval(0,0,28,24,'cream','#895334',3) + oval(0,7,14,11,'butter') +
+    spot(-11,-1,3,'#4b2929') + spot(11,-1,3,'#4b2929') + oval(0,4,5,3,'#633329') +
+    line('M0 7Q-2 14-7 10M0 7Q2 14 7 10','#633329',2);
+  design('teddy', '焦糖小熊', () => ({
+    back: hood('cream'),
+    body: shorts('cocoa', 'butter') + jacket('cream','cocoa') +
+      patch('M256 321L347 321L363 400Q310 408 242 398Z','knit') +
+      path('M259 305Q305 320 342 306L350 327Q311 348 255 325Z', 'butter') +
+      at(303, 367, bear(), 1.33) + at(346, 402, bow('red','sun'), .61, 21),
+    ears: ear(at(0,4,bow('cocoa','caramel',true)) + bear(), 'left', 1.08),
+    feet: socks('butter','cream',true) + shoes('cocoa','cream','boot') + at(258,577,bear(),.64) + at(372,577,bear(),.64)
+  }), long, true);
+
+  // 舞会礼服
+  function rose(color = 'red') {
+    return path('M-25-6Q-26-22-9-22Q2-34 14-23Q31-23 26-4Q37 14 13 25Q-9 31-23 18Q-34 0-25-6Z', color) +
+      line('M-24-4C-4-13 4 7-10 6C-23 5-3-16 10-11Q23-1 10 12Q-2 24-17 8M9-20Q33-2 13 15M-19-14L-5-17',edge(color),3.5) +
+      line('M-16-10L-8-14M-2 13L8 6M13-16L19-8','#ffe8d7',3);
+  }
+  function gown(color, border = edge(color)) {
+    return path('M243 392Q302 411 355 393Q378 445 444 546C416 559 380 564 362 557Q302 577 250 558Q210 565 166 542Q221 461 243 392Z',color,border) +
+      patch('M256 406Q211 512 204 551L237 555Q234 506 265 408M294 411L270 563L291 565L305 418M330 412L361 555L385 555Q341 422 346 414Z',border,.24) +
+      line('M233 458L194 531M271 453L253 541M311 457L323 549M365 447L412 537','#fff5ee80',6) +
+      line('M182 538Q309 568 428 541','#ffeec7',4,'5 9');
+  }
+  function festoon() {
+    return line('M209 488Q257 550 304 477Q355 549 398 488','#ffdc9b',4) +
+      line('M204 496Q254 563 304 490Q355 562 404 496','#fffbe9',6,'1 10');
+  }
+
+  const roseCorsage = () => sprig() + rose('red') + at(29,11,rose('blush'),.65);
+  design('rose', '玫瑰舞会', () => ({
+    body: bodice('wine') + sleeves('red','puff','gold') +
+      path('M259 320Q302 361 345 319L351 343L305 376L256 342Z', 'red') +
+      line('M265 330Q302 369 341 330','#ffe0a5', 5, '2 7') +
+      at(305,364,heart('gold'),.55) +
+      gown('wine') + festoon() +
+      path('M243 392Q208 417 193 483Q267 484 304 414Q351 484 415 482Q393 423 354 392Z','red') +
+      line('M200 476Q252 470 288 430M322 429Q350 467 405 473','#ffbc86',4) +
+      sash('gold') + at(303,404,roseCorsage(),.95) + at(238,522,rose(),.53) + at(370,522,rose(),.53),
+    ears: ear(roseCorsage(), 'right',1.06,12),
+    feet: shoes('wine') + ankleBows('red')
+  }), full);
+
+  function fairyWings() {
+    const upper = 'M-4 12C41-64 139-85 156-54Q160-38 135-22Q145 11 65 25Z';
+    const lower = 'M24 20Q87-3 114 26C138 68 100 98 75 79Q51 109 15 41Z';
+    return at(305, 382, pair(
+      path(upper, 'opal', '#8c63b5',4) + path(lower,'lilac') +
+      line('M42 12Q108-32 135-44M43 17L106 2M57 34L91 67', '#946bbb', 4) +
+      at(124,-47,star('ivory'),.47) + spot(116,-12,5) + oval(94,39,10,14,'pearl') + spot(77,58,5)
+    ));
+  }
+  design('violet', '蝶舞花园', () => ({
+    back: fairyWings(),
+    body: bodice('lilac') +
+      path('M261 318C285 310 292 330 304 352Q325 322 345 318L356 382L307 408L250 380Z','opal') +
+      skirt('violet', 'lilac', 'petal') +
+      at(301, 387, pair(path('M0 0Q62-13 103 40Q43 63 0 0Z', 'opal')) ) +
+      line('M251 367Q304 402 354 367', '#fff8dc', 5.5,'2 9') +
+      at(302,389,butterfly('lilac','mint'),.88) +
+      at(305,339,star('gold'),.47),
+    ears: ear(butterfly('lilac','mint'),'left',1.1,-16) +
+      at(383,144, butterfly('blue','pearl'),.56, 21),
+    feet: shoes('violet') + at(261,574,butterfly(),.5) + at(369,574,butterfly(),.5)
+  }), '184 288 240 226', true);
+
+  function bee() {
+    return pair(at(-9,-9,oval(0,0,8,15,'pearl','#8bb6bb'),1,-34)) +
+      oval(0,5,18,15,'sun','#784332',3) +
+      path('M-4-9Q-12 3-4 19L3 19Q-3 5 3-8Z','cocoa','#774237',2) +
+      spot(12,3,2.3,'#45243b') + oval(19,9,3,2.6,'blush');
+  }
+  design('honey', '蜂蜜花房', () => ({
+    back: at(303,385,pair(at(96,-9,oval(0,0,60,31,'aqua','#4f92a4',4) +
+      line('M-34-15Q25-32 45-3', '#fff',6),1,-24) +
+      at(92,28,oval(0,0,48,25,'pearl','#4f92a4',4),1,20))),
+    body: sleeves('butter','puff','cocoa') + bodice('sun') +
+      path('M261 336Q299 347 346 335L350 352Q307 367 258 354ZM252 367Q294 380 353 369L358 392Q300 406 247 390Z', 'cocoa') +
+      collar() + skirt('sun','ivory') +
+      path('M217 434Q302 457 385 434L395 450Q310 480 209 450Z', 'cocoa') +
+      sash('butter') + at(305,398,flower()) + at(337,444,bee(),.9,-10),
+    ears: ear(sprig() + flower('ivory','sun') + at(33,-12,bee(),1), 'right',1.13,10),
+    feet: socks('sun','cocoa',true) +
+      line('M250 520L295 523M247 544L289 547M326 512L373 503M335 539L374 531','#714436',9) +
+      shoes('sun') + ankleBows('cocoa')
+  }), undefined, true);
+
+  const shell = () => path('M-10 18C-49-1-26-20-21-15Q-12-32-4-22Q5-35 13-18Q28-23 27-10Q44-3 13 18Z','blush') +
+    line('M-6 14L-21-12M-2 14L-6-20M4 13L12-17M8 15L27-8','#c96e8d',2.7) +
+    spot(0,16,8,'pearl','#bd7e9e',2.5);
+
+  design('lagoon', '浅海珍珠', () => ({
+    body: bodice('aqua') +
+      path('M250 392Q340 384 352 389Q373 422 375 484L410 530Q366 567 306 549Q251 570 203 526L232 482Q230 433 250 392Z','lagoon','#457991') +
+      repeat(3, j => repeat(4, i => at(254 + i * 31,409 + j * 20,
+        line('M-14 0Q-2 27 15 0', '#efffea', 3.6)))) +
+      path('M232 458Q263 500 305 462Q350 501 375 458L418 523Q391 542 368 531Q336 558 304 533Q258 558 239 534Q210 541 196 518Z','opal', '#8d66a4') +
+      line('M242 480L217 517M278 483L262 530M303 473V519M336 488L355 527M372 477L396 520','#fff5ea',5) +
+      at(283,346,shell(),1,-12) + at(331,346,shell(),1,16) +
+      line('M257 371Q299 400 349 373M257 375Q294 431 353 384','#fff8df',6,'1 9') +
+      at(307,389,star('sun'),.67,18),
+    ears: ear(at(0,0,shell(),1.25) + at(24,6,star('gold'),.67) +
+      line('M-6 18Q0 27 26 37', '#9b718c', 2) + spot(22,34,8,'pearl','#99758b'),'right',1.05,21),
+    feet: shoes('aqua') + at(263,575,shell(),.64) + at(369,575,shell(),.64)
+  }), full);
+
+  const moon = () => path('M13-27A30 30 0 1 0 26 16Q-9 21-8-6Q-8-19 13-27Z','gold') +
+    at(15,-4,star('butter'),.52);
+  design('moon', '月光晚宴', () => ({
+    body: sleeves('navy','puff','gold') + bodice('navy') + gown('sky','#433d79') +
+      path('M244 391Q270 426 302 419C311 457 236 513 185 512Q226 428 244 391ZM309 410Q350 471 413 500L352 394Z','navy') +
+      line('M267 316Q301 360 345 318M256 337Q306 372 351 341','#ffdc85',4,'3 6') +
+      at(305,356,moon(),.66) + sash('gold') + at(356,400,bow('navy','gold',true),.85,23) +
+      line('M207 498Q292 518 338 439Q360 471 389 471','#f9d284',3) +
+      [[245,456],[285,517],[318,464],[355,510],[223,527],[390,490]].map(([x,y],i) =>
+        at(x,y,star(i%2 ? 'butter' : 'pearl'), i%3 === 0 ? .55 : .33, 21 * i)).join('') +
+      glow(302,434,1.03) + glow(250,511) + glow(333,535,.73) + glow(375,529,1.1),
+    ears: ear(bow('navy','butter',true) + at(0,-5,moon(),.92),'left',1.11,-13) +
+      at(390,127,star(),.63),
+    feet: shoes('navy') + ankleBows('gold')
+  }), full);
+
+  const citrus = () => spot(0,0,27,'orange','#b35c2b') + spot(0,0,22,'sun','#fffde6',4) +
+    repeat(8, i => at(0,0,line('M0 0V-21','#fffde9',2.8),1,i*45)) +
+    spot(0,0,4,'#fffada') + at(-6,-22,leaf(),.61,-45);
+  design('soda', '橙子汽水', () => ({
+    body: sleeves('mint','tee','butter') + bodice('mint') +
+      line('M261 341L348 346M256 357L353 362M251 373L353 378','#fff8dd',7) +
+      shorts('orange','ivory') + sash('sun') +
+      line('M272 311L354 429', '#91612c', 11) + line('M272 311L354 429','#fff7b6',6) +
+      at(352,430,citrus(),1.37,14) +
+      at(303,396,bow('ivory', 'sun',true),.6) +
+      line('M242 461L256 463','#fff',4),
+    ears: ear(bow('mint','sun',true) + at(-3,0,citrus(),.79),'left'),
+    feet: shoes('mint') + at(261,577,citrus(),.57) + at(373,577,citrus(),.57)
   }));
-  const cloud=path('M-23 15C-48 13-46-12-25-9Q-10-39 8-18Q31-25 30-6Q51 5 29 16Z','pearl','#9982ad',2.5)+
-    pair(spot(-11,2,2.4,'#6f558e'))+line('M-5 5Q-2 11 6 5','#a36378',2.7);
-  design('cloud','云朵晚安',()=>({
-    ...arms('lilac','milk'),body:top('lilac','milk','long','dots')+
-      collar('milk','lilac')+placket('milk')+pin(cloud,.81),
-    legs:pants('lilac','milk')+at(332,1059,cloud,1.14)+at(505,862,star('butter'),.89)+
-      at(540,1179,cloud,.89)+at(350,1360,moon,.92),
-    feet:shoes('lilac','milk'),head:clip(cloud+at(30,-16,star(),.65)),braid:tie('lilac','pearl')
-  }),gown);
-  const holly=at(-3,0,leaf('pine'),1.1,-54)+at(5,0,leaf('moss'),1.24,53)+
-    spot(-12,4,12,'red','#883140')+spot(10,0,13,'berry','#883140')+spot(1,18,10,'red','#883140');
-  const plush=n=>repeat(n,i=>spot((i-(n-1)/2)*22,0,15,'milk','#b88982',1.1));
-  design('holly','冬日颂歌',()=>({
-    ...arms('red','milk'),body:top('red','milk','long','knit')+muff('milk','pine')+pin(holly)+placket('milk'),
-    waist:skirt('red','milk','flare','',snowflake)+belt('pine','gold')+badge(holly,459,730,1.1),
-    head:at(481,124,path('M-62 42Q-61-45 24-75Q15-22 67 23Z','red')+spot(24,-75,24,'milk','#bc958e')+
-      at(0,28,plush(6))+at(40,31,holly,.92),1,18),braid:tie('pine','gold'),feet:shoes('red','milk','boot')
-  }));
-  const pumpkin=oval(0,4,35,25,'orange','#a53e24')+oval(0,4,20,26,'sun','#ad4d23')+
-    line('M-1-20Q-4-31 9-32','#428369',7)+patch('M-23 4L-12-6L-8 4ZM6 4L13-6L24 4ZM-14 10Q0 22 15 10Q0 29-14 10','#643048');
-  design('spell','南瓜魔法',()=>({
-    body:top('violet','orange','puff')+wrap('plum','gold')+collar('ink','orange')+
-      at(470,495,pumpkin)+line('M418 598L495 613L418 636L488 661','#f5a047',6),
-    waist:skirt('orange','ink','bell','',star('butter'))+skirt('plum','violet','tutu')+
-      belt('ink','orange')+badge(pumpkin,447,727,1.05),
-    head:at(501,161,path('M-59 7Q-17-149 53-106Q27-103 48-4Z','plum')+
-      path('M-55-20Q-11-7 40-28L50-3L-61 7Z','orange')+oval(0,8,91,18,'violet','#663988')+at(12,-20,star(),.86),1,23),
-    braid:tie('violet','gold'),feet:socks('violet','orange',true)+shoes('plum','gold','boot')
-  }),long);
-  const bell=path('M-21 14Q-15 13-15 2C-16-21 17-21 17 0Q17 12 23 14L8 18L0 11L-9 19Z','milk','#769370',2.1)+
-    spot(2,16,4,'sun');
-  const lily=at(0,5,leaf('moss'),1.52,-42)+at(4,-3,leaf('pine'),1.11,61)+line('M-4 22Q-10-63 32-28','#86aa72',4)+
-    at(28,-17,bell,.82,-18)+at(-12,2,bell,.98,8)+at(19,16,bell,.9,-22);
-  design('lily','铃兰花语',()=>({
-    back:cloth('M365 231Q184 224 202 485L141 1008Q408 1095 695 992Q573 693 581 373Q558 252 483 228Z','lilies','dots',.52),
-    body:top('lilies','moss','puff')+wrap('silk','milk')+at(476,497,lily,1.2)+
-      line('M427 468Q490 526 518 442','#d0b982',3),
-    waist:skirt('lilies','sage','gown','',lily)+skirt('silk','pearl','tea','',bell)+belt('moss','milk')+
-      badge(lily,469,725,1.33)+festoon('butter',955),
-    feet:ankle('sage'),head:clip(lily,1.14,20),braid:tie('moss','milk',at(0,0,bell,.74))
-  }),gown);
+
+  // 入夜后的游乐场
+  design('rock', '黑莓摇滚', () => ({
+    body: skirt('plaid', 'ink','pleat') + sleeves('ink','long','pink') +
+      bodice('ink') + path('M267 312L304 362L345 309L327 379H278Z','berry') +
+      path('M267 301L305 365L336 307L360 329L331 343L340 352L296 397L265 347L276 337L245 321Z','ink') +
+      line('M270 315L305 364L344 313M330 348L293 390','#ff9dbd',4) +
+      at(267,355,star('gold'),.53) + at(355,334,heart('pink'),.6) +
+      sash('ink') + path('M286 389H321V409H286Z','gold') + patch('M292 394H314V404H292Z','ink') +
+      line('M334 402Q379 431 353 459Q304 465 304 408','#ede3fb',5,'2 7'),
+    ears: ear(bow('ink','pink',true) + at(0,0,star('pink'),.91),'left',1.1) +
+      at(390,123,star('berry'),.62),
+    feet: socks('pearl', 'ink', true) + shoes('ink','berry','boot') +
+      line('M253 560L271 568L249 574M381 559L360 567L382 571', '#ff93b1',5)
+  }), long);
+
+  const cloud = () => path('M-19 12Q-36 5-25-6Q-22-10-15-8C-12-26 10-22 12-11C32-15 38 10 20 12Z', 'pearl') +
+    line('M-11 1Q-7 5-3 1M5 1Q9 5 13 1','#775c80',2.6);
+  function slippers() {
+    const slipper = pair(at(11,-20,oval(0,0,7,14,'ivory','#9d786f',2.5),1,14)) +
+      oval(0,0,26,18,'ivory','#97636c') + spot(-10,0,2.5,'#8d4b58') + spot(10,0,2.5,'#8d4b58') +
+      at(0,6,heart('pink'),.23);
+    return shoes('lilac') + at(257,596,slipper,1.08) + at(378,596,slipper,1.08);
+  }
+  design('cloud', '云朵晚安', () => ({
+    body: pants('lilac','pearl',
+      at(269,469,cloud(),.73) + at(354,500,cloud(),.69,9) +
+      at(351,447,star('butter'),.51) + at(263,525,star('butter'),.5)) + jacket('lilac','pearl') +
+      line('M306 328V412', '#fff5f5',5) +
+      collar() + repeat(3,i => spot(305,347 + i*24, 4.5,'sun','#bb843b',2)) +
+      at(265,368,cloud(),.67,8) + at(340,389,star('butter'),.49),
+    ears: ear(path('M-42-13Q0-28 32-12Q54-13 50 10Q64 36 25 30Q4 7-12 25C-56 46-69-22-42-13Z', 'lilac') +
+      line('M-38 2Q-27 16-15 3M12 3Q26 14 38 2', '#704175',4) + at(34,-15,star('butter'),.57),'right',.91,18),
+    feet: slippers()
+  }), full);
+
+  const holly = () => pair(at(-5,0,leaf('pine'),1,-52)) +
+    spot(-9,0,9, 'red','#8e3346') + spot(8,2,9,'berry','#8e3346') + spot(-11,-4,2.7);
+  function furTrim(count) {
+    return repeat(count, i => at(i * 15, -Math.pow(i - (count - 1) / 2, 2) / 2,
+      spot(0,0,11,'ivory','#c48d78',2)));
+  }
+  design('holly', '冬日颂歌', () => ({
+    body: sleeves('red', 'long', 'ivory') + bodice('red') +
+      skirt('red','ivory') + at(213,479,furTrim(13)) +
+      line('M305 326V385', '#fff3da', 14) + spot(305,345,5,'gold') + spot(305,366,5,'gold') +
+      sash('cocoa') + path('M283 385H327V411H283Z','gold') + patch('M290 391H319V404H290Z','cocoa') +
+      at(262,329,furTrim(7)) + at(311,331,holly(), .83) + at(348,450,holly(),.71),
+    ears: ear(path('M-44-7Q-33-57-59-64Q8-86 45-6Z','red') +
+      spot(-59,-62,16,'ivory','#bd8878') + at(-45,0,furTrim(7)) + at(23,0,holly(),.77),'left',1,-15),
+    feet: shoes('red','ivory','boot') + at(257,569,holly(),.57) + at(373,569,holly(),.57)
+  }), long);
+
+  const pumpkin = () => pair(oval(-12,1,16,20,'orange','#9b542e')) + oval(0,2,13,22,'sun','#9b542e') +
+    patch('M-15-5L-9-10L-5-1ZM14-5L8-10L4-1ZM-16 6Q0 23 16 6L7 9L4 6L0 10L-6 7L-9 10Z','#783940') +
+    line('M0-18L-3-27', '#516944',6);
+  design('spell', '南瓜魔法', () => ({
+    back: path('M263 309Q230 397 165 435L209 447L194 483L265 471L368 473L404 490L394 451L435 447L349 319Z', 'plum'),
+    body: sleeves('violet','puff','orange') + bodice('plum') + skirt('orange','butter') +
+      path('M246 389Q300 407 352 388L394 455L356 438L348 465L317 440L291 468L269 435L228 457Z','plum') +
+      line('M274 347L328 361L276 378M334 347L278 361L329 377','#ffd87f',4) +
+      at(306,329,bow('orange','gold',true),.78) +
+      sash('violet') + at(305,401,pumpkin(),.87),
+    ears: ear(path('M-45-8Q-29-53 0-87L49-58L10-58L41-6Z','plum') +
+      path('M-41-21L31-23L40-6L-45-4Z','orange') +
+      oval(0,-2,65,15,'violet','#532d6d',4) + at(-19,-21,star(),.75),'right',1.08,20),
+    feet: socks('lilac','plum',true) +
+      line('M248 527L294 529M329 517L372 511', '#613578',8) +
+      shoes('plum', 'orange', 'boot') + at(257,573,pumpkin(),.66) + at(375,573,pumpkin(),.66)
+  }), undefined, true);
+
+  function lily() {
+    return sprig() + at(-19, -6, flower('ivory', 'gold'), .68) +
+      at(17, -16, flower('blush', 'butter'), .72) + flower('pearl','butter') +
+      spot(22,14,6,'pearl','#c79791') + spot(-24,18,5,'ivory','#c79791');
+  }
+  design('lily', '铃兰花语', () => ({
+    back: path('M240 125C109 145 236 324 132 452Q159 488 206 471Q304 510 394 484Q444 506 482 455C394 343 502 153 377 120Z', 'silk','#c8a7ba') +
+      line('M181 402Q223 334 194 190M430 422Q396 359 422 206','#fff',9,'4 14'),
+    body: sleeves('pearl','puff','butter') + bodice('pearl') + gown('silk','#b58897') +
+      patch('M245 393L355 396L425 537Q300 567 178 536Z', 'dots', .88) +
+      festoon() +
+      path('M237 388Q298 407 355 389Q378 409 418 493Q362 506 302 415Q249 500 188 483Z','pearl') +
+      line('M201 474Q259 467 301 408Q349 493 408 483', '#daad76',4,'2 9') +
+      line('M268 322Q304 360 340 321M262 333Q304 372 346 334','#cea18c',5,'1 9') +
+      at(305,350,heart('gold'),.48) + sash('butter') + at(275,400,lily()) +
+      at(351,497,lily(),.57) + glow(280,508,1,'#e7b567') + glow(318,535,.68,'#e7b567'),
+    ears: ear(lily(), 'left',1.22) + ear(at(0,0,leaf(),.78,42) + flower('ivory','gold'), 'right',.82) +
+      piece('head', line('M209 145Q128 229 204 349M404 131Q476 198 413 310','#c29287',4,'1 10')),
+    feet: shoes('pearl') + ankleBows('butter')
+  }), full, true);
 
   return catalog(styles);
 })();

@@ -1,4 +1,4 @@
-// 兔耳女生的服装纸样，每个衣片在 887 × 1774 的原画坐标中绘制。
+// 小兔的纸样。每件衣服用 627 × 627 的同一套坐标，前后分层，缩略图直接复用衣身。
 const tailor = (() => {
   'use strict';
 
@@ -30,16 +30,10 @@ const tailor = (() => {
     cream: ['#995c40', '#d18a52', '#efb976', '#ffdda6'],
     caramel: ['#7f462e', '#b15e3c', '#d48b53', '#f5b67e'],
     cocoa: ['#59323c', '#7e4944', '#a46650', '#cc906f'],
-    milk: ['#ab8185', '#e5cbcd', '#fff6ee', '#fffefb'],
-    petal: ['#ae6b76', '#d67986', '#ffb3be', '#ffe0d9'],
-    mist: ['#748499', '#aabbd4', '#daeaf8', '#f1f9ff'],
-    moss: ['#436a53', '#5d8465', '#95b98d', '#c6dba3'],
-    slate: ['#43405a', '#444564', '#696689', '#999ac0'],
-    midnight: ['#28213f', '#262545', '#434470', '#6b729b'],
     ink: ['#251e39', '#342a46', '#4c405d', '#756889']
   };
 
-  function gradient(id, stops, direction = 'x2="98%" y2="16%"') {
+  function gradient(id, stops, direction = 'x2="96%" y2="24%"') {
     return `<linearGradient id="fabric-${id}" ${direction}>` +
       stops.map(([offset, color]) => `<stop offset="${offset}%" stop-color="${color}"/>`).join('') +
       '</linearGradient>';
@@ -47,10 +41,10 @@ const tailor = (() => {
 
   function fabrics() {
     const base = Object.entries(colors).map(([id, [, shade, mid, light]]) =>
-      gradient(id, [[0, shade], [17, mid], [36, light], [58, mid], [76, mid], [96, shade], [100, mid]])
+      gradient(id, [[0, shade], [21, mid], [35, light], [54, mid], [82, mid], [100, shade]])
     ).join('');
     const vertical = 'x2="0%" y2="100%"';
-    return base + extras() +
+    return base +
       gradient('sky', [[0, '#604f9b'], [44, '#4859a0'], [85, '#8299e2'], [100, '#cfb5ff']], vertical) +
       gradient('opal', [[0, '#a599f6'], [26, '#98ebff'], [55, '#fff4bd'], [74, '#ffbde2'], [100, '#ab91e9']]) +
       gradient('lagoon', [[0, '#5fc7c3'], [40, '#71e7d6'], [100, '#a294e6']], vertical) +
@@ -76,11 +70,11 @@ const tailor = (() => {
 
   const fill = color => color.startsWith('#') || color === 'none' ? color : `url(#fabric-${color})`;
   const edge = color => colors[color]?.[0] || '#965367';
-  const path = (d, color, border = edge(color), width = 2.6) =>
+  const path = (d, color, border = edge(color), width = 4) =>
     `<path d="${d}" fill="${fill(color)}" stroke="${border}" stroke-width="${width}"/>`;
   const patch = (d, color, opacity = 1) =>
     `<path d="${d}" fill="${fill(color)}" opacity="${opacity}"/>`;
-  const line = (d, stroke = '#fffaf0', width = 2.7, dash = '') =>
+  const line = (d, stroke = '#fffaf0', width = 4, dash = '') =>
     `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}"${dash ? ' stroke-dasharray="' + dash + '"' : ''}/>`;
   const oval = (x, y, rx, ry, color, border = 'none', width = 3) =>
     `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill(color)}" stroke="${border}" stroke-width="${width}"/>`;
@@ -144,217 +138,178 @@ const tailor = (() => {
       oval(0, 1, 5, 15, 'gold', '#955156');
   }
 
+  // 配件坐标以兔耳根部为原点，避免挡到皇冠。
+  const ear = (art, side = 'right', size = 1, angle) => side === 'left'
+    ? at(231, 133, art, size, angle ?? -24)
+    : at(389, 131, art, size, angle ?? 22);
 
-  function extras() {
-    // 衣料的亮面和折痕。缩到手机显示尺寸时用宽窄不同的色块表达质感。
-    const wash = (id,stops,params='x2="0%" y2="100%"')=>
-      `<linearGradient id="fabric-${id}" ${params}>`+
-      stops.map(([p,c,a])=>`<stop offset="${p}%" stop-color="${c}" stop-opacity="${a}"/>`).join('')+
-      '</linearGradient>';
-    const umber='#511e43',lit='#fffef7';
-    return wash('cotton',[[0,lit,.25],[15,lit,.05],[35,lit,.19],[53,umber,.09],[58,umber,.12],[78,lit,.11],[97,umber,.17]])+
-      wash('volume',[[0,umber,.32],[9,lit,.08],[35,lit,.25],[53,lit,.08],[75,umber,.06],[92,umber,.2],[100,lit,.12]],'x2="100%" y2="8%"')+
-      wash('crease',[[0,umber,.32],[53,umber,.12],[100,umber,0]],'x2="100%" y2="6%"')+
-      wash('float',[[0,lit,.24],[60,lit,0],[96,lit,.46]])+
-      gradient('sunset',[[0,'#ea6a83'],[52,'#fd9f80'],[95,'#ffdfb3']],'x2="15%" y2="100%"')+
-      gradient('lilies',[[0,'#ebebf6'],[41,'#fffaf1'],[72,'#faf7ed'],[100,'#d7ded4']],'x2="25%" y2="100%"')+
-      gradient('bloom',[[0,'#7e1b42'],[51,'#bc2348'],[80,'#ea6d75'],[100,'#9b1c47']],'x2="5%" y2="100%"')+
-      `<pattern id="fabric-pin" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(7)">
-        <path d="M3 0V18M8 0V18" stroke="#fffbf4" stroke-width="1.6" opacity=".34"/></pattern>
-        <pattern id="fabric-weave" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(21)">
-        <path d="M1 0V9M3 0V9" stroke="#fffbf7" stroke-width="1.1" opacity=".23"/></pattern>`;
-  }
+  // 静态缩略图保留原有绘制顺序。试穿时让袖子、长裤和耳饰随相应关节移动。
+  const piece = (joint, shapes) => `<g data-joint="${joint}">${shapes}</g>`;
+  const sleeves = (color, type, trim, detail = '') =>
+    piece('arms', sleeveShape(color, type, trim) + detail);
 
-  function cloth(shape,color,texture,opacity=.25) {
-    return path(shape,color,edge(color),2.6)+
-      (texture ? patch(shape,texture,opacity) : '')+
-      patch(shape,'cotton',.68)+patch(shape,'volume',.46);
-  }
-
-  const littleButton = (x,y,c='milk',r=6) =>
-    spot(x,y+2,r+1,'#55233433') + spot(x,y,r,c,edge(c),1.7) + spot(x-1.8,y-2,r*.31,'#ffffffcc');
-
-  // 短袖、泡泡袖或长袖上臂。肘部以下是独立的衣片。
-  function sleeve(color,trim,style='short') {
-    const long=style==='long',puff=style==='puff', hem=edge(color);
-    const l=long
-      ?'M373 417Q306 389 283 453L263 522L260 543L253 570Q293 599 340 601L377 525Z'
-      :puff?'M377 427Q342 394 300 425C269 439 259 466 259 501Q243 516 259 542Q256 560 281 567Q323 569 345 595Q376 599 371 565Q392 551 385 505Z':
-      'M372 418Q312 394 291 448Q281 469 274 506L264 560Q314 552 347 595L366 540Z';
-    const r=long
-      ?'M525 441Q589 430 610 477L630 599Q604 620 547 620L517 522Z'
-      :puff?'M513 443Q543 422 586 453C620 471 640 483 635 536Q653 554 638 575Q648 604 622 623Q580 625 553 645Q525 641 532 607Z':
-      'M515 443Q593 440 607 482Q614 503 616 546L635 625Q590 615 548 642L519 563Z';
-    const cuffs='M267 546Q320 543 351 585L346 599Q311 563 263 563ZM548 626Q596 602 630 611L635 627Q590 619 548 644Z';
-    return cloth(l,color)+cloth(r,color)+
-      patch('M283 497Q313 449 346 446Q323 456 283 497M594 473Q608 538 576 587Q591 524 594 473','#fff',.25)+
-      patch('M277 530L316 478L292 520L319 510L289 535M560 605L607 539L594 567L614 556Z',hem,.18)+
-      line('M298 451Q315 428 335 422M570 459Q599 466 603 501','#fffcf8ab',4.5)+
-      (long?line('M295 479L275 558M593 489L614 594',trim==='gold'?'#f2c564':'#fff5ed99',6)
-      :path(cuffs,trim,edge(trim),1.8)+line('M273 551Q313 547 347 587M558 628Q591 612 624 616','#fffcf8a6',3));
-  }
-  function arms(color,trim,paint=false) {
-    // 长袖的肘部、袖口和褶皱按每一帧的手臂位置绘制。
-    const cloth=color==='opal' ? ['#856ab0','#b6b9fe','#d2f8ed','#fff4df'] : colors[color];
-    return {sleeve:{cloth,trim:colors[trim],paint}};
-  }
-  function top(color,trim,style='short',texture='',sleeves=color) {
-    const fabric='M401 398Q416 421 453 435Q479 447 489 400L503 409Q518 430 550 444Q592 473 579 546L577 589L552 647L542 691Q538 705 529 732L336 726L342 690L350 670L333 612Q314 550 346 502L346 420Z';
-    const shadow=edge(color);
-    return sleeve(sleeves,trim,style)+cloth(fabric,color,texture,.42)+
-      patch('M351 469Q330 542 348 588L352 633L379 616L353 647L355 673L408 653L360 686L354 710L344 718L342 692L351 660Q314 555 351 469M573 524Q565 596 510 623L556 612L528 644L554 632Q573 605 573 524',shadow,.16)+
-      patch('M365 527Q412 486 485 511Q412 503 365 527M382 696L519 659L466 682L506 675L453 696Q463 681 382 696','#fffef8',.34)+
-      line('M371 620Q392 614 419 591M529 685L489 697M486 642L544 617',shadow+'4a',2.3)+
-      line('M353 686L404 671M521 464Q552 474 554 490','#fffdf3aa',4.6);
-  }
-  function collar(color='milk',trim='pink',mode='peter') {
-    const outline=mode==='sailor'
-      ?'M345 417L401 392L480 477L498 409L558 448L473 550Z'
-      :mode==='sport'?'M384 410L400 390L474 459L490 396L520 422L482 485Z'
-      :mode==='stand'?'M388 372Q427 406 490 387L505 425Q475 452 396 421Z'
-      :'M400 384Q432 429 476 463Q501 434 490 398Q535 416 543 448Q556 523 475 480Q440 523 393 470Q367 434 400 384Z';
-    return path(outline,color,edge(trim),3.3)+
-      (mode==='stand' ? line('M392 383Q444 411 494 398',edge(trim),3.7)
-       :mode==='sailor'?line('M351 420L473 540L548 449M366 420L473 528L542 450',edge(trim),4)+path('M397 399L477 489L496 415L483 460L477 465Z','milk')
-       :mode==='sport'?line('M397 408L480 474L507 416',edge(trim),5)
-       :line('M388 434Q403 514 475 470Q545 514 536 449',edge(trim),3));
-  }
-  const placket=(trim='milk',limit=4)=>line('M476 480L463 643',edge(trim)+'77',2)+
-    repeat(limit,i=>littleButton(477-i*3,500+i*37,trim,5.4));
-  function belt(color,trim='milk') {
-    const shape='M343 684Q416 709 540 700L545 722L534 731L530 757Q436 771 329 737L336 710Z';
-    return cloth(shape,color)+
-      line('M342 694Q419 717 528 709M335 729Q432 759 528 749',colors[trim]?.[2]||trim,4);
-  }
-
-  // 每条裙褶从略微倾斜的腰线展开。腰头、花边和印花共用同一条下摆。
-  function skirt(color, trim='milk', cut='pleat', texture='', print='') {
-    const [base,extent,count,frill] = ({
-      pleat:[984,198,9,0], tennis:[943,193,10,0], flare:[1005,230,7,13],
-      tutu:[946,252,12,15], tea:[1130,238,8,10], long:[1418,262,8,0],
-      gown:[1510,286,9,18], bell:[1055,242,7,11], coat:[982,199,6,0]
-    })[cut];
-    const dotAt=(u,offset=0)=>[418+extent*(2*u-1),base+offset+41*Math.sin(Math.PI*u)+6*u];
-    const upper=u=>[336+194*u,697+25*u+14*Math.sin(Math.PI*u)];
-    const point=([x,y])=>Math.round(x)+' '+Math.round(y);
-    const hem=(off,rev=false,n=36)=>repeat(n+1,i=>point(dotAt(rev?1-i/n:i/n,off))+' ');
-    const side=cut==='bell'||cut==='tutu'||cut==='flare'?40:13;
-    const panel=`M336 697Q421 726 529 710Q${(530+418+extent)/2+side} ${(710+base)/2-41} ${point(dotAt(1))}L${hem(0,true)}Q${(336+418-extent)/2-side} ${(701+base)/2-82} 336 697Z`;
-    const stripe=(h1,h2,c)=>path('M'+hem(h1)+'L'+hem(h2,true)+'Z',c,edge(c),1.4);
-    let art='';
-    if (frill) {
-      const n=22;
-      art+=path('M'+point(dotAt(0,-30))+'L'+hem(-35)+
-        repeat(n,i=>'Q'+point(dotAt(1-(i+.5)/n,frill*2.4))+' '+point(dotAt(1-(i+1)/n,frill)))+'Z',trim,edge(trim),2);
+  // 肩线和手臂跟随底图的高低，衣片不能盖到护腕。
+  function sleeveShape(color, type = 'puff', trim = 'ivory') {
+    if (type === 'none') return '';
+    const stroke = edge(color);
+    if (type === 'long') {
+      return path('M277 310Q238 301 203 270Q176 275 171 301Q174 324 202 332Q221 356 259 363L282 347Z', color) +
+        path('M324 310Q354 309 383 341L397 339L418 372Q399 393 367 390Q345 386 335 368Z', color) +
+        patch('M180 305Q226 337 263 338L257 360Q210 344 180 305M344 361Q375 387 409 370Q379 400 348 379', stroke, .27) +
+        line('M206 290Q229 310 257 315M355 328L378 350L392 350', '#ffffff', 4) +
+        line('M215 312L201 315M224 323L205 326M376 349L371 356M389 351L384 364', stroke, 2.6) +
+        path('M204 270Q197 291 174 300L183 312Q204 304 216 282Z', trim) +
+        path('M397 338L386 343Q389 367 408 379L420 371Q399 354 397 338Z', trim);
     }
-    art+=cloth(panel,color,texture,texture==='weave' ? .5 : .85);
-    art+=repeat(count-1,i=>{
-      const u=(i+1)/count;
-      const [x,y]=upper(u),[dx,dy]=dotAt(u);
-      const rise=base-710,wide=(cut==='pleat'||cut==='tennis')?18:30;
-      const start='M'+point([x,y]);
-      const bend=`Q${(x+dx)/2+(u-.5)*66} ${y+rise*.24} `;
-      return patch(start+bend+point([dx,dy])+'L'+point([dx+wide,dy-1])+'Z','crease',.68)+
-        line(start+bend+point([dx,dy-3]),'#47203c52',cut==='pleat'?2.8:1.7)+
-        patch(start+bend+point([dx-2,dy-5])+'L'+point([dx-14,dy-5])+'Z','#fff7e8',.32);
-    });
-    art+=stripe(-22,-13,trim);
-    if (cut==='pleat'||cut==='tennis') art+=line('M'+hem(-32),'#fffdf5af',3.5);
-    if (print) art+=repeat(7,i=>{const u=(i+.75)/7.5;const [x,y]=dotAt(u,-61);
-      return at(x,y,print,.78,17*(.5-u));});
-    if (cut==='tutu'||cut==='gown') art+=patch(panel,'float',.72)+
-      repeat(14,i=>{const [x,y]=dotAt((i+.5)/14,-61-(i%5)*41);return glow(x,y,.45+.23*(i%3));});
-    return art+'<!--hem'+(base+40+frill)+'-->';
+    if (type === 'tee') {
+      return path('M274 309L238 297L214 338L259 360L282 331Z', color) +
+        path('M327 310Q350 307 379 337L356 375L332 359Z', color) +
+        path('M235 296L213 338L224 344L244 301ZM373 330L347 368L357 375L382 337Z', trim, edge(trim), 3);
+    }
+    return path('M271 309Q253 294 226 299Q213 300 204 323Q205 343 224 350Q239 367 262 354L278 330Z', color) +
+      path('M328 311Q346 305 363 318Q391 324 385 349Q388 372 362 377Q348 383 334 363Z', color) +
+      line('M232 310Q239 305 253 309M351 320L363 327', '#ffffff', 5) +
+      line('M224 329L237 336M231 316L241 321M351 353L358 359M365 341L373 346', stroke, 2.6) +
+      path('M219 291Q210 314 198 320L206 332Q227 322 231 296ZM378 338Q366 357 350 369L360 379Q376 371 388 346Z', trim, edge(trim), 3);
   }
 
-  function shorts(color,trim,mode='sport') {
-    const left='M336 713Q284 768 260 856L234 986Q287 1025 404 1026L422 948L445 1028Q554 1020 595 994Q574 810 530 721Z';
-    const side=mode==='sport'?'M332 737Q276 813 254 967Q272 995 395 1009M530 755Q570 839 577 982Q549 1000 451 1009':'M251 958Q317 995 397 990M443 994Q513 992 585 960';
-    return cloth(left,color,mode==='denim'?'weave':'pin')+
-      patch('M292 885L395 930L315 909L399 961L381 1008L409 951L431 966L530 914L436 936L472 896L416 932L374 890L392 920',edge(color),.27)+
-      line('M426 761Q413 871 423 936M264 938L282 857M556 930L568 969','#fff8ec88',4)+
-      line(side,colors[trim]?.[2]||trim,mode==='sport'?12:16)+
-      line('M314 794Q343 807 369 764M481 770Q502 806 542 797',edge(trim),3.5);
-  }
-  function pants(color,trim,cut='relax') {
-    const jog=cut==='jog';
-    const shape=jog
-      ?'M334 709Q263 794 253 924L287 1208L278 1244L288 1285Q271 1376 297 1443L385 1442Q396 1397 407 1246L419 998L450 1235Q453 1373 484 1430L573 1426L590 1276Q598 1253 586 1214L600 918Q583 792 526 711Z'
-      :'M333 701Q268 772 251 921L278 1208L265 1250L279 1278Q256 1443 284 1614L278 1651L426 1654L426 1628L415 1282L424 987L449 1278L464 1607Q525 1615 596 1605L590 1597L604 1280L594 1247L612 1213L606 932Q599 802 526 711Z';
-    const stripe=jog?'M299 802Q260 891 282 1038L304 1209L295 1244L302 1280Q285 1389 318 1441M544 801Q591 896 581 1025L566 1209L577 1257L555 1429':
-      'M294 804Q261 888 277 1012L296 1206L282 1252L297 1276Q272 1416 300 1617M550 799Q595 875 585 981L592 1204L576 1243L585 1272L571 1593';
-    return cloth(shape,color,'weave')+
-      patch('M268 931L355 951L297 965L352 1205L288 1206L335 1188M374 1083L361 1215L399 1172L408 951L429 1008L540 928L421 963M466 1257L578 1181L505 1256L578 1231L524 1290L502 1419L498 1323M292 1251L359 1209L307 1285L371 1283L312 1304',edge(color),.25)+
-      line(stripe,colors[trim][2],jog?10:15)+
-      line('M343 914L327 1175M452 984L477 1201M372 1366L365 1426M563 1343L551 1420','#fff9e977',5.5)+
-      (jog?''
-      :line('M299 1612L370 1601L341 1619L414 1611M459 1590L544 1570L496 1603L581 1597',edge(color)+'ba',5));
+  function bodice(color, border = edge(color)) {
+    return path('M270 308Q281 303 289 314Q305 325 323 310L338 311Q342 343 351 355L359 398Q306 412 243 396L258 349Z', color, border) +
+      patch('M259 351Q275 382 342 387L349 359L357 397Q297 410 247 395Z', border, .13) +
+      line('M268 339L264 363', '#fff9e5', 3.3);
   }
 
-  // 左脚稍靠前，右脚稍靠后。重画鞋面和袜筒时保留两边鞋底的高度差。
-  function socks(color='milk',trim='petal',tall=false) {
-    const a=tall
-      ?'M296 1281Q347 1294 395 1282Q397 1344 382 1507L388 1627L322 1634L312 1517Q277 1380 296 1281Z'
-      :'M308 1503Q349 1515 379 1502L389 1626L321 1635L314 1550Z';
-    const b=tall
-      ?'M467 1271Q510 1286 566 1262Q591 1362 562 1508L559 1607L493 1614L501 1513Q470 1421 467 1271Z'
-      :'M496 1491Q526 1502 562 1489L558 1609L493 1616L499 1531Z';
-    const bands=tall
-      ?'M298 1297Q346 1308 394 1297M297 1310Q351 1323 394 1310M469 1286Q514 1301 567 1277M470 1300Q516 1316 569 1291'
-      :'M314 1525Q344 1533 377 1524M316 1538Q348 1545 378 1536M501 1509Q529 1517 559 1507M501 1522Q529 1531 559 1521';
-    return cloth(a+b,color,'pin')+line(bands,colors[trim][2],5.3);
+  function collar(color = 'ivory') {
+    return path('M276 306Q285 319 304 318Q294 351 266 333Q264 320 276 306ZM304 318Q319 322 333 307Q349 314 346 335Q316 350 304 318Z', color, edge(color), 3.4) +
+      line('M273 321Q272 337 292 333M319 334Q340 338 339 323', edge(color), 2, '3 5');
   }
 
-  function shoes(color,trim='milk',mode='flat') {
-    const seam=edge(color),base=edge(trim);
-    if(mode==='sport')return '<!--sport-->'+
-      patch('M318 1718Q321 1689 337 1677L332 1696L318 1718ZM412 1715L399 1689L399 1679L411 1704ZM513 1682Q517 1660 526 1656L521 1671L513 1689ZM574 1662L595 1686L605 1701L597 1681Z',trim)+
-      line('M318 1725Q365 1731 408 1726M515 1706Q550 1717 600 1708',colors[trim][1],2.7);
-    const boot=mode==='boot'||mode==='skate';
-    const leg=boot?cloth('M291 1437Q336 1454 391 1436L395 1645L321 1662L305 1562ZM477 1429L577 1410L567 1625L500 1637Z',color)+
-      path('M286 1415Q335 1432 394 1413L395 1452Q336 1468 291 1453ZM473 1411Q516 1424 579 1396L579 1433Q531 1457 478 1447Z',trim)+
-      line('M312 1487Q322 1541 331 1594M514 1462L520 1572','#fffaf7a8',5.8)+
-      line('M329 1563L363 1575M332 1581L361 1588M505 1548L541 1554M508 1567L537 1579',seam+'77',3.1):'';
-    const toe='M322 1646Q332 1629 350 1626L381 1627Q403 1631 409 1694Q422 1712 414 1743Q393 1758 322 1746C306 1724 317 1694 322 1646Z'+
-      'M496 1623Q497 1608 515 1603L546 1599Q571 1595 587 1640Q588 1660 607 1681C625 1723 606 1737 559 1736Q497 1732 492 1695Z';
-    const sole='M314 1716Q355 1727 415 1715L415 1744Q406 1757 367 1756Q324 1756 315 1745ZM494 1685Q522 1713 611 1695Q617 1718 600 1730Q578 1743 526 1730Q492 1722 494 1685Z';
-    const opening='M324 1616L385 1613Q400 1682 360 1684Q317 1682 324 1616ZM493 1598L557 1592L572 1630Q535 1677 504 1637Z';
-    const lace=repeat(4,i=>line(`M${334-i} ${1633+i*13}l49 6M${515+i*6} ${1614+i*13}l45 -6`,colors[trim][2],4.6));
-    return (boot?'<!--boot-->':'')+leg+cloth(toe,color)+
-      (boot?line('M323 1690L337 1620L380 1618L403 1683M503 1637L558 1600L586 1667',seam,3)+lace:
-        path(opening,trim,base,1.4)+path('M319 1640Q348 1649 392 1639L394 1655Q353 1665 320 1655ZM495 1615Q524 1627 568 1608L578 1624L503 1639Z',color)+littleButton(384,1647,'gold')+littleButton(516,1623,'gold'))+
-      path(sole,trim,base,1.9)+
-      line('M333 1696Q345 1684 368 1692M560 1680Q575 1673 588 1683','#fff8ecd9',5.6)+
-      line('M326 1748L398 1748M519 1721Q562 1731 599 1723',seam+'66',2.7)+
-      (mode==='skate'?[332,399,515,592].map((x,i)=>spot(x,i<2?1762:1743,14,'sun',seam)+spot(x,i<2?1762:1743,6,'milk',seam)).join(''):'');
+  const sash = (color = 'berry') => path('M247 382Q302 391 353 383L359 404Q301 413 242 403Z', color) +
+    line('M254 389Q298 396 347 390', '#fff8ee', 2.7);
+
+  function skirt(color, trim = 'ivory', cut = 'flare') {
+    const border = edge(color);
+    if (cut === 'pleat') {
+      const panel = 'M246 393Q300 399 355 393L400 470Q310 501 204 466Z';
+      return path(panel, color, border) +
+        patch('M252 398L223 469L238 474L260 398M279 399L261 480L275 482L284 400M305 398L302 484H314L311 399M330 398L345 480L356 478L337 395M350 398L379 474L390 471Z', '#4b2d50', .22) +
+        line('M252 400L223 469M278 400L261 478M305 400L302 482M330 399L345 478M349 398L378 471', border, 2.6) +
+        line('M258 402L239 462M288 408L281 469M315 408L320 469M336 406L353 463', '#ffffff80', 4) +
+        line('M215 457Q298 488 389 460', colors[trim]?.[2] || trim, 7);
+    }
+    if (cut === 'petal') {
+      return repeat(7, i => at(304, 389, path('M-20 0Q-43 48 0 109Q39 58 18 0Z',
+        i % 2 ? trim : color, edge(color), 3) + line('M-10 28Q-15 56 0 88', '#fff9f3', 3), 1, (i - 3) * 21));
+    }
+    const lower = 'M210 454Q306 480 395 453L407 473Q402 484 390 480Q384 492 368 487Q360 501 343 492Q333 509 313 495Q299 511 283 497Q269 507 252 491Q234 500 225 483Q211 490 207 478Q193 482 197 469Z';
+    const panel = 'M248 393Q302 403 354 392Q387 409 402 466Q382 482 358 475Q337 490 311 482Q288 495 264 482Q239 487 229 474Q210 476 201 463Q218 412 248 393Z';
+    return path(lower, trim, edge(trim), 3.4) +
+      path(panel, color) +
+      patch('M254 399Q234 430 229 472L242 476Q242 446 258 408M280 406L264 481L276 482L287 408M309 409L311 481L326 481L315 406M342 407Q354 430 358 474L370 474Q362 435 342 407', border, .2) +
+      line('M247 410Q227 434 220 457M277 414L264 463M327 414L339 462M360 413Q379 436 385 453', '#ffffff9c', 5.7) +
+      line('M211 456Q302 490 394 457', '#fff8ee', 4, '4 6');
   }
+
+  function shorts(color, trim = 'ivory') {
+    return path('M247 390Q299 403 355 391Q386 427 377 481L316 490L307 466L297 490L232 479Q226 431 247 390Z', color) +
+      patch('M242 451Q262 470 304 455L296 482L235 475ZM310 455Q346 472 375 448L374 477L318 482Z', edge(color), .23) +
+      line('M244 403Q249 423 235 432M356 403Q351 418 372 433M305 408L308 453', edge(color), 3) +
+      path('M231 465L299 476L296 491L231 480ZM313 476L377 466L378 481L316 490Z', trim, edge(trim), 3);
+  }
+
+  const pants = (color, trim, detail = '') => piece('legs', trouserShape(color, trim) + detail);
+  function trouserShape(color, trim = 'ivory') {
+    return path('M246 392Q305 405 356 392C383 421 366 472 382 502L379 514L392 542L381 554L345 566L331 544L332 532L304 470L294 521L298 530L286 572L244 569L236 540L241 525Q220 437 246 392Z', color) +
+      patch('M237 450Q265 493 304 447Q336 495 370 442L349 493L327 491L305 466L291 518L263 551Q278 481 237 450Z', edge(color), .22) +
+      path('M241 553L291 558L286 576L245 572ZM340 553L386 538L391 557L349 572Z', trim, edge(trim), 3) +
+      line('M248 414Q236 441 247 487M359 411L373 497', '#ffffff88', 5.5) +
+      line('M244 535L266 531M292 524L271 519M335 533L354 528M381 508L359 511', edge(color), 3.4);
+  }
+
+  function jacket(color, trim = 'ivory') {
+    return sleeves(color, 'long', trim) +
+      path('M270 307Q298 324 333 310L354 327L352 354L370 412Q324 430 235 410L251 361L250 320Z', color) +
+      patch('M247 380L271 392L338 383L359 368L366 408Q307 425 240 407Z', edge(color), .17) +
+      path('M237 399Q302 413 368 399L371 418Q313 432 233 417Z', trim) +
+      line('M255 406L253 413M266 408L265 415M352 407L354 414M341 409L343 416', edge(trim), 2.5);
+  }
+
+  // 脚尖朝向不同，两只鞋分开绘制。
+  function socks(color = 'ivory', trim = 'pink', tall = false) {
+    const L = tall ? 496 : 545;
+    const R = tall ? 494 : 539;
+    return path(`M245 ${L}Q267 ${L + 7} 300 ${L + 3}L282 590L240 583Q250 565 245 ${L}Z
+      M${tall ? 314 : 333} ${R}L${tall ? 375 : 382} ${R - 10}Q378 529 392 580L353 593Z`, color, edge(color), 3.5) +
+      path(`M243 ${L}Q272 ${L + 8} 301 ${L + 2}L298 ${L + 14}Q267 ${L + 19} 243 ${L + 12}Z
+      M${tall ? 314 : 333} ${R - 1}l${tall ? 61 : 49} -12l2 13l-${tall ? 58 : 48} 11Z`, trim, edge(trim), 3);
+  }
+
+  function shoes(color, trim = 'ivory', mode = 'flat') {
+    const sneaker = mode === 'sport' || mode === 'skate';
+    const boot = mode === 'boot';
+    return [
+      [257, 590, 1, 0], [375, 591, -1, -4]
+    ].map(([x, y, sign, angle]) => at(x, y, `<g transform="scale(${sign} 1)">` +
+      (boot ? path('M-21-56L32-47L27 3L-21 0Z', color) +
+        path('M-24-61Q2-52 34-55L33-37Q4-31-25-45Z', trim) : '') +
+      path('M-10-15Q0-9 26-18Q35-6 24 12Q10 28-22 19Q-33 12-28 4Q-22-8-10-15Z', color) +
+      line('M-21 3Q-14-5-4-5', '#fff8ed', 3.6) +
+      (sneaker
+        ? path('M-20-12L-7-30L11-21L30-27L31-6L13 6L-10 0Z', color) +
+          path('M-31 11Q-1 21 26 5L28 16Q-5 33-31 20Z', trim, edge(trim), 3) +
+          line('M-8-19L7-14M-12-11L1-7M11 0L24-9', '#fff9ed', 3.8)
+        : boot ? line('M-27 13Q-1 25 24 11', '#774347', 5)
+          : line('M-9-16Q10-21 20-6', edge(color), 5.8)) +
+      (mode === 'skate' ? spot(-17, 25, 9, 'sun', '#81405a') + spot(16, 25, 9, 'pink', '#81405a') : '') +
+      '</g>', 1, angle)).join('');
+  }
+
+  // 在隐藏的 defs 中按需建一次纸样，主页、试衣和衣橱共用。
   function catalog(styles) {
-    const defs=fabrics();
-    const library=document.getElementById('atelier');
-    library.innerHTML=defs;
+    const library = document.getElementById('atelier');
+    const prefix = 'look-';
+    const mounted = new Set();
+    library.innerHTML = fabrics();
+
+    function svg(item, view) {
+      const id = prefix + item.id;
+      if (!mounted.has(id)) {
+        const { body, ears, feet, back, front } = item.draw();
+        library.insertAdjacentHTML('beforeend', `
+          <g id="${id}-back">${back || ''}</g>
+          <g id="${id}-body">${body}</g>
+          <g id="${id}-front">${feet || ''}<use href="#${id}-body"/>${front || ''}${ears || ''}</g>`);
+        mounted.add(id);
+      }
+      const thumbnail = view === 'thumbnail';
+      const frame = thumbnail ? (item.frame || '185 286 234 221') : '0 0 627 627';
+      const layer = thumbnail ? 'body' : view;
+      return `<svg class="costume" aria-hidden="true" viewBox="${frame}" stroke-linejoin="round" stroke-linecap="round"><use href="#${id}-${layer}"/></svg>`;
+    }
+    // 不对整件服装做几何变形。将同一套纸样交给动画组件分层绘制。
     function layers(item) {
-      const parts=item.draw();
-      if (parts.waist) {
-        const match=parts.waist.match(/<!--hem(\d+)-->/);
-        parts.hem=match ? Number(match[1]) : 1026;
+      const { body, ears, feet, front, back } = item.draw();
+      const parts = { feet, front, back };
+      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      function separate(shapes) {
+        group.innerHTML = shapes || '';
+        for (const part of group.querySelectorAll('[data-joint]')) {
+          const name = part.dataset.joint;
+          parts[name] = (parts[name] || '') + part.innerHTML;
+          part.remove();
+        }
+        return group.innerHTML;
       }
-      return {parts,defs};
+      parts.body = separate(body);
+      parts.ears = separate(ears);
+      return { parts, defs: fabrics() };
     }
-    const created=new Set();
-    function svg(item) {
-      const id='look-'+item.id;
-      if (!created.has(id)) {
-        const parts=item.draw();
-        library.insertAdjacentHTML('beforeend',`<g id="${id}">${parts.legs||''}${parts.body}${parts.waist||''}${parts.bag||''}</g>`);
-        created.add(id);
-      }
-      return `<svg class="costume" aria-hidden="true" viewBox="${item.frame}" stroke-linejoin="round" stroke-linecap="round"><use href="#${id}"/></svg>`;
-    }
-    return {styles,svg,layers};
+    return { styles, svg, layers };
   }
+
   return {
-    path,patch,line,spot,oval,at,repeat,pair,glow,edge,colors,
-    bow,heart,flower,star,leaf,sprig,strawberry,cherries,butterfly,
-    cloth,littleButton,arms,top,collar,placket,belt,skirt,shorts,pants,socks,shoes,catalog
+    path, patch, line, oval, spot, at, repeat, pair, glow, edge,
+    bow, heart, flower, star, leaf, sprig, strawberry, cherries, butterfly, ear,
+    piece, sleeves, bodice, collar, sash, skirt, shorts, pants, jacket, socks, shoes, catalog
   };
 })();

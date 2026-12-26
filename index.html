@@ -18,10 +18,10 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="manifest" href="./manifest.json">
 
-  <link rel="preload" href="./icons/bunny.webp" as="image">
+  <link rel="preload" href="./icons/rabbit-base.webp" as="image">
   <script src="./js/park.js"></script>
-  <link rel="stylesheet" href="./css/style.css">
-  <link rel="stylesheet" href="./css/park.css">
+  <link rel="stylesheet" href="./css/style.css?v=13">
+  <link rel="stylesheet" href="./css/park.css?v=13">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -87,12 +87,12 @@
               <strong>扭蛋</strong>
               <span id="gacha-count"></span>
             </button>
-            <button type="button" class="mascot-wrap" id="mascot-wrap" aria-label="摸摸小兔" aria-description="轻点兔耳、脸颊、手掌、小肚子或哑铃，小兔会有不同反应">
+            <button type="button" class="mascot-wrap" id="mascot-wrap" aria-label="摸摸小兔" aria-description="轻点耳朵、脸颊、小爪子或手里的小物，会有不同的动作">
               <svg class="glint one" aria-hidden="true"><use href="#shine"/></svg>
               <svg class="glint two" aria-hidden="true"><use href="#shine"/></svg>
               <svg class="glint three" aria-hidden="true"><use href="#heart"/></svg>
               <span class="bunny" id="home-bunny">
-                <img src="./icons/bunny.webp" alt="穿草莓网球衫的兔耳女生" class="mascot-img" id="mascot-img" width="887" height="1774">
+                <img src="./icons/stand.webp" alt="戴小皇冠的白兔" class="mascot-img" id="mascot-img" width="627" height="627">
               </span>
             </button>
             <button class="bunny-tool" id="open-closet" type="button" aria-haspopup="dialog">
@@ -171,7 +171,7 @@
               <span class="selected-day-date" id="sel-date-label">--月--日</span>
               <span class="selected-day-tag" id="sel-status-tag">未打卡</span>
             </div>
-            <p class="selected-day-note" id="sel-note-text">点日历上的日期可以查看记录或补打哦～</p>
+            <p class="selected-day-note" id="sel-note-text">点日期可以查看记录或补打卡。</p>
           </div>
           <button type="button" class="day-toggle-btn" id="sel-action-btn">补打卡</button>
         </div>
@@ -195,9 +195,9 @@
     <div class="cute-modal">
       <svg class="modal-heart" width="36" height="34" aria-hidden="true"><use href="#heart"/></svg>
       <h3 class="modal-title" id="day-modal-title">补打 12月22日 💗</h3>
-      <p class="modal-desc" id="day-modal-desc">那天也运动啦？确认补打这一天吧～</p>
+      <p class="modal-desc" id="day-modal-desc">确认补上这一天的运动记录吗？</p>
       <div class="modal-actions">
-        <button type="button" class="soft-gray-btn" id="day-modal-cancel">算啦</button>
+        <button type="button" class="soft-gray-btn" id="day-modal-cancel">取消</button>
         <button type="button" class="soft-pink-btn primary-sm" id="day-modal-confirm">确认打卡</button>
       </div>
     </div>
@@ -210,16 +210,31 @@
     </button>
     <button type="button" class="boutique-close" id="close-boutique" aria-label="关闭">×</button>
     <h2 id="boutique-title" tabindex="-1" autofocus></h2>
+    <button type="button" id="look-size" aria-label="放大试衣" aria-expanded="false" aria-controls="showcase">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path class="enlarge" d="M4 10V5q0-1 1-1h5m4 0h5q1 0 1 1v5m0 4v5q0 1-1 1h-5m-4 0H5q-1 0-1-1v-5"/>
+        <path class="return" d="m15 5-7 7 7 7"/>
+      </svg>
+      <span>放大</span>
+    </button>
     <div class="showcase" id="showcase">
       <svg class="glint one" aria-hidden="true"><use href="#shine"/></svg>
       <svg class="glint two" aria-hidden="true"><use href="#shine"/></svg>
       <img class="machine" src="./icons/gacha.svg" alt="" width="180" height="180">
       <button type="button" class="bunny" id="preview-bunny" aria-label="摸摸试衣的小兔">
-        <img src="./icons/bunny.webp" class="mascot-img" alt="小兔试衣" width="887" height="1774">
+        <img src="./icons/stand.webp" class="mascot-img" alt="小兔试衣" width="627" height="627">
       </button>
       <span class="capsule" aria-hidden="true"></span>
     </div>
-    <p id="boutique-message" role="status"></p>
+    <div class="look-caption">
+      <button type="button" id="look-prev" aria-label="上一套已拥有的衣服">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <p id="boutique-message" role="status" aria-atomic="true"></p>
+      <button type="button" id="look-next" aria-label="下一套已拥有的衣服">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+    </div>
     <div id="gacha-panel">
       <div class="collection-meter">
         <div class="meter-label"><span>衣橱收集</span><span id="album-count"></span></div>
@@ -270,10 +285,11 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js"></script>
-  <script src="./js/outfits.js"></script>
-  <img id="gesture-art" src="./icons/gestures.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/bunny.js"></script>
-  <script src="./js/app.js"></script>
+  <script src="./js/tailor.js?v=13"></script>
+  <script src="./js/outfits.js?v=13"></script>
+  <script src="./js/props.js"></script>
+  <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
+  <script src="./js/bunny.js?v=13"></script>
+  <script src="./js/app.js?v=13"></script>
 </body>
 </html>

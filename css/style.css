@@ -9,7 +9,7 @@
   --shadow-card: 0 4px 0 #e7aa9d24, 0 9px 24px #ba725216;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --scene-height: clamp(212px, min(68vw, 32dvh), 286px);
+  --scene-height: clamp(192px, min(61vw, 31dvh), 258px);
   --page-margin: clamp(12px, 4vw, 18px);
 }
 
@@ -128,8 +128,7 @@ svg { display: block; }
   overflow: visible; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .mascot-wrap:active:enabled, #preview-bunny:active:enabled { transform: none; }
-#preview-bunny { width: 50%; overflow: visible; -webkit-touch-callout: none; }
-#preview-bunny::after { content: ""; position: absolute; inset: 0 -20%; }
+#preview-bunny { width: 100%; overflow: visible; -webkit-touch-callout: none; }
 .mascot-wrap::before, .showcase::before {
   content: "";
   position: absolute;
@@ -145,15 +144,15 @@ svg { display: block; }
 }
 .bunny { display: block; position: relative; width: 100%; height: 100%; }
 .bunny > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.mascot-wrap::before { bottom: -.5%; width: 33%; left: 34%; }
-.showcase::before { bottom: -1%; width: 28%; left: 36.5%; }
-#home-bunny { width: auto; aspect-ratio: 1 / 2; height: 95.8%; margin: 3% auto 0; }
+.mascot-wrap::before { bottom: 1.5%; width: 36%; left: 32%; }
+.showcase::before { bottom: .2%; width: 31%; left: 34.5%; }
+#home-bunny { position: absolute; top: 2%; left: 50%; width: auto; aspect-ratio: 1; height: 96%; transform: translateX(-50%); }
 /* 耳尖和伸手的动作留出画布外沿。静态模式保留穿搭，解码中先显示原画。 */
 .bunny > .bunny-canvas {
   visibility: hidden;
-  inset: calc(-1 * var(--bleed-y)) auto auto calc(-1 * var(--bleed-x));
-  width: calc(100% + 2 * var(--bleed-x));
-  height: calc(100% + 2 * var(--bleed-y));
+  inset: calc(-1 * var(--bleed)) auto auto calc(-1 * var(--bleed));
+  width: calc(100% + 2 * var(--bleed));
+  height: calc(100% + 2 * var(--bleed));
 }
 .bunny:is(.is-alive,.is-still) > .bunny-canvas { visibility: visible; }
 .bunny:is(.is-alive,.is-still) > img { opacity: 0; }
@@ -529,7 +528,8 @@ dialog::backdrop {
 .boutique[data-panel="closet"] {
   --fit-height: clamp(158px, var(--usable-height) * .35, 298px);
   width: min(386px, calc(100vw - 24px));
-  padding: 16px 14px 12px;
+  --closet-pad: 14px;
+  padding: 16px var(--closet-pad) 12px;
   background: linear-gradient(transparent, #fffbf566 46%, #fffdfb 100%) center top / 100% calc(var(--fit-height) + 80px) no-repeat,
     url('../icons/park.webp') center top / 100% calc(var(--fit-height) + 80px) no-repeat #fffdfb;
 }
@@ -608,7 +608,7 @@ dialog::backdrop {
   padding: 7px 1px 6px;
 }
 .outfit :is(svg,.mini) { width: 72px; max-width: 100%; height: 63px; }
-.outfit .mini { background: url('../icons/looks.webp') no-repeat; background-size: 600% 500%; }
+.outfit .mini { background: url('../icons/rabbit-looks.webp') no-repeat; background-size: 600% 500%; }
 .outfit[aria-pressed="true"] {
   border-color: var(--pink-main);
   box-shadow: inset 0 0 0 1px var(--pink-main);
@@ -654,7 +654,7 @@ dialog::backdrop {
   .filter-group, .reset-outfit { font-size: 12px; }
   .filter-group button { padding: 0 7px; }
   .reset-outfit { padding: 0 5px 0 0; }
-  .boutique[data-panel="closet"] { padding-inline: 9px; }
+  .boutique[data-panel="closet"] { --closet-pad: 9px; }
   .outfit { font-size: 11px; }
 }
 
@@ -796,4 +796,104 @@ dialog::backdrop {
   .cal-weekdays { padding: 5px 0 3px; }
   .cal-cell { min-height: 38px; }
   .selected-day-bar { padding-top: 8px; margin-top: 6px; }
+}
+
+/* 衣橱里的近看模式。仍用原来的试衣画布和公园，返回时保留列表位置。 */
+#look-size, .look-caption button, #look-size .return { display: none; }
+.boutique[data-panel="closet"] #look-size {
+  position: absolute;
+  right: 11px;
+  top: calc(var(--fit-height) + 2px);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 11px;
+  min-height: 44px;
+  z-index: 2;
+  border-radius: 22px;
+  color: var(--ink-main);
+  font-size: 13px;
+  font-weight: 650;
+}
+#look-size::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 5px 0;
+  background: var(--porcelain, #fffaf5);
+  box-shadow: inset 0 0 0 1px var(--line, #f9d3c8), 0 2px 4px #7d434112;
+  border-radius: inherit;
+}
+.boutique[data-panel="closet"].closer {
+  --full-height: clamp(110px, min(calc(var(--usable-height) - 164px), calc(122vw - 20px)), 464px);
+  --window-height: 100%;
+  background-size: auto 100%;
+  overflow-x: hidden;
+  padding-bottom: 14px;
+}
+.boutique.closer #closet-panel,
+.boutique.closer #name-bunny,
+.boutique.closer #switch-panel,
+.boutique.closer #look-size :is(span,.enlarge),
+.boutique.closer .glint { display: none !important; }
+.boutique[data-panel="closet"].closer #look-size {
+  top: 8px;
+  left: 8px;
+  right: auto;
+  width: 44px;
+  color: inherit;
+}
+.boutique.closer #look-size::before { display: none; }
+.boutique.closer #look-size .return { display: block; }
+.boutique[data-panel="closet"].closer .showcase {
+  width: auto;
+  align-self: stretch;
+  overflow-x: clip;
+  height: var(--full-height);
+  aspect-ratio: auto;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  margin: 9px calc(-1 * var(--closet-pad)) 12px;
+  touch-action: pan-y pinch-zoom;
+}
+.boutique.closer #preview-bunny {
+  width: var(--full-height);
+  height: var(--full-height);
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
+}
+.boutique.closer .showcase::before {
+  width: calc(var(--full-height) * .33);
+  left: calc(50.5% - var(--full-height) * .165);
+  bottom: .2%;
+  filter: blur(2px);
+}
+.closer .look-caption {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  align-self: center;
+  gap: 4px;
+  width: min(100%, 320px);
+  min-height: 50px;
+  border-radius: 30px;
+  background: color-mix(in srgb, var(--paper, #fffcfb) 94%, transparent);
+  border: 1px solid var(--rim, #fffefa);
+  box-shadow: 0 3px 12px #5e39300e;
+}
+.closer .look-caption.can-switch button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  color: var(--pink-deep);
+  flex: none;
+}
+.closer #boutique-message { flex: 1; font-size: 15px; }
+.closer #boutique-error:not(:empty) { margin-top: 5px; }
+@media (max-height: 452px) {
+  .boutique[data-panel="closet"].closer { --full-height: max(99px, calc(var(--usable-height) - 157px)); }
 }

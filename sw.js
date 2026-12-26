@@ -1,26 +1,27 @@
-const CACHE_NAME = 'shanhuang-cute-v12';
+const CACHE_NAME = 'shanhuang-cute-v13';
 const ASSETS = [
   './',
   './index.html',
-  './css/style.css',
-  './css/park.css',
+  './css/style.css?v=13',
+  './css/park.css?v=13',
   './js/park.js',
-  './js/tailor.js',
-  './js/outfits.js',
-  './js/bunny.js',
-  './js/app.js',
+  './js/tailor.js?v=13',
+  './js/outfits.js?v=13',
+  './js/props.js',
+  './js/bunny.js?v=13',
+  './js/app.js?v=13',
   './manifest.json',
   './icons/favicon.svg',
   './icons/icon-180.png',
   './icons/icon-512.png',
   './icons/gacha.svg',
-  './icons/looks.webp',
+  './icons/rabbit-looks.webp',
   './icons/park.webp',
   './icons/park-summer.webp',
   './icons/park-autumn.webp',
   './icons/park-winter.webp',
-  './icons/gestures.webp',
-  './icons/bunny.webp'
+  './icons/stand.webp',
+  './icons/rabbit-base.webp'
 ];
 
 self.addEventListener('install', (event) => {
