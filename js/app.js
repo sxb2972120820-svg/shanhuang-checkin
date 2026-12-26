@@ -327,6 +327,9 @@
       let hint = '没用完的次数可以攒着';
       if (!available) hint = usedToday ? '今天已经扭过了' : '今天打卡后可扭 1 次';
       else if (result) hint = complete ? '再扭一次，小兔会随机换装' : '已穿上新衣，随时可以换装';
+      if (result && !complete && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        hint = '轻点手里的小物，看穿搭彩蛋';
+      }
       $('gacha-progress').textContent = hint;
       $('draw').disabled = !available;
       $('draw').classList.toggle('hidden', !available);
@@ -369,7 +372,7 @@
     if (!$('boutique').open || $('boutique').dataset.panel !== 'closet') return;
     if (id !== original.id && !state.wardrobe.owned.includes(id)) return;
     if (id === state.wardrobe.wearing) {
-      companion?.perform('preview-bunny', 'show', -1);
+      companion?.perform('preview-bunny', id === original.id ? 'show' : 'weight', 1);
       return;
     }
     if (!saveData(state.records, { ...state.wardrobe, wearing: id })) return;
@@ -790,6 +793,11 @@
   function pet(event) {
     const preview = event.currentTarget.id === 'preview-bunny';
     const target = preview ? 'preview-bunny' : 'home-bunny';
+    // 键盘和读屏激活按钮时没有触点，直接回应身上的这套穿搭。
+    if (!event.detail && state.wardrobe.wearing !== original.id) {
+      companion?.perform(target, 'weight');
+      return;
+    }
     const rect = $(target).getBoundingClientRect();
     const x = event.detail ? (event.clientX - rect.left) / rect.width : .5;
     const y = event.detail ? (event.clientY - rect.top) / rect.height : .18;
@@ -798,7 +806,11 @@
     previousTouch = now;
     const touched = companion?.hit?.(target, x, y);
     let kind = 'pet';
-    if (touches >= 3) kind = 'shy';
+    // 连点小物不计入摸脸次数，换装后可以直接点新的小物。
+    if (touched === 'weight') {
+      touches = 0;
+      kind = 'weight';
+    } else if (touches >= 3) kind = 'shy';
     else if (y < .25) kind = 'ear';
     else if (touched) kind = touched;
     else if (x < .34 && y < .63) kind = 'hello';

@@ -179,34 +179,70 @@ const bunnyLife = (() => {
 
   // 将一套分层的矢量服装放在同一张透明画布上。只在切换衣服时绘制一次。
   const boxes = {
-    prop: [374, 225, 160, 162],
+    prop: [374, 225, 160, 162], moving: [374, 225, 160, 162],
+    detail: [374, 225, 160, 162], forearm: [330, 322, 104, 81],
+    support: [157, 256, 110, 104],
     back: [102, 64, 403, 462], head: [140, 94, 337, 284],
     ears: [95, 0, 431, 239], arms: [142, 240, 309, 173],
     body: [143, 242, 323, 352], legs: [192, 361, 241, 240],
     feet: [185, 439, 252, 197], front: [185, 439, 252, 197]
   };
 
+  // 每张图集只占用实际用到的宽高。按衣片高度排几种行宽，保留最省画布的一种。
+  // 两倍像素下每片仍有 8px 透明边距，旋转或缩放时不会采到相邻图案。
+  function layoutClothes(names) {
+    let best;
+    for (const limit of [580, 660, 750, 800, 860, 960, 1050, 1120, 1280]) {
+      const rows = [], sprites = {};
+      let width = 0, height = 0;
+      for (const name of names) {
+        const [x, y, w, h] = boxes[name];
+        let row = rows.find(r => r.used + w + 8 <= limit);
+        if (!row) {
+          row = { top: height, used: 0 };
+          rows.push(row);
+          height += h + 8;
+        }
+        sprites[name] = { x, y, w, h, sx: row.used + 4, sy: row.top + 4 };
+        row.used += w + 8;
+        width = Math.max(width, row.used);
+      }
+      if (!best || width * height < best.width * best.height) best = { width, height, sprites };
+    }
+    return best;
+  }
   const clothes = new Map();
+  // 连续滑动时主动释放不再显示的旧图集。首页和试衣间可能还在等同一套衣服。
+  function trimClothes() {
+    if (clothes.size <= 2) return;
+    const inUse = new Set();
+    for (const actor of actors.values()) {
+      inUse.add(actor.item?.id);
+      inUse.add(actor.ticket?.outfit);
+    }
+    for (const [id, pending] of clothes) {
+      if (clothes.size <= 2) break;
+      if (inUse.has(id)) continue;
+      clothes.delete(id);
+      pending.then(sprites => {
+        const atlas = Object.values(sprites)[0]?.image;
+        if (atlas) atlas.width = atlas.height = 0;
+      }, () => {});
+    }
+  }
   async function buildClothes(item) {
     if (!item.draw) return {};
     const { parts, defs } = outfits.layers(item);
-    parts.prop = bunnyProps.art(item.id);
-    let x = 0, y = 0, row = 0, content = '';
-    const sprites = {};
-    // 预留透明边距，衣服缩放时不会采样到相邻衣片。
-    const width = 800;
+    Object.assign(parts, bunnyProps.layers(item.id));
+    if (!parts.prop) delete parts.forearm;
     const names = Object.keys(boxes).filter(name => parts[name])
       .sort((a, b) => boxes[b][3] - boxes[a][3]);
+    const { width, height, sprites } = layoutClothes(names);
+    let content = '';
     for (const name of names) {
-      const [left, top, w, h] = boxes[name];
-      if (x + w + 8 > width) { y += row; row = 0; x = 0; }
-      const dx = x + 4, dy = y + 4;
-      content += `<g transform="translate(${dx - left} ${dy - top})">${parts[name]}</g>`;
-      sprites[name] = { x: left, y: top, w, h, sx: dx, sy: dy };
-      row = Math.max(h + 8, row);
-      x += w + 8;
+      const { x, y, sx, sy } = sprites[name];
+      content += `<g transform="translate(${sx - x} ${sy - y})">${parts[name]}</g>`;
     }
-    const height = row + y;
     const source = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 2}" height="${height * 2}"
       viewBox="0 0 ${width} ${height}" stroke-linejoin="round" stroke-linecap="round">
       <defs>${defs}</defs>${content}</svg>`;
@@ -228,11 +264,11 @@ const bunnyLife = (() => {
   }
 
   function costume(item) {
-    if (!clothes.has(item.id)) {
-      if (clothes.size >= 2) clothes.delete(clothes.keys().next().value);
-      clothes.set(item.id, buildClothes(item));
-    }
-    return clothes.get(item.id);
+    const pending = clothes.get(item.id) || buildClothes(item);
+    clothes.delete(item.id);
+    clothes.set(item.id, pending);
+    trimClothes();
+    return pending;
   }
 
   function draw(ctx, part, side = 0) {
@@ -293,7 +329,7 @@ const bunnyLife = (() => {
 
   function expression(ctx, p) {
     eyelid(ctx, 263, 235, -1, p.blink, p.smile);
-    eyelid(ctx, 353, 238, 1, p.blink, p.smile);
+    eyelid(ctx, 353, 238, 1, Math.max(p.blink, p.wink), Math.max(p.smile, p.wink));
     if (p.blush > .01) {
       ctx.save();
       ctx.globalAlpha = p.blush;
@@ -312,6 +348,35 @@ const bunnyLife = (() => {
           ctx.lineTo(x + i * 6 + 1, y + 1);
           ctx.stroke();
         }
+      }
+      ctx.restore();
+    }
+    if (p.hum > .001 || p.sip > .001) {
+      // 合嘴时沿原画的两段嘴角重描，保留鼻尖和两侧的毛色。
+      const sip = p.sip;
+      ctx.save();
+      ctx.globalAlpha = Math.max(p.hum, Math.min(1, sip * 1.6));
+      const fur = ctx.createRadialGradient(308, 269, 18, 308, 269, 25);
+      fur.addColorStop(0, '#fffbf7');
+      fur.addColorStop(1, '#fffbf700');
+      ctx.fillStyle = fur;
+      ctx.fillRect(280, 256, 56, 40);
+      ctx.strokeStyle = '#8e473b';
+      ctx.lineWidth = 1.8;
+      ctx.lineJoin = ctx.lineCap = 'round';
+      ctx.stroke(new Path2D('M308.5 255L308.5 258M288.5 258.8C292.5 265.5 304 266 308.5 258C312 265.8 324 265.8 328.1 259.4'));
+      if (sip > .001) {
+        ctx.translate(308.5, 265);
+        ctx.scale(Math.min(1, sip * 1.6), Math.min(1, sip * 1.6));
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 4.3, 4.9, 0, 0, TAU);
+        ctx.fillStyle = '#c96067';
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffabb5';
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 2.7, 1.7, 0, 0, TAU);
+        ctx.fill();
       }
       ctx.restore();
     }
@@ -402,7 +467,7 @@ const bunnyLife = (() => {
     const s = ctx.canvas.width / VIEW;
     ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
     ctx.clearRect(-PAD, -PAD, VIEW, VIEW);
-    ctx.translate(0, p.lift);
+    ctx.translate(p.travel, p.lift);
     function torso() {
       ctx.translate(Math.sin(p.sway * RAD) * 190, p.rise);
       turn(ctx, 305, 404, p.torso);
@@ -414,6 +479,10 @@ const bunnyLife = (() => {
     function ear(side, accessory) {
       ctx.save();
       turn(ctx, side < 0 ? 263 : 356, 155, side < 0 ? p.leftEar : p.rightEar);
+      if (!accessory && p.active) {
+        if (side > 0) targets.ear = point(ctx, 392, 49, s);
+        else targets.leftEar = point(ctx, 226, 48, s);
+      }
       if (accessory) draw(ctx, suit.ears, side);
       else draw(ctx, side < 0 ? rabbit.leftEar : rabbit.rightEar);
       ctx.restore();
@@ -436,24 +505,40 @@ const bunnyLife = (() => {
       ctx.save();
       if (side < 0) {
         turn(ctx, 265, 333, -11 + p.leftArm);
+        ctx.save();
+        ctx.globalAlpha = 1 - between(-p.leftArm, 23, 47);
         shoulder(true);
+        ctx.restore();
+        if (p.cradle > 0) {
+          // 托书或抱玩偶时，上臂留在衣身后。前臂绕同一个肘点转到胸前。
+          ctx.clip(new Path2D('M251 277L191 357L294 390V277Z'));
+          draw(ctx, rabbit.leftArm);
+          draw(ctx, suit.arms, -1);
+          ctx.restore();
+          return;
+        }
         draw(ctx, rabbit.leftArm);
         wrist(ctx, 184, 279, -23 + p.wave, rabbit.open);
         wrist(ctx, 184, 279, -36, rabbit.cuff);
         draw(ctx, suit.arms, side);
-        targets.hello = point(ctx, 173, 255, s);
+        const angle = (-23 + p.wave) * RAD;
+        targets.hello = point(ctx, 184 + 27 * Math.sin(angle), 279 - 27 * Math.cos(angle), s);
+        if (p.active) targets.palm = point(ctx, 184 + 47 * Math.sin(angle), 279 - 47 * Math.cos(angle), s);
       } else if (suit.prop) {
-        // 小物靠在爪心，前侧一小截爪尖压住握点。手腕稍作反向补偿，杯子始终朝上。
+        // 持物的上臂停在身体后方。下半袖和爪子稍后从手肘接上。
         turn(ctx, 341, 336, 10 + p.rightArm - 18 * p.raise);
+        ctx.save();
+        ctx.globalAlpha = 1 - between(p.rightArm, 19, 42);
         shoulder(false);
+        ctx.restore();
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(310, 286, 64, 128);
+        ctx.clip();
         draw(ctx, rabbit.freeArm);
-        wrist(ctx, 409, 354, 44, rabbit.grip);
-        wrist(ctx, 409, 354, 49, rabbit.cuff);
-        draw(ctx, suit.arms, side);
-        turn(ctx, 432, 336, -8 - p.rightArm * .7 + 15 * p.raise);
-        draw(ctx, suit.prop);
-        wrist(ctx, 423, 350, -11, rabbit.thumb);
-        targets.weight = point(ctx, 445, 318, s);
+        if (suit.forearm) draw(ctx, suit.arms, 1);
+        ctx.restore();
+        if (!suit.forearm) draw(ctx, suit.arms, 1);
       } else {
         // 原装和运动装只保留右侧哑铃，平时垂在身旁。
         turn(ctx, 341, 336, 29 + p.rightArm - 36 * p.raise);
@@ -462,6 +547,81 @@ const bunnyLife = (() => {
         draw(ctx, suit.arms, side);
         targets.weight = point(ctx, 435, 336, s);
       }
+      ctx.restore();
+    }
+    function cradle() {
+      const bend = p.cradle;
+      ctx.save();
+      turn(ctx, 265, 333, -11 + p.leftArm);
+      turn(ctx, 221, 315, -139 * bend);
+      const angle = -23 + p.wave;
+      targets.hello = point(ctx,184+25*Math.sin(angle*RAD),279-25*Math.cos(angle*RAD),s);
+      // 手心在合拢的途中翻向内侧，落在书角或玩偶的下沿。
+      const closed = between(bend,.13,.51);
+      if (closed > 0) {
+        ctx.globalAlpha = Math.min(1, closed * 2);
+        wrist(ctx, 184, 279, angle, rabbit.grip);
+      }
+      if (closed < 1) {
+        ctx.globalAlpha = 1 - closed;
+        wrist(ctx, 184, 279, angle, rabbit.open);
+      }
+      ctx.globalAlpha = 1;
+      wrist(ctx,184,279,-36, rabbit.cuff);
+      draw(ctx, suit.support);
+      ctx.restore();
+    }
+    function carry() {
+      const upper = 10 + p.rightArm - 18 * p.raise;
+      const angle = 2 + .3 * p.rightArm - 3 * p.raise + p.roll;
+      ctx.save();
+      turn(ctx, 341, 336, upper);
+      turn(ctx, 373, 363, p.fold);
+      // 先画前臂，再绕爪心补偿旋转。袖口、爪垫和小物共享同一个握点。
+      // 前臂朝向屏幕时，肘到袖口的投影变短；护腕和小物仍保持原来的大小。
+      ctx.save();
+      ctx.translate(373, 363);
+      ctx.scale(1 - p.pull / 48, 1);
+      ctx.translate(-373, -363);
+      if (!suit.forearm) {
+        const fur = ctx.createLinearGradient(372, 341, 383, 388);
+        fur.addColorStop(0, '#ffede3');
+        fur.addColorStop(.36, '#fffdf8');
+        fur.addColorStop(.74, '#fff7f2');
+        fur.addColorStop(1, '#ebc2c8');
+        const path = new Path2D('M356 349Q366 343 376 345L398 342Q418 351 418 368Q393 389 366 383C347 380 342 362 356 349Z');
+        ctx.fillStyle = fur;
+        ctx.fill(path);
+        ctx.lineWidth = 1.55;
+        ctx.strokeStyle = '#ae695b';
+        ctx.stroke(path);
+        ctx.strokeStyle = '#f6ded576';
+        ctx.lineWidth = 2.5;
+        ctx.stroke(new Path2D('M354 356Q351 370 366 379Q381 384 395 377'));
+      }
+      ctx.restore();
+      ctx.translate(-p.pull, 0);
+      wrist(ctx, 409, 354, 44, rabbit.grip);
+      wrist(ctx, 409, 354, 49, rabbit.cuff);
+      if (suit.forearm) {
+        ctx.save();
+        ctx.translate(421, 363);
+        ctx.scale(1 - p.pull / 48, 1);
+        ctx.translate(-421, -363);
+        draw(ctx, suit.forearm);
+        ctx.restore();
+      }
+      turn(ctx, 426, 338, angle - upper - p.fold);
+      targets.weight = point(ctx, 449, 316, s);
+      if (p.active) targets.tip = point(ctx, 464, 279, s);
+      if (id === 'peach' && p.sip > 0) {
+        const m = ctx.getTransform().inverse();
+        const x = (targets.mouth[0] + PAD) * s, y = (targets.mouth[1] + PAD) * s;
+        p.strawX = x * m.a + y * m.c + m.e - 449;
+        p.strawY = x * m.b + y * m.d + m.f - 316;
+      }
+      bunnyTricks.small(ctx, id, p, suit, draw);
+      wrist(ctx, 423, 350, -11, rabbit.thumb);
       ctx.restore();
     }
     if (suit.back) {
@@ -485,26 +645,55 @@ const bunnyLife = (() => {
       ctx.restore();
     }
     // 重心从脚踝到腰传递，鞋底支撑点不随呼吸漂浮。裤腰在身体上方、上衣下方。
-    ctx.save();
-    turn(ctx, 309, 598, p.sway);
-    draw(ctx, rabbit.leg);
-    ctx.restore();
+    function feet(base) {
+      const move = p.leftStep || p.rightStep || p.leftToe || p.rightToe || (id === 'skate' && p.active);
+      ctx.save();
+      turn(ctx, 309, 598, p.sway);
+      function half(side) {
+        const left = side < 0;
+        ctx.save();
+        if (side) {
+          const step = left ? p.leftStep : p.rightStep;
+          ctx.translate(0, -Math.abs(step) * 1.65);
+          turn(ctx, left ? 274 : 345, 435, step);
+          // 膝上裤缝保留在髋骨下。小幅提脚时鞋袜和腿一起跟进。
+        }
+        if (base) draw(ctx, rabbit.leg, side);
+        else {
+          draw(ctx, suit.legs, side);
+          if (side) turn(ctx, left ? 263 : 368, 569, left ? p.leftToe : p.rightToe);
+          if (p.active && side) {
+            const x = left ? 257 : 375;
+            targets[left ? 'leftShoe' : 'rightShoe'] = point(ctx, x, 590, s);
+          }
+          draw(ctx, suit.feet, side);
+          draw(ctx, suit.front, side);
+        }
+        ctx.restore();
+      }
+      if (move) {
+        half(-1); half(1);
+        ctx.save();
+        ctx.beginPath(); ctx.rect(290, 398, 35, 74); ctx.clip();
+        draw(ctx, base ? rabbit.leg : suit.legs);
+        ctx.restore();
+      } else half(0);
+      ctx.restore();
+    }
+    feet(true);
     ctx.save();
     torso();
     draw(ctx, rabbit.body);
     ctx.restore();
-    ctx.save();
-    turn(ctx, 309, 598, p.sway);
-    draw(ctx, suit.feet);
-    draw(ctx, suit.legs);
-    draw(ctx, suit.front);
-    ctx.restore();
+    feet(false);
     torso();
     arm(-1);
     arm(1);
     draw(ctx, rabbit.neck);
     ctx.save();
     neck();
+    targets.mouth = point(ctx, 308, 273 - 8 * p.sip, s);
+    targets.crown = point(ctx, 311, 119, s);
     ear(-1, false);
     ear(1, false);
     draw(ctx, rabbit.head);
@@ -515,7 +704,17 @@ const bunnyLife = (() => {
     }
     draw(ctx, suit.head);
     ctx.restore();
+    if (p.active) {
+      targets.badge = point(ctx, 304, 361, s);
+      targets.hem = point(ctx, 302, 470, s);
+    }
     draw(ctx, suit.body);
+    if (suit.prop) carry();
+    if (p.cradle > 0) cradle();
+    if (p.active) {
+      ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
+      bunnyTricks.finish(ctx, id, p, targets);
+    }
     if (p.spark > .001) {
       ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
       souvenir(ctx, p, ...targets.hello);
@@ -526,6 +725,9 @@ const bunnyLife = (() => {
     return {
       lift: 0, rise: 0, sway: 0, torso: 0, tilt: 0, nod: 0,
       leftArm: 0, rightArm: 0, leftEar: 0, rightEar: 0,
+      fold: 0, roll: 0, pull: 0, cradle: 0, wink: 0, sip: 0, hum: 0, travel: 0,
+      leftStep: 0, rightStep: 0, leftToe: 0, rightToe: 0,
+      active: 0, time: 0, detail: 0, bob: 0, turn: 0,
       wave: 0, raise: 0, spark: 0, flight: 0, away: 0,
       trail: 0, flutter: 0, blink: 0, blush: 0, smile: 0, yawn: 0
     };
@@ -574,9 +776,13 @@ const bunnyLife = (() => {
   }
 
   // 时间单位为秒，角度单位为度。每个动作都有预备、动作和恢复。
-  function gesture(kind, side, t) {
+  function gesture(kind, side, t, outfit) {
     const p = neutral();
     if (t < 0 || t > 3.3) return p;
+    if (kind === 'special') {
+      bunnyTricks.pose(outfit, t, p);
+      return p;
+    }
     const pulse = (a, b, c, d) => beat(t, a, b, c, d);
     const bend = (l, r) => { p.leftEar = -l; p.rightEar = r; };
     const happy = (a, b, c, d) => {
@@ -727,13 +933,19 @@ const bunnyLife = (() => {
 
   function motion(actor, now) {
     if (!actor.cue) return neutral();
-    const { kind, side, start, from } = actor.cue;
+    const { kind, side, start, from, outfit } = actor.cue;
     const t = Math.max(0, (now - start) / 1000);
-    const delta = gesture(kind, side, t);
-    if (t < .13 && from) {
-      // 连续轻点时沿用上一帧的姿势，交叉过渡，避免两次动作叠加放大。
-      const mix = between(t, 0, .13);
-      for (const key of Object.keys(delta)) delta[key] = from[key] * (1 - mix) + delta[key] * mix;
+    const delta = gesture(kind, side, t, outfit);
+    if (from) {
+      // 中断时从当下的肩、肘、腕角度收回，不能把上一件小物的时间线倒放。
+      const settle = from.active ? .34 + .17 * Math.max(from.cradle, Math.abs(from.fold) / 180) : .18;
+      const mix = between(t, 0, settle);
+      if (mix < 1) {
+        if (from.active && kind !== 'special') delta.time = from.time;
+        for (const key of Object.keys(delta)) {
+          if (key !== 'time') delta[key] = from[key] * (1 - mix) + delta[key] * mix;
+        }
+      } else actor.cue.from = null;
     }
     if (t > 3.3) actor.cue = null;
     return delta;
@@ -743,8 +955,14 @@ const bunnyLife = (() => {
     const actor = actors.get(id);
     if (!actor || still) return;
     const now = performance.now();
-    if (kind === 'show' && actor.root.dataset.wearing === 'cloud') kind = 'sleep';
-    actor.cue = { kind, side, start: now, from: actor.cue && now - actor.last < 200 ? motion(actor, now) : null };
+    const outfit = actor.root.dataset.wearing;
+    if (kind === 'show' && outfit === 'cloud') kind = 'sleep';
+    if (kind === 'weight' && outfit !== 'original') {
+      if (actor.cue?.kind === 'special' && actor.cue.outfit === outfit && now - actor.cue.start < 2880) return;
+      kind = 'special';
+    }
+    const from = actor.cue && now - actor.last < 250 ? motion(actor, now) : null;
+    actor.cue = { kind, side, start: now, from, outfit };
     actor.next = now + 8100 + Math.random() * 3300;
     wake();
   }
@@ -763,6 +981,12 @@ const bunnyLife = (() => {
     }
     if (!still && actor.cue) {
       const delta = motion(actor, now);
+      if (delta.active) {
+        // 彩蛋有自己的眨眼、耳尖跟随和停顿；保留轻微呼吸，但让触碰点准确。
+        for (const name of ['blink','leftEar','rightEar','rightArm','leftArm','tilt','sway','nod']) {
+          p[name] *= 1 - delta.active;
+        }
+      }
       for (const key of Object.keys(p)) {
         if (key === 'blink') p.blink = Math.max(delta.blink, p.blink);
         else p[key] += delta[key];
@@ -852,8 +1076,9 @@ const bunnyLife = (() => {
     if (typeof Path2D === 'undefined') return;
     const actor=actors.get(id)||createActor(id);
     if (!actor) return;
+    if (actor.item?.id !== item.id) actor.cue = null;
     actor.ready=false;
-    const ticket=actor.ticket={start:performance.now()};
+    const ticket=actor.ticket={start:performance.now(),outfit:item.id};
     try {
       // 合并同一帧的多次试穿。较早的异步任务不能覆盖最后一次选择。
       await Promise.resolve();
@@ -865,8 +1090,9 @@ const bunnyLife = (() => {
       actor.rabbit=rabbit;
       actor.suit=suit;
       actor.item=item;
+      trimClothes();
       const now=performance.now();
-      if (actor.cue && actor.cue.start>=ticket.start) actor.cue.start=now;
+      if (actor.cue && actor.cue.start >= ticket.start) actor.cue.start = now;
       display(actor,now);
       actor.ctx.canvas.dataset.wearing=item.id;
       actor.ready=true;
@@ -911,9 +1137,10 @@ const bunnyLife = (() => {
   function hit(id,x,y) {
     const targets=actors.get(id)?.targets;
     if (!targets) return null;
-    for (const key of ['hello','weight']) {
+    for (const key of ['weight','hello']) {
       const center=targets[key];
-      if (center && Math.hypot(center[0]-x*SIZE,center[1]-y*SIZE)<74) return key;
+      const radius = key === 'weight' ? 82 : 70;
+      if (center && Math.hypot(center[0]-x*SIZE,center[1]-y*SIZE) < radius) return key;
     }
     return null;
   }

@@ -146,7 +146,26 @@ const tailor = (() => {
   // 静态缩略图保留原有绘制顺序。试穿时让袖子、长裤和耳饰随相应关节移动。
   const piece = (joint, shapes) => `<g data-joint="${joint}">${shapes}</g>`;
   const sleeves = (color, type, trim, detail = '') =>
-    piece('arms', sleeveShape(color, type, trim) + detail);
+    `<g data-joint="arms"${type === 'long' ? ' data-fabric="' + color + '" data-trim="' + trim + '"' : ''}>` +
+    sleeveShape(color, type, trim) + detail + '</g>';
+
+  // 长袖弯肘时，前臂和袖口单独随腕部运动，上臂保留原来的肩线。
+  function lowerSleeve(color, trim, striped) {
+    return path('M357 345Q365 338 380 342L398 338Q418 347 418 371Q395 394 365 388C345 383 341 359 357 345Z',color,edge(color),3.5) +
+      patch('M351 371Q378 385 408 363L415 373Q387 395 362 386Z',edge(color),.19) +
+      line('M367 350Q377 352 389 348','#ffffff',3.2) +
+      (striped ? line('M375 344Q366 368 382 386','#557ccb',6) : '') +
+      path('M396 338L386 342Q388 366 408 379L420 371Q401 355 396 338Z',trim,edge(trim),3.4);
+  }
+
+  // 托书和抱玩偶时左袖也会折到身前，用圆润的肘部接住袖口。
+  function supportingSleeve(color, trim) {
+    return path('M203 270Q215 282 235 292C266 314 234 357 205 338Q175 321 171 301Z',color) +
+      patch('M180 305Q216 338 242 322Q225 358 184 317Z',edge(color),.22) +
+      line('M206 290Q219 302 233 306','#ffffff',3.4) +
+      line('M215 312L201 315M224 323L205 326',edge(color),2.6) +
+      path('M204 270Q197 291 174 300L183 312Q204 304 216 282Z',trim);
+  }
 
   // 肩线和手臂跟随底图的高低，衣片不能盖到护腕。
   function sleeveShape(color, type = 'puff', trim = 'ivory') {
@@ -294,7 +313,11 @@ const tailor = (() => {
       function separate(shapes) {
         group.innerHTML = shapes || '';
         for (const part of group.querySelectorAll('[data-joint]')) {
-          const name = part.dataset.joint;
+          const { joint: name, fabric, trim } = part.dataset;
+          if (fabric) {
+            parts.forearm = lowerSleeve(fabric, trim, item.id === 'artist');
+            if (item.id === 'cocoa' || item.id === 'teddy') parts.support = supportingSleeve(fabric, trim);
+          }
           parts[name] = (parts[name] || '') + part.innerHTML;
           part.remove();
         }
