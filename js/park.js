@@ -86,12 +86,15 @@
     const sky = hex(colors[0]);
     const dim = ease(lamps, .04, 1) * .6 + night * .4;
     const page = blend(art.ground, morning ? 'ffefea' : 'ffe9dc', gold);
+    const surface = blend(page.slice(1), '303453', dim);
     // 标题在天顶与第一层云之间，日期的位置稍低。黄昏先加深墨色，再换成月白。
-    const luminance = y => {
-      const [r, g, b] = mix(colors[0], colors[1], y).map(v => ((v / 255 + .055) / 1.055) ** 2.4);
+    const luminance = color => {
+      const [r, g, b] = color.map(v => ((v / 255 + .055) / 1.055) ** 2.4);
       return .2126 * r + .7152 * g + .0722 * b;
     };
-    const titleLight = luminance(.26), dateLight = luminance(.47);
+    const titleLight = luminance(mix(colors[0], colors[1], .26));
+    const dateLight = luminance(mix(colors[0], colors[1], .47));
+    const pageLight = luminance(rgb(surface.slice(1)));
     const skyInk = dateLight < .18;
     const readable = level => skyInk ? blend('fff7eb', 'ffffff', ease(level, .06, .17))
       : blend('04030c', art.ink, ease(level, .18, .47));
@@ -104,7 +107,10 @@
     set('date-ink', readable(dateLight));
     set('horizon', hex(colors[2]));
     set('path', hex(colors[5]));
-    set('page', blend(page.slice(1), '303453', dim));
+    set('page', surface);
+    // 安装提示直接印在页底，和日历卡片的底色不同。
+    set('tip-ink', pageLight < .18 ? blend('d8dbf7', 'ffffff', ease(pageLight, .055, .17))
+      : blend('010108', '79575b', ease(pageLight, .18, .82)));
     set('paper', blend('fffefd', 'e1e3f6', dim));
     set('porcelain', blend('fffbf5', 'eae9fb', dim));
     set('rim', blend('ffffff', 'f1eeff', dim));

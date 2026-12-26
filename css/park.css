@@ -69,7 +69,9 @@ html[data-season] { background: var(--zenith); }
 [data-season] .jelly-btn:active:enabled { box-shadow: 0 1px var(--button-edge); }
 [data-season] .calendar-card { background: var(--paper); border-color: var(--line); }
 [data-season] .round-nav-btn svg, [data-season] .month-count-pill { background: var(--rose-wash); }
-[data-season] :is(.cal-weekdays, .round-nav-btn, .subtle-links, .selected-day-tag, .ios-tip) { color: var(--ink-sub); }
+[data-season] :is(.cal-weekdays, .round-nav-btn, .subtle-links, .selected-day-tag) { color: var(--ink-sub); }
+[data-season] .ios-tip { color: var(--tip-ink); }
+[data-season] .ios-tip .inline-share-svg { color: inherit; }
 [data-season] :is(.selected-day-bar, .month-hint) { border-color: var(--line); }
 [data-season] .selected-day-tag.done { color: #206c50; }
 [data-season] .date-heart { color: var(--strawberry); }
