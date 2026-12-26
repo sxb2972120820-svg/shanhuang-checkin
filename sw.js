@@ -1,32 +1,38 @@
-const CACHE_NAME = 'shanhuang-cute-v4';
+const CACHE_NAME = 'shanhuang-cute-v7';
 const ASSETS = [
   './',
   './index.html',
   './css/style.css',
+  './js/tailor.js',
+  './js/outfits.js',
   './js/app.js',
   './manifest.json',
   './icons/favicon.svg',
   './icons/icon-180.png',
   './icons/icon-512.png',
-  './icons/mascot-idle.png?v=2'
+  './icons/gacha.svg',
+  './icons/park.webp',
+  './icons/bunny.webp'
 ];
 
 self.addEventListener('install', (event) => {
+  // 重新取回整套资源，避免更新时把旧的衣服坐标和新版小兔混进同一份缓存。
+  const requests = ASSETS.map(path => new Request(path, { cache: 'reload' }));
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(requests)).then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith('shanhuang-cute-') && k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  if (event.request.method !== 'GET' || !event.request.url.startsWith(self.registration.scope)) return;
   event.respondWith(
     fetch(event.request)
       .then((response) => {
@@ -36,6 +42,12 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+      .catch(async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const cached = await cache.match(event.request);
+        if (cached) return cached;
+        if (event.request.mode === 'navigate') return cache.match('./index.html');
+        return Response.error();
+      })
   );
 });

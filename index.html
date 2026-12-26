@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>珊皇炼体阁 · 每日健身打卡</title>
-  <meta name="description" content="珊皇专属可爱每日健身打卡与日历小本本">
+  <meta name="description" content="和小兔一起健身，每天打卡扭一次蛋，收集 30 套小兔穿搭。">
 
   <!-- iPhone 15 / iOS Safari PWA 优化 -->
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,117 +12,144 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="珊皇炼体阁">
   <meta name="format-detection" content="telephone=no">
-  <meta name="theme-color" content="#FFF6F8">
+  <meta name="theme-color" content="#ffdfde">
 
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="manifest" href="./manifest.json">
 
+  <link rel="preload" href="./icons/park.webp" as="image">
+  <link rel="preload" href="./icons/bunny.webp" as="image">
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
+  <!-- 共享图标与服装图层 -->
+  <svg width="0" height="0" class="definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <g id="atelier"></g>
+      <symbol id="heart" viewBox="0 0 32 30">
+        <path fill="currentColor" d="M16 28C12 25 0 17 1 9 2-1 13-1 16 6 21-2 31 0 31 10 31 17 19 27 16 28Z"/>
+        <path stroke="white" opacity=".62" d="M6 10Q6 6 10 6" fill="none" stroke-width="2.6" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="berry" viewBox="0 0 40 40">
+        <g stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+          <path d="M6 16C9 7 30 5 34 16 37 28 22 39 18 37 13 36 2 24 6 16Z" stroke="#c45659" fill="#ff8290"/>
+          <path d="M17 10Q9 10 9 5Q16 3 20 7Q23 0 27 3L25 9Q32 8 34 13Q26 16 22 13Q20 20 14 18Z" fill="#a6ce87" stroke="#6e995f"/>
+          <path d="M11 20v1m7 2v1m10-6v1m-4 6v1m-6 3v1" stroke="#ffefb6"/>
+        </g>
+      </symbol>
+      <symbol id="shine" viewBox="0 0 24 28">
+        <path d="M12 1Q13 12 23 14Q14 15 12 27Q10 15 1 14Q11 13 12 1Z" fill="#ffe279" stroke="#eaa456" stroke-width="1.6" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="pencil" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M5 14L16 3Q18 1 21 5Q22 6 20 8L9 19L3 21Z" fill="#ffd697"/>
+          <path fill="#ff9daf" d="M14 5L16 3Q18 1 21 5Q22 6 20 8L19 10Z"/>
+          <path d="M5 14L9 19L3 21Z" fill="white"/><path d="M13 21H21"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
   <div class="app-shell">
-    <!-- 柔和梦境装饰光晕 -->
-    <div class="bg-blob blob-1" aria-hidden="true"></div>
-    <div class="bg-blob blob-2" aria-hidden="true"></div>
-
-    <!-- 顶部极简可爱标题区 -->
     <header class="top-header">
-      <div class="title-row">
+      <div>
         <div class="title-badge">
-          <svg class="crown-icon" viewBox="0 0 28 22" width="22" height="18" aria-hidden="true">
-            <path d="M3 18 L5.5 6.5 L11 11.5 L14 4 L17 11.5 L22.5 6.5 L25 18 Z" fill="#FFD35C" stroke="#EFA026" stroke-width="2" stroke-linejoin="round"/>
-            <circle cx="5.5" cy="5" r="2" fill="#FFE68C"/>
-            <circle cx="14" cy="3" r="2.2" fill="#FFE68C"/>
-            <circle cx="22.5" cy="5" r="2" fill="#FFE68C"/>
+          <svg class="crown-icon" viewBox="0 0 36 32" width="32" height="29" aria-hidden="true">
+            <g fill="#ffda6c" stroke="#aa6843" stroke-width="1.8" stroke-linejoin="round">
+              <path d="M6 26L3 10L12 16L18 5L24 16L33 10L30 26Q18 30 6 26Z"/>
+              <circle cx="3" cy="9" r="2.1"/><circle cx="18" cy="5" r="2.5"/><circle cx="33" cy="9" r="2.1"/>
+              <path d="M6 23Q18 26 30 23" fill="none"/>
+            </g>
+            <use href="#heart" x="14" y="14" width="8" height="8" color="#ef716f"/>
           </svg>
           <h1 class="app-title">珊皇炼体阁</h1>
         </div>
-        <div class="stats-pills" aria-label="打卡统计">
-          <span class="mini-pill pink">
-            <span class="pill-dot" aria-hidden="true"></span>
-            连续 <strong id="stat-streak">0</strong> 天
-          </span>
-          <span class="mini-pill butter">
-            累计 <strong id="stat-total">0</strong> 天
-          </span>
-        </div>
+        <div class="today-date" id="today-date-label"></div>
+      </div>
+      <div class="stats" aria-label="打卡统计">
+        <div><span>连续</span><strong id="stat-streak">0</strong>天</div>
+        <div><span>累计</span><strong id="stat-total">0</strong>天</div>
       </div>
     </header>
 
-    <main class="main-stack">
-      <!-- 卡片 1：今日打卡 -->
-      <section class="cute-card today-card" id="today-card" aria-label="今日打卡">
-        <div class="card-top-bar">
-          <span class="today-date" id="today-date-label">--月--日 · 星期-</span>
-          <span class="status-chip" id="today-status-chip">待打卡</span>
-        </div>
-
-        <!-- 超萌小兔互动区 -->
+    <main>
+      <section class="today-card" id="today-card" aria-label="今日打卡">
         <div class="mascot-stage" id="mascot-stage">
-          <div class="speech-bubble" id="mascot-speech">今天也要元气满满动一动呀～</div>
-          <div class="mascot-wrap" id="mascot-wrap">
-            <!-- 打卡成功后飘浮的小爱心与星星装饰 -->
-            <span class="deco-float deco-1" aria-hidden="true">💗</span>
-            <span class="deco-float deco-2" aria-hidden="true">✨</span>
-            <span class="deco-float deco-3" aria-hidden="true">🌸</span>
-            <span class="deco-float deco-4" aria-hidden="true">💕</span>
-            <div class="mascot-frame" id="mascot-frame">
-              <img src="./icons/mascot-idle.png?v=2" alt="戴皇冠的元气小兔" class="mascot-img" id="mascot-img" width="138" height="138">
-            </div>
+          <div class="speech-bubble" aria-live="polite"><span id="mascot-speech"></span></div>
+          <div class="bunny-row">
+            <button class="bunny-tool" id="open-gacha" type="button" aria-haspopup="dialog">
+              <img src="./icons/gacha.svg" width="58" height="58" alt="">
+              <strong>扭蛋</strong>
+              <span id="gacha-count"></span>
+            </button>
+            <button type="button" class="mascot-wrap" id="mascot-wrap" aria-label="摸摸小兔">
+              <svg class="glint one" aria-hidden="true"><use href="#shine"/></svg>
+              <svg class="glint two" aria-hidden="true"><use href="#shine"/></svg>
+              <svg class="glint three" aria-hidden="true"><use href="#heart"/></svg>
+              <span class="bunny" id="home-bunny">
+                <img src="./icons/bunny.webp" alt="戴皇冠的元气小兔" class="mascot-img" id="mascot-img" width="210" height="210">
+              </span>
+            </button>
+            <button class="bunny-tool" id="open-closet" type="button" aria-haspopup="dialog">
+              <svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M26 12a6 6 0 1 1 9 5q-3 2-3 5L8 35q-5 5 2 6h44q7-1 2-6L32 22" fill="none" stroke="#C08459" stroke-width="3.5"/>
+                <path d="M21 25l5-2q6 8 12 0l5 2-2 13 9 15q-17 8-36 0l9-15z" fill="#FF9BBB" stroke="#C75B7C"/>
+                <path d="M20 50q12 5 24 0" stroke="#fff" fill="none"/>
+                <path d="M22 37h20v4H22z" fill="#fff0b8" stroke="#DB7954" stroke-width="1.5"/>
+                <path d="M32 39q-13-10-10 1 1 6 10 0 12 7 10-2-1-6-10 1" fill="#FFDB76" stroke="#DB7954" stroke-width="1.6"/>
+              </svg>
+              <strong>换装</strong>
+              <span id="closet-count"></span>
+            </button>
           </div>
         </div>
 
-        <!-- 未打卡态操作区 -->
         <div class="today-action-area" id="today-pending-area">
-          <div class="memo-input-wrap">
-            <input type="text" id="today-note-input" class="cute-input" maxlength="60" placeholder="写一句今天练了啥呀？（可不填，直接打卡）" autocomplete="off">
+          <div id="memo-wrap" class="memo-input-wrap hidden">
+            <input type="text" id="today-note-input" class="cute-input" aria-label="今天的运动备注" maxlength="60" placeholder="今天练了什么？" autocomplete="off" enterkeyhint="done">
           </div>
-          <button type="button" class="jelly-btn" id="checkin-today-btn">
-            <span class="jelly-btn-icon" aria-hidden="true">💗</span>
-            <span>今天练完啦 · 点我打卡</span>
-          </button>
+          <div class="checkin-row">
+            <button type="button" class="jelly-btn" id="checkin-today-btn">
+              <svg width="23" height="22" aria-hidden="true"><use href="#heart"/></svg>
+              练完啦，打个卡
+            </button>
+            <button type="button" class="memo-btn" id="add-note-btn" aria-expanded="false" aria-controls="memo-wrap">
+              <svg width="21" height="21" aria-hidden="true"><use href="#pencil"/></svg>
+              <span>备注</span>
+            </button>
+          </div>
         </div>
 
-        <!-- 已打卡态展示区 -->
         <div class="today-done-area hidden" id="today-done-area">
           <div class="done-banner">
-            <div class="done-headline">
-              <span class="done-check-badge" aria-hidden="true">✓</span>
-              <span>今日已打卡啦！</span>
-              <span class="done-time" id="today-done-time">--:--</span>
-            </div>
-            <p class="done-note hidden" id="today-done-note"></p>
+            <span class="done-check-badge" aria-hidden="true">✓</span>
+            <strong>今天已打卡</strong><time id="today-done-time"></time>
           </div>
-
-          <!-- 轻量修改备注行（点击“写/改备注”时展开） -->
+          <p class="done-note hidden" id="today-done-note"></p>
           <div class="inline-edit-row hidden" id="today-edit-row">
-            <input type="text" id="today-edit-input" class="cute-input" maxlength="60" placeholder="记录今天练了什么或心情～" autocomplete="off">
+            <input type="text" id="today-edit-input" class="cute-input" aria-label="修改运动备注" maxlength="60" placeholder="今天练了什么？" autocomplete="off" enterkeyhint="done">
             <button type="button" class="soft-pink-btn" id="today-save-note-btn">保存</button>
           </div>
-
           <div class="subtle-links">
-            <button type="button" class="link-pill" id="toggle-edit-note-btn">✏️ 写点备注</button>
-            <button type="button" class="link-pill muted" id="undo-today-btn">取消今日打卡</button>
+            <button type="button" id="toggle-edit-note-btn">写备注</button>
+            <button type="button" id="undo-today-btn">取消打卡</button>
           </div>
         </div>
       </section>
 
-      <!-- 卡片 2：打卡日历 -->
-      <section class="cute-card calendar-card" aria-label="打卡日历">
+      <section class="calendar-card" aria-label="打卡日历">
         <div class="calendar-header">
+          <svg class="fruit" width="27" height="27" aria-hidden="true"><use href="#berry"/></svg>
+          <h2 class="cal-month-title" id="cal-month-title"></h2>
+          <span class="month-count-pill">打卡 <strong id="cal-month-count">0</strong> 天</span>
           <div class="cal-month-controls">
+            <button type="button" class="back-month-btn hidden" id="cal-today-btn">本月</button>
             <button type="button" class="round-nav-btn" id="cal-prev-btn" aria-label="上个月">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
-            <h2 class="cal-month-title" id="cal-month-title">2026年12月</h2>
             <button type="button" class="round-nav-btn" id="cal-next-btn" aria-label="下个月">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
-          </div>
-          <div class="cal-right-meta">
-            <button type="button" class="back-month-btn hidden" id="cal-today-btn">回本月</button>
-            <span class="month-count-pill">本月 <strong id="cal-month-count">0</strong> 天</span>
           </div>
         </div>
 
@@ -143,13 +170,14 @@
           </div>
           <button type="button" class="day-toggle-btn" id="sel-action-btn">补打卡</button>
         </div>
+        <p class="month-hint hidden" id="month-hint"></p>
       </section>
 
       <!-- 苹果15添加桌面极简提示（添加到主屏幕后自动隐藏） -->
       <p class="ios-tip" id="ios-tip">
-        <span>提示：在 Safari 点底部</span>
+        <span>提示：在 Safari 点</span>
         <svg class="inline-share-svg" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12.5V3.5"/><polyline points="6.5 6.8 10 3.3 13.5 6.8"/><path d="M4.5 9.5v6a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-6"/></svg>
-        <span>→「添加到主屏幕」，桌面一键打开更方便</span>
+        <span>，选「添加到主屏幕」</span>
       </p>
     </main>
   </div>
@@ -158,20 +186,70 @@
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
   <!-- 补打卡极简小弹窗 -->
-  <div class="modal-backdrop hidden" id="day-modal" role="dialog" aria-modal="true" aria-labelledby="day-modal-title">
+  <dialog id="day-modal" aria-labelledby="day-modal-title">
     <div class="cute-modal">
+      <svg class="modal-heart" width="36" height="34" aria-hidden="true"><use href="#heart"/></svg>
       <h3 class="modal-title" id="day-modal-title">补打 12月22日 💗</h3>
       <p class="modal-desc" id="day-modal-desc">那天也运动啦？确认补打这一天吧～</p>
       <div class="modal-actions">
         <button type="button" class="soft-gray-btn" id="day-modal-cancel">算啦</button>
-        <button type="button" class="soft-pink-btn primary-sm" id="day-modal-confirm">确认打卡 ✨</button>
+        <button type="button" class="soft-pink-btn primary-sm" id="day-modal-confirm">确认打卡</button>
       </div>
     </div>
-  </div>
+  </dialog>
+
+  <dialog class="boutique" id="boutique" aria-labelledby="boutique-title">
+    <button type="button" class="boutique-close" id="close-boutique" aria-label="关闭">×</button>
+    <h2 id="boutique-title" tabindex="-1" autofocus></h2>
+    <div class="showcase" id="showcase">
+      <svg class="glint one" aria-hidden="true"><use href="#shine"/></svg>
+      <svg class="glint two" aria-hidden="true"><use href="#shine"/></svg>
+      <img class="machine" src="./icons/gacha.svg" alt="" width="180" height="180">
+      <div class="bunny" id="preview-bunny">
+        <img src="./icons/bunny.webp" class="mascot-img" alt="小兔试衣" width="180" height="180">
+      </div>
+      <span class="capsule" aria-hidden="true"></span>
+    </div>
+    <p id="boutique-message" role="status"></p>
+    <div id="gacha-panel">
+      <div class="collection-meter">
+        <div class="meter-label"><span>衣橱收集</span><span id="album-count"></span></div>
+        <progress id="album-progress" aria-label="衣橱收集进度"></progress>
+      </div>
+      <p id="gacha-progress"></p>
+      <button type="button" class="jelly-btn" id="draw"></button>
+    </div>
+    <div id="closet-panel" class="hidden">
+      <div class="closet-toolbar">
+        <div class="filter-group" role="group" aria-label="选择要展示的衣服">
+          <button type="button" id="all-styles" aria-pressed="true">全部</button>
+          <button type="button" id="my-styles" aria-pressed="false">已拥有</button>
+        </div>
+        <button type="button" class="reset-outfit" id="reset-outfit" data-id="original">
+          <svg width="29" height="29" viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M14 17C5-1 18-1 19 16L22 16C25-1 37 1 27 18C40 35 8 38 10 25Q10 20 14 17Z" fill="#fffdf6" stroke="#ab725d" stroke-width="1.7"/>
+            <path d="M15 9L17 15M28 9L25 15M13 27h2M26 27h2" fill="none" stroke="#fba2b9" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="16" cy="23" r="1.6" fill="#704439"/><circle cx="25" cy="23" r="1.6" fill="#704439"/>
+            <path d="M18 26Q21 30 23 26" stroke="#ab725d" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+          </svg>
+          原装小兔
+        </button>
+      </div>
+      <div class="outfits" id="outfits" role="group" aria-label="衣服列表"></div>
+      <p class="hidden" id="closet-empty">
+        <img src="./icons/gacha.svg" alt="">
+        <span id="closet-hint"></span>
+      </p>
+    </div>
+    <button type="button" class="link-pill" id="switch-panel"></button>
+    <p id="boutique-error" role="alert"></p>
+  </dialog>
 
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="./js/tailor.js"></script>
+  <script src="./js/outfits.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

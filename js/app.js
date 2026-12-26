@@ -1,6 +1,5 @@
 /* ==========================================================================
-   《珊皇炼体阁》· 现代可爱简约版 v1.1
-   极简核心：每日打卡 + 日历记录，本地安全持久化
+   《珊皇炼体阁》· 每日打卡、日历与小兔衣橱
    ========================================================================== */
 
 (() => {
@@ -8,26 +7,36 @@
 
   const STORAGE_KEY = 'shanhuang_cute_v1';
   const LEGACY_KEY = 'shanhuang_liantige_v1';
+  const { styles, svg } = outfits;
+  const original = { id: 'original', name: '原装小兔' };
+  const collection = [original, ...styles];
 
   const IDLE_SPEECHES = [
-    '今天也要元气满满动一动呀～',
-    '小小动一下也是超棒的自律哟 ✨',
-    '练完记得回来点我贴小爱心哦 💕',
-    '今天的珊皇也是闪闪发光的呀～'
+    '珊皇，今天一起动一动？',
+    '我热好身啦，等你呢！',
+    '想练什么？今天听你的。',
+    '珊皇，慢慢来，我陪你。'
   ];
 
   const DONE_SPEECHES = [
-    '珊皇今天超级棒！贴贴夸夸 💕',
-    '耶！今日打卡完成，奖励一朵小红花 🌸',
-    '练完啦～记得多喝温水好好拉伸哦 ✨',
-    '自律又可爱，今天的你满分 100 分！💗',
-    '又坚持了一天！悄悄变美进度 +1% 🍓'
+    '今天这颗心，给珊皇盖上啦！',
+    '练完啦，过来击个掌！',
+    '歇一会儿，喝口水吧。',
+    '今天辛苦啦，抱一下！',
+    '我的哑铃也可以下班啦。'
+  ];
+  const PET_SPEECHES = [
+    '耳朵痒！再摸一下？',
+    '这边的哑铃有点沉……',
+    '偷偷给你留了颗草莓。',
+    '珊皇，给你比个心！'
   ];
 
   const WEEKDAY_CN = ['日', '一', '二', '三', '四', '五', '六'];
 
   const state = {
     records: {}, // { "YYYY-MM-DD": { date, note, checkedAt } }
+    wardrobe: { owned: [], wearing: original.id, spent: 0, redeemed: [] },
     calYear: new Date().getFullYear(),
     calMonth: new Date().getMonth(),
     selectedDate: null,
@@ -89,8 +98,9 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed.records === 'object') {
+        if (parsed?.records && typeof parsed.records === 'object' && !Array.isArray(parsed.records)) {
           state.records = parsed.records;
+          state.wardrobe = readWardrobe(parsed.wardrobe);
           return;
         }
       }
@@ -98,9 +108,9 @@
       const legacy = localStorage.getItem(LEGACY_KEY);
       if (legacy) {
         const parsed = JSON.parse(legacy);
-        if (parsed && typeof parsed.records === 'object') {
+        if (parsed?.records && typeof parsed.records === 'object' && !Array.isArray(parsed.records)) {
           for (const [k, rec] of Object.entries(parsed.records)) {
-            if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
+            if (isDay(k) && rec) {
               state.records[k] = {
                 date: k,
                 note: typeof rec.note === 'string' ? rec.note : '',
@@ -116,18 +126,25 @@
     }
   }
 
-  function saveData() {
+  function saveData(records = state.records, wardrobe = state.wardrobe) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ records: state.records }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ records, wardrobe }));
+      state.records = records;
+      state.wardrobe = wardrobe;
+      return true;
     } catch (err) {
-      showToast('本地存储受限，请检查浏览器隐私模式');
+      const msg = '保存失败，请检查浏览器存储空间或隐私设置';
+      if ($('boutique').open) $('boutique-error').textContent = msg;
+      else if ($('day-modal').open) $('day-modal-desc').textContent = msg;
+      else showToast(msg);
+      return false;
     }
   }
 
   // ---------------- Stats ----------------
   function computeStats() {
     const todayKey = getTodayKey();
-    const total = Object.keys(state.records).length;
+    const total = checkinDays().length;
     let streak = 0;
     let cursor = state.records[todayKey] ? todayKey : shiftDateKey(todayKey, -1);
     while (state.records[cursor]) {
@@ -139,6 +156,201 @@
 
   // ---------------- DOM Helper ----------------
   const $ = (id) => document.getElementById(id);
+
+  // 旧版只记了已用次数。用最早的打卡抵扣旧次数，其余日期各补一次。
+  function isDay(key) {
+    return typeof key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(key) &&
+      formatDateKey(parseDateKey(key)) === key;
+  }
+
+  function checkinDays() {
+    const today = getTodayKey();
+    return Object.keys(state.records).filter(key => key <= today && isDay(key) && state.records[key]);
+  }
+
+  function readWardrobe(data) {
+    const inventory = Array.isArray(data?.owned) ? data.owned : [];
+    const owned = [...new Set(inventory.filter(id => styles.some(item => item.id === id)))];
+    const spent = Number.isSafeInteger(data?.spent) ? Math.max(owned.length, data.spent) : owned.length;
+    const redeemed = Array.isArray(data?.redeemed)
+      ? [...new Set(data.redeemed.filter(isDay))]
+      : checkinDays().sort().slice(0, spent);
+    return {
+      owned,
+      wearing: owned.includes(data?.wearing) ? data.wearing : original.id,
+      spent: Math.max(spent, redeemed.length),
+      redeemed
+    };
+  }
+
+  // 一天只有一张票。撤销未使用的日期，票随之消失；已用日期一直保留，防止重复领取。
+  function rewards() {
+    const used = new Set(state.wardrobe.redeemed);
+    const days = checkinDays().filter(day => !used.has(day)).sort();
+    return { available: days.length, next: days[days.length - 1], usedToday: used.has(getTodayKey()) };
+  }
+
+  function dressBunny(id) {
+    const bunny = $(id);
+    const item = collection.find(item => item.id === state.wardrobe.wearing);
+    if (bunny.dataset.wearing === item.id) return;
+    bunny.dataset.wearing = item.id;
+    bunny.querySelectorAll('svg').forEach(layer => layer.remove());
+    bunny.querySelector('img').alt = item === original ? '戴皇冠的元气小兔' : `穿着${item.name}的小兔`;
+    if (item !== original) {
+      if (item.back) bunny.insertAdjacentHTML('afterbegin', svg(item, 'back'));
+      bunny.insertAdjacentHTML('beforeend', svg(item, 'front'));
+    }
+  }
+
+  function renderRewards() {
+    const { available, usedToday } = rewards();
+    $('open-gacha').classList.toggle('ready', available > 0);
+    const count = available < 10 ? `可扭 ${available} 次` : `${available} 次`;
+    $('gacha-count').textContent = available ? count : (usedToday ? '今日已扭' : '打卡可扭');
+    $('closet-count').textContent = `${state.wardrobe.owned.length}/${styles.length} 套`;
+    dressBunny('home-bunny');
+  }
+
+  let ownedOnly = false;
+  function renderCloset() {
+    const { wearing, owned } = state.wardrobe;
+    $('my-styles').textContent = `已拥有 ${owned.length}`;
+    $('all-styles').textContent = `全部 ${styles.length}`;
+    $('all-styles').setAttribute('aria-pressed', String(!ownedOnly));
+    $('my-styles').setAttribute('aria-pressed', String(ownedOnly));
+    $('reset-outfit').setAttribute('aria-pressed', String(wearing === original.id));
+    $('closet-empty').classList.toggle('hidden', !ownedOnly || owned.length !== 0);
+    $('closet-hint').textContent = rewards().available
+      ? '来扭第一件新衣吧！' : '每天打卡，给小兔扭件新衣吧。';
+    $('outfits').classList.toggle('hidden', ownedOnly && !owned.length);
+    const visible = ownedOnly ? styles.filter(item => owned.includes(item.id)) : styles;
+    $('outfits').innerHTML = visible.map(item => {
+      const locked = !owned.includes(item.id);
+      return `<button type="button" class="outfit" data-id="${item.id}"
+        aria-pressed="${wearing === item.id}" ${locked ? 'disabled aria-label="' + item.name + '，未解锁"' : ''}>
+        ${svg(item, 'thumbnail')}<span>${item.name}</span>
+      </button>`;
+    }).join('');
+    const selected = $('outfits').querySelector('[aria-pressed=true]');
+    $('outfits').scrollTop = selected ? selected.offsetTop - $('outfits').clientHeight / 3 : 0;
+  }
+
+  function renderWearing() {
+    const current = collection.find(item => item.id === state.wardrobe.wearing);
+    $('boutique-message').textContent = `正在穿「${current.name}」`;
+    dressBunny('preview-bunny');
+  }
+
+  let revealTimer;
+  function showPanel(panel, justCompleted = false) {
+    const dialog = $('boutique');
+    const closet = panel === 'closet';
+    const result = panel === 'result';
+    const { available, usedToday } = rewards();
+    const { wearing, owned } = state.wardrobe;
+    const complete = owned.length === styles.length;
+    dialog.dataset.panel = panel;
+    $('boutique-error').textContent = '';
+    const resultTitle = justCompleted ? `${styles.length} 套集齐啦！` : '叮！换好啦';
+    $('boutique-title').textContent = closet ? '小兔衣橱' : result ? resultTitle : '小兔扭蛋机';
+    $('closet-panel').classList.toggle('hidden', !closet);
+    $('gacha-panel').classList.toggle('hidden', closet);
+    $('switch-panel').textContent = closet ? (available ? `去扭蛋 · ${available} 次` : '去扭蛋') : '去衣橱换装';
+    $('switch-panel').className = !closet && !available ? 'jelly-btn' : 'link-pill';
+    if (!dialog.open) {
+      clearTimeout(state.toastTimer);
+      $('toast').classList.add('hidden');
+      dialog.showModal();
+    }
+    if (closet) {
+      renderWearing();
+      renderCloset();
+    } else {
+      if (result) {
+        dressBunny('preview-bunny');
+        const verb = complete && !justCompleted ? '换上了' : '扭到了';
+        const prize = collection.find(item => item.id === wearing);
+        $('boutique-message').textContent = `${verb}「${prize.name}」`;
+      } else {
+        $('boutique-message').textContent = complete
+          ? '衣服集齐啦！再扭会随机换一套哦' : '每天打卡送 1 次，集齐前不重复';
+      }
+      $('album-count').textContent = `${owned.length} / ${styles.length} 套`;
+      $('album-progress').max = styles.length;
+      $('album-progress').value = owned.length;
+      let hint = '没用完的次数可以攒着';
+      if (!available) hint = usedToday ? '今天的扭蛋抽过啦，明天再来吧！' : '今天打个卡，就能扭一次啦！';
+      else if (result) hint = complete ? '再扭一次，小兔会随机换装' : '已穿上新衣，随时可以换装';
+      $('gacha-progress').textContent = hint;
+      $('draw').disabled = !available;
+      $('draw').classList.toggle('hidden', !available);
+      $('draw').textContent = `${complete ? '随机换装' : result ? '再扭一次' : '扭一次'} · 剩 ${available} 次`;
+    }
+    dialog.scrollTop = 0;
+  }
+
+  function drawOutfit() {
+    const dialog = $('boutique');
+    const { next } = rewards();
+    if (!next || dialog.classList.contains('drawing') || !dialog.open || dialog.dataset.panel === 'closet') return;
+    const { owned, wearing, spent, redeemed } = state.wardrobe;
+    const missing = styles.filter(item => !owned.includes(item.id));
+    const pool = missing.length ? missing : styles.filter(item => item.id !== wearing);
+    const prize = pool[Math.floor(Math.random() * pool.length)];
+    // 先一次性保存扣次、解锁及穿戴，动画中关掉页面也能保留结果。
+    if (!saveData(state.records, {
+      owned: missing.length ? [...owned, prize.id] : owned,
+      wearing: prize.id, spent: spent + 1, redeemed: [...redeemed, next]
+    })) return;
+    renderRewards();
+    dialog.classList.add('drawing');
+    $('draw').disabled = $('switch-panel').disabled = true;
+    $('draw').textContent = '咕噜咕噜…';
+    $('boutique-message').textContent = '小兔正在换衣服…';
+    revealTimer = setTimeout(() => {
+      finishDraw();
+      if (dialog.open) showPanel('result', missing.length === 1);
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 950);
+  }
+
+  function finishDraw() {
+    clearTimeout(revealTimer);
+    $('boutique').classList.remove('drawing');
+    $('switch-panel').disabled = false;
+  }
+
+  function bindBoutique() {
+    const dialog = $('boutique');
+    $('open-gacha').addEventListener('click', () => showPanel('gacha'));
+    $('open-closet').addEventListener('click', () => showPanel('closet'));
+    $('switch-panel').addEventListener('click', () =>
+      showPanel(dialog.dataset.panel === 'closet' ? 'gacha' : 'closet'));
+    $('close-boutique').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', finishDraw);
+    $('draw').addEventListener('click', drawOutfit);
+    $('all-styles').addEventListener('click', () => {
+      ownedOnly = false;
+      renderCloset();
+    });
+    $('my-styles').addEventListener('click', () => {
+      ownedOnly = true;
+      renderCloset();
+    });
+    $('closet-panel').addEventListener('click', e => {
+      const button = e.target.closest('button[data-id]');
+      if (!button || button.disabled) return;
+      const id = button.dataset.id;
+      if (id !== original.id && !state.wardrobe.owned.includes(id)) return;
+      if (id === state.wardrobe.wearing) return;
+      if (!saveData(state.records, { ...state.wardrobe, wearing: id })) return;
+      $('boutique-error').textContent = '';
+      renderRewards();
+      renderWearing();
+      $('closet-panel').querySelectorAll('[data-id]').forEach(el =>
+        el.setAttribute('aria-pressed', String(el.dataset.id === id)));
+    });
+  }
 
   // ---------------- Render ----------------
   function renderHeader() {
@@ -157,10 +369,6 @@
 
     $('today-date-label').textContent = formatTodayTitle(todayKey);
 
-    const chip = $('today-status-chip');
-    chip.textContent = done ? '已打卡 ✨' : '待打卡';
-    chip.classList.toggle('done', done);
-
     $('mascot-wrap').classList.toggle('is-done', done);
     $('mascot-speech').textContent = done
       ? pickByDate(DONE_SPEECHES, todayKey)
@@ -174,13 +382,13 @@
       $('today-done-time').textContent = hm || '刚刚';
 
       const noteEl = $('today-done-note');
-      if (rec.note && rec.note.trim()) {
+      if (typeof rec.note === 'string' && rec.note.trim()) {
         noteEl.textContent = `“${rec.note.trim()}”`;
         noteEl.classList.remove('hidden');
-        $('toggle-edit-note-btn').textContent = '✏️ 改备注';
+        $('toggle-edit-note-btn').textContent = '修改备注';
       } else {
         noteEl.classList.add('hidden');
-        $('toggle-edit-note-btn').textContent = '✏️ 写点备注';
+        $('toggle-edit-note-btn').textContent = '写备注';
       }
       $('today-edit-row').classList.add('hidden');
     }
@@ -201,7 +409,7 @@
     // Count checked days in current displayed month
     const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
     let monthCount = 0;
-    for (const k of Object.keys(state.records)) {
+    for (const k of checkinDays()) {
       if (k.startsWith(monthPrefix)) monthCount++;
     }
     $('cal-month-count').textContent = String(monthCount);
@@ -229,11 +437,19 @@
       if (isChecked) cls.push('checked');
       if (isSelected) cls.push('selected');
 
-      html += `<button type="button" class="${cls.join(' ')}" data-date="${key}" ${isFuture ? 'disabled' : ''}>${d}</button>`;
+      const stamp = isChecked ? '<svg class="date-heart" aria-hidden="true"><use href="#heart"/></svg>' : '';
+      html += `<button type="button" class="${cls.join(' ')}" data-date="${key}"
+        aria-label="${month + 1}月${d}日，${isChecked ? '已打卡' : '未打卡'}"
+        aria-pressed="${isSelected}" ${isToday ? 'aria-current="date"' : ''} ${isFuture ? 'disabled' : ''}>
+        ${stamp}<span>${d}</span></button>`;
     }
 
     $('cal-grid').innerHTML = html;
-    renderSelectedDayBar();
+    const inView = state.selectedDate.startsWith(monthPrefix);
+    $('selected-day-bar').classList.toggle('hidden', !inView);
+    $('month-hint').classList.toggle('hidden', inView);
+    if (inView) renderSelectedDayBar();
+    else $('month-hint').textContent = monthPrefix > todayKey ? '还没到这个月哦。' : '点一天，看看那天的记录。';
   }
 
   function renderSelectedDayBar() {
@@ -245,22 +461,22 @@
     $('sel-date-label').textContent = key === todayKey ? `${formatShortDate(key)} (今天)` : formatShortDate(key);
 
     const tag = $('sel-status-tag');
-    tag.textContent = done ? '已打卡 💕' : '未打卡';
+    tag.textContent = done ? '已打卡' : '未打卡';
     tag.classList.toggle('done', done);
 
     const noteText = $('sel-note-text');
     const btn = $('sel-action-btn');
 
     if (done) {
-      noteText.textContent = rec.note && rec.note.trim()
-        ? `备注：${rec.note.trim()}`
-        : '这天乖乖打卡啦，给自己比个心～';
+      noteText.textContent = typeof rec.note === 'string' && rec.note.trim()
+        ? rec.note.trim()
+        : '这一天也留下了一颗心。';
       btn.textContent = '取消打卡';
       btn.classList.add('is-undo');
     } else {
       noteText.textContent = key === todayKey
-        ? '今天还没打卡，点上面打卡吧～'
-        : '忘记打卡啦？点右边补打哦';
+        ? '练完来找小兔盖章吧。'
+        : '这天练过了？可以补打哦。';
       btn.textContent = key === todayKey ? '去打卡' : '补打卡';
       btn.classList.remove('is-undo');
     }
@@ -269,58 +485,62 @@
   function renderAll() {
     renderHeader();
     renderTodayCard();
+    renderRewards();
     renderCalendar();
   }
 
   // ---------------- Actions ----------------
-  function checkinToday() {
-    const todayKey = getTodayKey();
-    const note = $('today-note-input').value.trim();
-    state.records[todayKey] = {
-      date: todayKey,
-      note,
-      checkedAt: new Date().toISOString()
-    };
-    $('today-note-input').value = '';
-    state.selectedDate = todayKey;
-    saveData();
+  function addCheckin(key, note, message) {
+    if (state.records[key] || key > getTodayKey()) return;
+    const before = rewards().available;
+    const record = { date: key, note, checkedAt: new Date().toISOString() };
+    if (!saveData({ ...state.records, [key]: record })) return;
+    if (key === getTodayKey()) selectToday();
+    else state.selectedDate = key;
     renderAll();
     launchCuteConfetti();
-    showToast('打卡成功！珊皇今天超级棒 💕');
+    showToast(rewards().available > before ? '打卡成功！获得 1 次扭蛋机会 💗' : message);
+    return true;
+  }
+
+  function checkinToday() {
+    if (!addCheckin(getTodayKey(), $('today-note-input').value.trim(), '打卡成功！珊皇今天超级棒 💕')) return;
+    $('today-note-input').value = '';
+    setMemoOpen(false);
+  }
+
+  function setMemoOpen(open) {
+    $('memo-wrap').classList.toggle('hidden', !open);
+    $('add-note-btn').setAttribute('aria-expanded', String(open));
+    $('add-note-btn').querySelector('span').textContent = open ? '收起' :
+      $('today-note-input').value.trim() ? '已写' : '备注';
+    if (open) $('today-note-input').focus();
   }
 
   function undoCheckin(dateKey) {
-    delete state.records[dateKey];
-    saveData();
+    const records = { ...state.records };
+    delete records[dateKey];
+    if (!saveData(records)) return;
     renderAll();
     showToast(dateKey === getTodayKey() ? '已取消今日打卡' : `已取消 ${formatShortDate(dateKey)} 的打卡`);
   }
 
   function openBackfillModal(dateKey) {
     state.modalDate = dateKey;
-    $('day-modal-title').textContent = `补打 ${formatShortDate(dateKey)} 💗`;
-    $('day-modal-desc').textContent = '那天也运动啦？确认补打这一天吧～';
-    $('day-modal').classList.remove('hidden');
+    $('day-modal-title').textContent = `补打 ${formatShortDate(dateKey)}`;
+    $('day-modal-desc').textContent = '给这一天也盖上爱心吧？';
+    $('day-modal').showModal();
   }
 
   function closeBackfillModal() {
-    $('day-modal').classList.add('hidden');
+    $('day-modal').close();
     state.modalDate = null;
   }
 
   function confirmBackfill() {
     if (!state.modalDate) return;
     const key = state.modalDate;
-    state.records[key] = {
-      date: key,
-      note: '',
-      checkedAt: new Date().toISOString()
-    };
-    saveData();
-    closeBackfillModal();
-    renderAll();
-    launchCuteConfetti();
-    showToast(`已补打 ${formatShortDate(key)} 啦 ✨`);
+    if (addCheckin(key, '', `已补打 ${formatShortDate(key)} 啦 ✨`)) closeBackfillModal();
   }
 
   function showToast(msg) {
@@ -335,6 +555,7 @@
 
   // ---------------- Pastel Hearts & Stars Confetti ----------------
   function launchCuteConfetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const canvas = $('confetti-canvas');
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -407,7 +628,55 @@
   }
 
   // ---------------- Events ----------------
+  function selectToday() {
+    const now = new Date();
+    state.calYear = now.getFullYear();
+    state.calMonth = now.getMonth();
+    state.selectedDate = formatDateKey(now);
+  }
+
   function bindEvents() {
+    bindBoutique();
+    // 在本地午夜换日。主屏幕应用在后台可能被暂停，返回时再核对一次。
+    let currentDay = getTodayKey();
+    let midnightTimer;
+    function refreshDate() {
+      clearTimeout(midnightTimer);
+      if (document.hidden) return;
+      const today = getTodayKey();
+      if (currentDay !== today) {
+        currentDay = today;
+        closeBackfillModal();
+        if ($('boutique').open) $('boutique').close();
+        selectToday();
+        renderAll();
+      }
+      const tomorrow = parseDateKey(shiftDateKey(today, 1));
+      midnightTimer = setTimeout(refreshDate, Math.max(1000, tomorrow - Date.now() + 50));
+    }
+    document.addEventListener('visibilitychange', refreshDate);
+    window.addEventListener('pageshow', refreshDate);
+    refreshDate();
+    $('add-note-btn').addEventListener('click', () => setMemoOpen($('memo-wrap').classList.contains('hidden')));
+    let petIndex = 0;
+    $('mascot-wrap').addEventListener('click', () => {
+      $('mascot-speech').textContent = PET_SPEECHES[petIndex++ % PET_SPEECHES.length];
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        $('home-bunny').animate([
+          { transform: 'translateY(0)' },
+          { transform: 'translateY(-10px) rotate(-4deg)' },
+          { transform: 'translateY(0) rotate(2deg)' },
+          { transform: 'translateY(0)' }
+        ], { duration: 420, easing: 'ease-out' });
+      }
+    });
+    window.addEventListener('storage', e => {
+      if (e.key !== STORAGE_KEY || !e.newValue) return;
+      finishDraw();
+      loadData();
+      renderAll();
+      if ($('boutique').open) showPanel($('boutique').dataset.panel === 'closet' ? 'closet' : 'gacha');
+    });
     $('checkin-today-btn').addEventListener('click', checkinToday);
     $('today-note-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -431,8 +700,8 @@
     function saveTodayNote() {
       const todayKey = getTodayKey();
       if (!state.records[todayKey]) return;
-      state.records[todayKey].note = $('today-edit-input').value.trim();
-      saveData();
+      const edited = { ...state.records[todayKey], note: $('today-edit-input').value.trim() };
+      if (!saveData({ ...state.records, [todayKey]: edited })) return;
       renderAll();
       showToast('备注已更新 ✨');
     }
@@ -467,10 +736,7 @@
     });
 
     $('cal-today-btn').addEventListener('click', () => {
-      const now = new Date();
-      state.calYear = now.getFullYear();
-      state.calMonth = now.getMonth();
-      state.selectedDate = getTodayKey();
+      selectToday();
       renderCalendar();
     });
 
@@ -497,6 +763,7 @@
     // Backfill modal
     $('day-modal-cancel').addEventListener('click', closeBackfillModal);
     $('day-modal-confirm').addEventListener('click', confirmBackfill);
+    $('day-modal').addEventListener('cancel', () => { state.modalDate = null; });
     $('day-modal').addEventListener('click', (e) => {
       if (e.target === $('day-modal')) closeBackfillModal();
     });

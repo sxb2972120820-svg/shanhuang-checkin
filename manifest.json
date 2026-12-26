@@ -1,13 +1,13 @@
 {
   "name": "珊皇炼体阁",
   "short_name": "珊皇炼体阁",
-  "description": "珊皇专属可爱每日健身打卡与日历小本本",
+  "description": "和小兔一起健身，每天打卡扭一次蛋，收集 30 套小兔穿搭。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FFF9FB",
-  "theme_color": "#FFF6F8",
+  "background_color": "#fff7f2",
+  "theme_color": "#ffdfde",
   "lang": "zh-CN",
   "icons": [
     {
