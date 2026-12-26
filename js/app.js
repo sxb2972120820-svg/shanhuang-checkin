@@ -30,6 +30,7 @@
   const PET_SPEECHES = {
     pet: ['嗯……再摸一会儿。', '手心暖暖的，喜欢。', '低一点头，给你摸摸。'],
     ear: ['耳朵痒！它自己动的。', '听见啦，珊皇。', '嘘，我在听花开的声音。'],
+    hello: ['击掌！说好一起练的。', '珊皇，看这里，耶！', '我也和你挥挥手。'],
     belly: ['呀，这里怕痒！', '刚刚藏了一颗草莓。', '被你发现小肚子啦。'],
     weight: ['看，稳稳的！', '这一下，算我们一起举的。', '这边再来一下？'],
     shy: ['好啦好啦，脸都热了。', '等一下，让我害羞一会儿。']
@@ -198,12 +199,7 @@
     const item = collection.find(item => item.id === state.wardrobe.wearing);
     if (bunny.dataset.wearing === item.id) return;
     bunny.dataset.wearing = item.id;
-    bunny.querySelectorAll('svg').forEach(layer => layer.remove());
-    bunny.querySelector('img').alt = item === original ? '戴皇冠的元气小兔' : `穿着${item.name}的小兔`;
-    if (item !== original) {
-      if (item.back) bunny.insertAdjacentHTML('afterbegin', svg(item, 'back'));
-      bunny.insertAdjacentHTML('beforeend', svg(item, 'front'));
-    }
+    bunny.querySelector('img').alt = item === original ? '穿草莓网球衫的兔耳女生' : `穿着${item.name}的兔耳女生`;
     companion?.wear(id, item);
   }
 
@@ -596,7 +592,10 @@
     if (key === getTodayKey()) selectToday();
     else state.selectedDate = key;
     renderAll();
-    if (key === getTodayKey()) companion?.perform('home-bunny', 'done');
+    if (key === getTodayKey()) {
+      const cheer = pickByDate(['done', 'peace'], key);
+      companion?.perform('home-bunny', cheer);
+    }
     launchCuteConfetti();
     showToast(rewards().available > before ? '打卡成功！获得 1 次扭蛋机会 💗' : message);
     return true;
@@ -666,19 +665,25 @@
     canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const colors = ['#FF6B97', '#FFA3C0', '#FFD65C', '#7AD8B6', '#C9A8FF'];
-    const particles = Array.from({ length: 40 }, () => ({
-      x: w * (0.25 + Math.random() * 0.5),
-      y: h * 0.34,
-      vx: (Math.random() - 0.5) * 8.5,
-      vy: -Math.random() * 9.5 - 3.5,
-      size: 6 + Math.random() * 6,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 0.18,
-      isHeart: Math.random() > 0.35,
-      life: 1
-    }));
+    // 庆祝从两侧向外轻轻散开，不挡住脸或手势。
+    const rect = $('home-bunny').getBoundingClientRect();
+    const colors = ['#f96085', '#ffaabb', '#ffc963', '#f9829c'];
+    const particles = Array.from({ length: 18 }, (_, i) => {
+      const side = i % 2 ? 1 : -1;
+      return {
+        side,
+        x: rect.left + rect.width * (.5 + side * (.46 + Math.random() * .25)),
+        y: rect.top + rect.height * (.42 + Math.random() * .18),
+        vx: 14 + Math.random() * 59,
+        vy: 114 + Math.random() * 111,
+        size: 4.5 + Math.random() * 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: (Math.random() - .5) * 1.2,
+        vrot: (Math.random() - .5) * 3.8,
+        isHeart: i % 3 !== 0,
+        delay: Math.random() * .22
+      };
+    });
 
     function drawHeart(s) {
       ctx.beginPath();
@@ -688,40 +693,28 @@
       ctx.fill();
     }
 
-    let frame = 0;
-    function tick() {
+    const start = performance.now();
+    function tick(now) {
       ctx.clearRect(0, 0, w, h);
-      let alive = false;
+      const time = (now - start) / 1000;
+      if (time > 1.64 || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       for (const p of particles) {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.24;
-        p.vx *= 0.985;
-        p.rot += p.vrot;
-        p.life -= 0.015;
-        if (p.life > 0 && p.y < h + 20) {
-          alive = true;
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, p.life);
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
-          ctx.fillStyle = p.color;
-          if (p.isHeart) {
-            drawHeart(p.size);
-          } else {
-            ctx.beginPath();
-            ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.restore();
+        const t = time - p.delay;
+        if (t <= 0 || t >= 1.4) continue;
+        ctx.save();
+        ctx.globalAlpha = Math.min(.94, t * 6, (1.4 - t) * 1.85);
+        ctx.translate(p.x + p.vx * p.side * (1 - Math.exp(-t * 2)), p.y - p.vy * t + 123 * t * t);
+        ctx.rotate(p.rot + p.vrot * t);
+        ctx.fillStyle = p.color;
+        if (p.isHeart) drawHeart(p.size);
+        else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * .38, 0, Math.PI * 2);
+          ctx.fill();
         }
+        ctx.restore();
       }
-      frame++;
-      if (alive && frame < 105) {
-        requestAnimationFrame(tick);
-      } else {
-        ctx.clearRect(0, 0, w, h);
-      }
+      requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
   }
@@ -742,15 +735,18 @@
     const target = preview ? 'preview-bunny' : 'home-bunny';
     const rect = $(target).getBoundingClientRect();
     const x = event.detail ? (event.clientX - rect.left) / rect.width : .5;
-    const y = event.detail ? (event.clientY - rect.top) / rect.height : .36;
+    const y = event.detail ? (event.clientY - rect.top) / rect.height : .18;
     const now = performance.now();
     touches = now - previousTouch < 730 ? touches + 1 : 1;
     previousTouch = now;
+    const touched = companion?.hit?.(target, x, y);
     let kind = 'pet';
     if (touches >= 3) kind = 'shy';
-    else if (y < .265) kind = 'ear';
-    else if (y > .31 && y < .64 && (x < .333 || x > .648)) kind = 'weight';
-    else if (y >= .51) kind = 'belly';
+    else if (y < .122) kind = 'ear';
+    else if (touched) kind = touched;
+    else if (x < .34 && y < .55) kind = 'hello';
+    else if (x >= .67 && y >= .33 && y <= .65) kind = 'weight';
+    else if (y >= .31) kind = 'belly';
     const lines = PET_SPEECHES[kind];
     const index = petCounts[kind] || 0;
     const words = bunnyName && kind === 'pet' && index % 3 === 1
@@ -758,7 +754,8 @@
     if (preview) previewSpeech(words);
     else say(words);
     petCounts[kind] = index + 1;
-    companion?.perform(target, kind, x < .49 ? -1 : 1);
+    const action = kind === 'hello' && index % lines.length === 1 ? 'peace' : kind;
+    companion?.perform(target, action, x < .49 ? -1 : 1);
   }
 
   function welcome() {

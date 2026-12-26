@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shanhuang-cute-v10';
+const CACHE_NAME = 'shanhuang-cute-v11';
 const ASSETS = [
   './',
   './index.html',
