@@ -145,8 +145,9 @@ svg { display: block; }
 }
 .bunny { display: block; position: relative; width: 100%; height: 100%; }
 .bunny > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.mascot-wrap::before { bottom: 2.5%; width: 36%; left: 35%; }
-#home-bunny { width: auto; aspect-ratio: 1 / 2; height: 97%; margin: 1.7% auto 0; }
+.mascot-wrap::before { bottom: -.5%; width: 33%; left: 34%; }
+.showcase::before { bottom: -1%; width: 28%; left: 36.5%; }
+#home-bunny { width: auto; aspect-ratio: 1 / 2; height: 95.8%; margin: 3% auto 0; }
 /* 耳尖和伸手的动作留出画布外沿。静态模式保留穿搭，解码中先显示原画。 */
 .bunny > .bunny-canvas {
   visibility: hidden;

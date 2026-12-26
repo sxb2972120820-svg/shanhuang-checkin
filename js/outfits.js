@@ -18,7 +18,7 @@ const outfits = (() => {
   const number=path('M419 521L509 524L508 545L460 628L424 626L474 551L420 550Z','pearl','#216571',3)+
     line('M426 531L496 533L447 616','#377886',3);
   const trainers=(color,high=false)=>socks('milk',color,high)+shoes('milk',color,'sport');
-  const mary=(color,high=false)=>socks('milk',color,high)+shoes(color,'milk')+at(346,1629,bow(color),.67)+at(613,1620,bow(color),.69,-9);
+  const mary=(color,high=false)=>socks('milk',color,high)+shoes(color,'milk')+at(363,1644,bow(color),.67)+at(537,1624,bow(color),.69,-9);
 
   // 01–06  果园和球场
   design('berry','莓莓甜心',()=>({
@@ -54,8 +54,8 @@ const outfits = (() => {
     line('M349 512Q403 544 451 583L565 517',colors[trim][2],6)+
     patch('M420 605L350 647L428 620L373 674L463 616L543 632L485 611L562 569',edge(color),.22)+detail;
   const ankle=(color)=>shoes(color,'milk')+
-    line('M317 1519L373 1566L322 1600M364 1510L320 1565L370 1598M568 1512L627 1541L581 1602M611 1498L570 1552L623 1591',colors[color][2],7)+
-    at(340,1595,bow(color,'milk',true),.68,12)+at(601,1593,bow(color,'milk',true),.72,-18);
+    line('M315 1520L380 1577L332 1618M367 1514L327 1571L381 1613M501 1506L559 1555L505 1600M559 1502L498 1550L557 1591',colors[color][2],7)+
+    at(357,1615,bow(color,'milk',true),.68,12)+at(529,1596,bow(color,'milk',true),.72,-13);
   const stars=(color='milk')=>repeat(5,i=>at(340+i*49,869+i%3*41,star(color),.38+i%2*.28,13*i));
 
   design('lilac','星光芭蕾',()=>({
@@ -223,11 +223,10 @@ const outfits = (() => {
     ['#db5171','#fd9a4c','#69b482','#68a6eb','#b995d1'].map((c,i)=>spot(24*Math.cos(i*.74+2.84),22*Math.sin(i*.74+2.84),6,c)).join('')+
     line('M-14 19L18-13','#a06441',5)+path('M14-11Q16-28 35-34Q29-13 14-11Z','pink');
   design('artist','调色盘',()=>({
-    foreL:arms('pearl','blue').foreL,body:top('pearl','blue','long','pin')+straps('denim','butter','denim')+
+    ...arms('pearl','blue',true),body:top('pearl','blue','long','pin')+straps('denim','butter','denim')+
       at(437,612,palette,1.1),
     waist:skirt('denim','butter','tea','weave')+belt('denim','butter')+pocket(343,923,'denim',flower())+
       repeat(12,i=>spot(320+i*18,1001+Math.cos(i*2.43)*66,5+4*Math.sin(i*1.71),['#f39790','#fffac0','#a6d5e4','#feefe6'][i%4])),
-    foreR:arms('pearl','blue').foreR+spot(588,736,11,'sun')+spot(626,815,9,'violet')+spot(615,790,6,'mint'),
     head:beret('red',star()),braid:tie('red'),feet:trainers('denim')
   }),long);
   const bear=pair(spot(22,-17,13,'caramel','#894434')+spot(22,-17,6,'blush'))+

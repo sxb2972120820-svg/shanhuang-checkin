@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shanhuang-cute-v11';
+const CACHE_NAME = 'shanhuang-cute-v12';
 const ASSETS = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const ASSETS = [
   './icons/park-summer.webp',
   './icons/park-autumn.webp',
   './icons/park-winter.webp',
+  './icons/gestures.webp',
   './icons/bunny.webp'
 ];
 
@@ -38,23 +39,23 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// 新版本的图片、衣片与动作坐标需要成套使用。安装成功后优先读这一版的静态资源，
+// 避免重开时再次等待网络，或在弱网下只换掉其中一部分。网站更新时同步递增版本。
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET' || !event.request.url.startsWith(self.registration.scope)) return;
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (response && response.status === 200 && response.type === 'basic') {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return response;
-      })
-      .catch(async () => {
-        const cache = await caches.open(CACHE_NAME);
-        const cached = await cache.match(event.request);
-        if (cached) return cached;
-        if (event.request.mode === 'navigate') return cache.match('./index.html');
-        return Response.error();
-      })
-  );
+  const { request } = event;
+  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    try {
+      return await fetch(request);
+    } catch (error) {
+      if (request.mode === 'navigate') {
+        const home = await cache.match('./index.html');
+        if (home) return home;
+      }
+      return Response.error();
+    }
+  })());
 });

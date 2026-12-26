@@ -26,139 +26,122 @@ const bunnyLife = (() => {
     ctx.translate(-x, -y);
   }
 
-  // 裁片仅在原画首次解码后做一次。发辫、抬起的手、握柄和肩线各有遮挡顺序。
+  // 头、耳、辫子、衣身、握把、腿与鞋分别取自同一张手绘原稿。
+  // 坐标使用面向屏幕的左右。关节藏在衣袖、腰头或袜口下方。
   const masks = {
-    legs: [250, 925, 461, 818,
-      'M253 1050H416L438 1740H258ZM423 1050H567L622 1279L706 1653V1739H548L430 1275Z'],
-    skirt: [206, 705, 408, 333,
-      'M343 707Q413 725 467 727L528 722L532 744L558 794L610 954L613 1004L550 1020L515 1024L475 1030L416 1029L358 1026L303 1019L208 997L209 756Z'],
-    top: [258, 400, 378, 338,
-      'M299 418L378 420L412 406L490 404L504 407L531 434L619 447L635 625L604 638L603 621Q581 623 558 634L550 657L543 723L530 732Q407 727 334 715L336 623L332 606Q346 602 344 597Q336 565 290 561Q283 535 285 473L298 432Z'],
-    neck: [370, 320, 140, 165,
-      'M400 375Q422 387 453 388Q473 388 486 373L486 407L503 438L479 478L406 414L391 380Z'],
-    armR: [545, 607, 87, 137,
-      'M553 630Q576 619 604 620L608 661L620 709Q621 730 601 736Q571 744 563 712L551 683Z'],
-    foreR: [548, 670, 144, 252,
-      'M564 713C560 675 604 674 618 696L689 884L638 906L563 740Z'],
-    bell: [607, 871, 164, 146,
-      'M627 890L672 870L709 921H762V1009H610V942L637 923Z'],
-    earL: [300, 3, 113, 206,
-      'M302 0H410V95L365 140Q351 182 327 205Q319 176 315 155L305 122Z'],
-    earR: [422, 88, 163, 128,
-      'M435 155Q467 79 524 95L580 117V212H510L507 146Q481 149 461 167Z'],
-    head: [254, 117, 309, 308,
-      'M263 316L253 264L318 143L328 163L350 153L369 115L438 120L436 151L454 167L479 151L506 181L554 252L560 365L517 411L511 416L490 397L486 357Q464 391 447 386Q424 381 402 370L409 404L388 423L316 417L300 392L297 377L273 356Z'],
-    braid: [308, 335, 168, 357,
-      'M322 367Q356 334 391 359L409 373L419 407Q434 412 437 439L432 451Q445 472 427 495Q436 515 416 531Q435 541 432 558L420 553L427 597Q448 620 467 626Q444 623 427 605Q397 563 408 565L417 586Q446 632 415 664L394 686L383 689L401 671L390 659L386 651L377 646Q351 616 383 574L383 564L370 578L370 569L391 537L376 541Q369 519 393 524Q374 504 384 482Q369 480 373 452L350 432L334 411L310 396Z']
+    head: [262,100,320,321,
+      'M267 365L280 205L337 162L352 183L376 151L415 103L454 113L448 148L463 163L503 146L577 216L581 368L517 420L486 394L481 354Q467 371 449 378Q436 384 402 358L405 390L383 408L302 421Z'],
+    earL: [321,0,113,201,
+      'M324 6H433L418 95L377 148L350 198L327 148Z'],
+    earR: [430,78,171,148,
+      'M436 159L446 77H596V224H539L503 154L464 169Z'],
+    braid: [303,328,143,368,
+      'M320 362Q330 332 382 332L402 361Q416 391 400 412Q418 440 397 467Q413 504 378 526Q399 530 395 546L391 550L382 545L392 585Q396 606 439 616L408 611L393 601Q408 634 377 662L347 689L322 684L356 668L357 650Q316 634 330 596L341 555L349 536L335 537L334 514L353 517Q336 487 343 479Q335 454 345 441Q335 432 345 414Q309 397 320 362Z'],
+    neck: [376,330,138,162,
+      'M386 365Q433 393 457 380L484 358L482 400L498 417L465 477L392 415Z'],
+    top: [231,393,417,355,
+      'M236 572L256 421L338 421L404 405L455 463L483 395L537 405L620 451L644 612Q582 637 553 636L544 685L552 707L529 725L478 732L356 726L333 709L339 677L326 628Q316 605 246 598L234 601Z'],
+    skirt: [216,693,433,352,
+      'M345 711Q441 735 533 712L543 747Q595 811 619 975L605 1004Q461 1055 281 1010L279 954L277 925L269 895Q285 808 336 749Z'],
+    loose: [201,880,87,183,
+      'M228 895Q244 889 266 894L265 921Q278 953 271 986Q272 1024 262 1020L276 1040Q274 1047 270 1043Q270 1050 263 1046L212 1024L209 950Z'],
+    bell: [592,885,154,168,
+      'M623 924L663 909Q672 938 692 956L735 942L745 1017L697 1042L616 1047L600 1009Q603 977 627 973L625 968Z'],
+    legL: [249,927,190,724,
+      'M283 1048L416 1048L412 1295L421 1462L413 1621L339 1630L294 1516L281 1145Z'],
+    legR: [408,930,180,701,
+      'M430 1046H558L562 1270L514 1546L493 1611L425 1618L420 1443L426 1194Z'],
+    shoeL: [306,1582,146,189,
+      'M330 1595H417V1639Q437 1648 429 1659L421 1660L425 1679Q437 1702 439 1719V1764H315Z'],
+    shoeR: [400,1563,150,192,
+      'M422 1574H515L545 1685L540 1752L444 1746L442 1702L439 1684L425 1661Q440 1651 421 1641Z']
   };
 
-  // 遮在衣摆下面的腿和关节留有活动量，屈肘、换短裤或俯身时不会出现透明缝隙。
-  const joins = {
-    armR: ['M559 609L597 612L604 644L615 690Q626 723 601 736Q572 741 565 710L553 660Z'],
-    foreR: ['M565 718Q559 694 586 682Q611 682 620 711L670 884L640 897Z'],
-    bell: ['M639 895L668 884L688 931L665 957L643 946Z'],
-    neck: ['M391 369L455 344L481 343L487 411L502 427L482 481L389 470Z'],
-    earL: ['M317 145L360 138L348 175L328 201Z'],
-    earR: ['M442 151L476 134L460 166L435 155Z'],
-    head: ['M306 218Q340 142 386 142Q453 128 499 195L450 268L358 301Z'],
-    braid: ['M336 363L375 354L403 382L391 420L358 403Z']
-  };
+  function paintedPart(source, spec) {
+    const [x,y,w,h,d]=spec;
+    const image=canvas(w,h), ctx=image.getContext('2d');
+    ctx.translate(-x,-y);
+    ctx.save();
+    ctx.clip(new Path2D(d));
+    ctx.drawImage(source,0,0,W,H);
+    ctx.restore();
+    return {image,x,y,w,h};
+  }
 
+  const fill=(g,d,color)=>{
+    g.fillStyle=color;
+    g.fill(new Path2D(d));
+  };
+  const stroke=(g,d,color,width)=>{
+    g.strokeStyle=color;
+    g.lineWidth=width;
+    g.stroke(new Path2D(d));
+  };
   function buildRabbit(img) {
-    const parts = {};
-    for (const [name, [x, y, w, h, path]] of Object.entries(masks)) {
-      const c = canvas(w,h), ctx = c.getContext('2d');
-      ctx.translate(-x,-y);
-      const fur = name.startsWith('ear');
-      const dark = name === 'head' || name === 'braid';
-      if (joins[name]) {
-        const skin = ctx.createLinearGradient(x,y,x+w*.65,y+h);
-        skin.addColorStop(0, name === 'neck' ? '#d8a49e' : '#f6d4cc');
-        skin.addColorStop(.57, name === 'neck' ? '#e9bfb5' : '#fee4df');
-        skin.addColorStop(1, '#f8d9d0');
-        ctx.fillStyle = dark ? '#493737' : fur ? '#fbebe9' : skin;
-        for (const shape of joins[name]) ctx.fill(new Path2D(shape));
-      }
-      ctx.save();
-      ctx.clip(new Path2D(path));
-      ctx.drawImage(img,0,0,W,H);
-      ctx.restore();
-      if (name==='legs') {
-        // 腿部接色只服务于不同长度的裙装。下摆阴影由衣裙层绘制。
-        for (const [d,a,b] of [
-          ['M258 938Q270 1021 290 1118L385 1118Q390 1042 403 938Z',274,393],
-          ['M409 938Q430 1046 456 1118L549 1118Q557 1025 564 938Z',433,557]
-        ]) {
-          ctx.save();
-          const layer=canvas(w,220), g=layer.getContext('2d');
-          g.translate(-x,-y);
-          const fill=g.createLinearGradient(a,0,b,0);
-          fill.addColorStop(0,'#edc3b9');fill.addColorStop(.22,'#f8d5cc');
-          fill.addColorStop(.57,'#fbe0db');fill.addColorStop(1,'#f5d5cd');
-          const line=new Path2D(d);
-          g.fillStyle=fill;g.fill(line);
-          g.lineWidth=1.7;g.strokeStyle='#b9817799';g.stroke(line);
-          const fade=g.createLinearGradient(0,1064,0,1114);
-          fade.addColorStop(0,'white');fade.addColorStop(1,'#ffffff00');
-          g.globalCompositeOperation='destination-in';g.fillStyle=fade;g.fillRect(x,y,w,220);
-          ctx.drawImage(layer,x,y);
-          ctx.restore();
-        }
-      }
-      parts[name] = {image:c,x,y,w,h};
+    const parts={};
+    for (const [name,spec] of Object.entries(masks)) parts[name]=paintedPart(img,spec);
+    function under(name,paint) {
+      const g=parts[name].image.getContext('2d');
+      g.save();g.globalCompositeOperation='destination-over';
+      paint(g);g.restore();
     }
-    // 立绘中手肘是弯的，补全被手臂挡住的短袖和肘窝，可自然垂手或向外伸手。
-    function limb(x,y,w,h,fill,edge,highlight,shade) {
-      const image=canvas(w,h), c=image.getContext('2d');
-      c.translate(-x,-y);
-      const light=c.createLinearGradient(x,y,x+w,y);
-      light.addColorStop(0,'#f1c3b9');light.addColorStop(.29,'#fce2dc');
-      light.addColorStop(.6,'#fbdbd2');light.addColorStop(1,'#ebbbb1');
-      c.fillStyle=light;c.fill(new Path2D(fill));
-      c.strokeStyle='#ae737186';c.lineWidth=1.4;c.stroke(new Path2D(edge));
-      c.strokeStyle='#fff8ef96';c.lineWidth=2;c.stroke(new Path2D(highlight));
-      c.fillStyle='#c779702b';c.fill(new Path2D(shade));
-      return {image,x,y,w,h};
+    under('head',g=>fill(g,'M334 196Q379 97 485 161L529 225L355 267Z','#493835'));
+    under('earL',g=>fill(g,'M342 143L376 136L351 193Z','#f8e9e8'));
+    under('earR',g=>fill(g,'M445 152L481 143L464 164Z','#f5e6e4'));
+    under('neck',g=>{
+      const tint=g.createLinearGradient(433,348,441,457);
+      tint.addColorStop(0,'#d9a9a0');tint.addColorStop(1,'#ffdfd7');
+      fill(g,'M400 354H480L484 406L504 433L461 480L390 423Z',tint);
+    });
+    under('skirt',g=>{
+      const pleat=g.createLinearGradient(249,881,307,891);
+      pleat.addColorStop(0,'#e49e9e');pleat.addColorStop(.6,'#f1b5b2');pleat.addColorStop(1,'#facaC8');
+      const edge='M346 729Q277 798 248 997L310 1016L405 869Z';
+      fill(g,edge,pleat);stroke(g,edge,'#a37070',1.8);
+      stroke(g,'M254 993Q275 877 348 743','#ab585457',2);
+      stroke(g,'M250 983Q262 990 290 994','#ffede8',5.2);
+      fill(g,'M598 952L615 971L606 1002L588 1008Z','#efb6b3');
+    });
+    // 辫子移开时露出的肩线和白色翻领。
+    const top=parts.top.image.getContext('2d');
+    const cotton=top.createLinearGradient(344,477,404,630);
+    cotton.addColorStop(0,'#f8ebeb');cotton.addColorStop(.7,'#f7e5e1');cotton.addColorStop(1,'#f2e0de');
+    fill(top,'M314 431L387 412L432 448L399 494L402 582L441 619L388 625L373 689L342 685L333 629L326 581L334 534Z',cotton);
+    fill(top,'M326 491Q321 531 328 605L320 555ZM336 658Q387 632 420 609Q377 639 336 677M340 521L380 578L339 548Z','#d8afaa49');
+    fill(top,'M368 415L402 412L447 459Q427 482 412 485Q389 474 368 415Z','#fff4f1');
+    stroke(top,'M389 447Q403 497 422 482Q433 474 448 461','#bb5b5c',4.2);
+    under('top',g=>fill(g,'M352 677L532 685L533 730L343 725Z','#f4e3e0'));
+    // 上缘延伸到不同裙长之上，鞋帮隐藏在袜口下。
+    function thigh(name,path,x1,x2) {
+      const g=parts[name].image.getContext('2d');
+      const y=parts[name].y, x=parts[name].x;
+      const layer=canvas(184,191), q=layer.getContext('2d');
+      q.translate(-x,-y);
+      const tint=q.createLinearGradient(x1,0,x2,0);
+      for (const [k,color] of [[0,'#e5aea3'],[.24,'#f5cfc5'],[.64,'#fbded6'],[1,'#edc3b8']]) tint.addColorStop(k,color);
+      fill(q,path,tint);stroke(q,path,'#b97b749c',1.5);
+      const ramp=q.createLinearGradient(0,1054,0,1111);
+      ramp.addColorStop(0,'#fff');ramp.addColorStop(1,'#fff0');
+      q.globalCompositeOperation='destination-in';q.fillStyle=ramp;q.fillRect(x,y,184,191);
+      g.drawImage(layer,x,y);
     }
-    parts.armL=limb(237,524,112,156,
-      'M285 541Q270 585 251 638C240 667 282 692 303 655Q324 614 340 579Z',
-      'M285 541Q270 585 251 638M300 659Q324 614 340 579',
-      'M272 589Q260 622 255 635',
-      'M277 563L336 587L318 622Q318 600 275 578Z');
-    parts.foreL=limb(226,475,90,208,
-      'M247 484Q246 534 243 579C241 608 245 626 249 652C255 689 302 684 302 648Q308 621 296 579Q282 530 280 485Z',
-      'M247 484Q246 534 243 579C241 608 245 626 249 652M302 648Q308 621 296 579Q282 530 280 485',
-      'M250 512Q250 549 246 584Q244 607 252 639',
-      'M277 504Q284 537 294 579Q307 617 297 647Q299 603 289 580Q278 545 277 504Z');
-    const seam=parts.top.image.getContext('2d');
-    seam.fillStyle='#faebe8';
-    seam.fill(new Path2D('M270 548Q269 522 286 468Q288 476 287 518L306 554L296 563L272 561Z'));
-    seam.strokeStyle='#ddbbb6';seam.lineWidth=1.8;
-    seam.stroke(new Path2D('M272 560Q270 510 291 459'));
-    seam.strokeStyle='#cd6b6e';seam.lineWidth=3.6;
-    seam.stroke(new Path2D('M274 560Q288 559 303 563'));
-    // 原画的辫子原本搭在网球衫上。补画被挡住的衣领与衣褶，避免风吹动时露出第二根丝带。
-    const jersey=seam.createLinearGradient(355,465,415,667);
-    jersey.addColorStop(0,'#f5e5e4');jersey.addColorStop(.46,'#f9e9e8');jersey.addColorStop(1,'#f2e1de');
-    seam.fillStyle=jersey;
-    seam.fill(new Path2D('M335 421Q382 409 404 421Q426 437 441 474L427 492L439 532L445 594L480 630L437 641Q439 680 378 685L363 641L356 584L365 531L367 452Z'));
-    seam.fillStyle='#fffaf744';
-    seam.fill(new Path2D('M366 670Q388 640 432 598L461 613L392 666L362 682ZM367 558Q389 592 417 601Q388 599 367 558'));
-    seam.fillStyle='#d7acaa39';
-    seam.fill(new Path2D('M369 657L429 578Q416 614 369 657M366 579L386 612L368 598Z'));
-    seam.fillStyle='#faedec';seam.strokeStyle='#ceaba9';seam.lineWidth=1;
-    const lapel=new Path2D('M383 409Q421 430 471 474Q448 498 438 496Q411 488 383 440Z');
-    seam.fill(lapel);seam.stroke(lapel);
-    seam.strokeStyle='#bd5556';seam.lineWidth=4;
-    seam.stroke(new Path2D('M396 462Q420 494 438 496Q446 497 456 489'));
+    thigh('legL','M282 934Q267 988 292 1114L411 1114L421 934Z',276,417);
+    thigh('legR','M429 934L434 1114H544Q573 988 557 934Z',434,568);
+    under('shoeR',g=>{
+      const edge='M428 1624Q416 1645 426 1668L440 1691L469 1632Z';
+      fill(g,edge,'#eddeda');stroke(g,edge,'#b89990',1.5);
+      stroke(g,'M426 1641Q423 1662 442 1676','#cdb0ac',2.1);
+    });
+    under('shoeL',g=>fill(g,'M349 1634L407 1621L426 1688Q429 1736 370 1740Z','#f9ebe8'));
+    under('bell',g=>fill(g,'M626 925L660 912L680 958L640 974Z','#f8dcd6'));
+    under('loose',g=>fill(g,'M231 899L260 899L258 950L227 949Z','#fadad0'));
+    parts.hands=document.getElementById('gesture-art');
     return parts;
   }
 
-  // 所有图层用同一原画坐标，裁掉透明部分。新服装装配完成才替换当前穿搭。
   const boxes = {
     back:[39,42,783,1614], bag:[302,369,350,463], body:[230,327,442,518], waist:[105,601,643,1065],
-    legs:[202,651,501,1084], feet:[190,1110,550,653],
-    foreL:[188,420,161,303], foreR:[510,627,199,330],
+    legs:[202,651,501,1084], feet:[190,1110,550,670],
     head:[228,-8,418,423], braid:[329,447,165,222]
   };
 
@@ -197,6 +180,9 @@ const bunnyLife = (() => {
       }
       if (suits.waist) suits.waist.hem=parts.hem;
     } finally { URL.revokeObjectURL(url); }
+    if(parts.sleeve) suits.sleeve=parts.sleeve;
+    suits.sport=(parts.feet||'').includes('<!--sport-->');
+    suits.boot=(parts.feet||'').includes('<!--boot-->');
     return suits;
   }
 
@@ -215,158 +201,232 @@ const bunnyLife = (() => {
 
   // 两眼的倾角和弧度分别按底稿描出。眼皮合拢时虹膜被上下眼睑遮住。
   function eyelid(ctx,x,y,side,amount,smile) {
-    const b = clamp(amount*1.05);
-    if (b < .02) return;
+    const b=clamp(amount*1.045);
+    if(b<.02) return;
     ctx.save();
     ctx.translate(x,y);
-    ctx.rotate(-.221);
+    ctx.rotate(-.062);
     ctx.scale(side,1);
-    const top = -13+b*(15-4*smile), bottom=10-b*(8+4*smile);
-    const arch=top-5*(1-b)+(5-11*smile)*b;
+    // 两端眼角固定，上眼睑沿弧线落下。半睁时保留原画里的瞳孔和高光。
+    const closed=7.6-10.5*smile;
+    const top=-11.8+(closed+11.8)*b;
+    const bottom=7.8+(closed-7.8)*b;
+    const inner=4-b*.9, outer=.8+b*.78;
+    const line=(h,offset=0)=>`M-18 ${inner+offset} C-10 ${h+offset} 5 ${h+offset-.9} 18 ${outer+offset}`;
+    const hide=new Path2D(line(top,1.25)+'L32 -2V-18H-29L-27 6Z '+
+      line(bottom,-.62)+'L32 -3V17H-26L-26 6Z');
     ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(-35,-26);ctx.lineTo(35,-26);ctx.lineTo(35,top);
-    ctx.quadraticCurveTo(1,arch+2,-35,top+4);ctx.closePath();
-    ctx.moveTo(35,26);ctx.lineTo(-35,26);ctx.lineTo(-35,bottom);
-    ctx.quadraticCurveTo(1,bottom+4*(1-b)+b*(5-11*smile)-2,35,bottom-2);
-    ctx.closePath();
-    ctx.clip();
-    ctx.scale(1,.59);
-    const skin=ctx.createRadialGradient(0,-1,5,0,0,33);
-    skin.addColorStop(0,'#f9d9d3');skin.addColorStop(.53,'#f9d9d3');
-    skin.addColorStop(.68,'#f7d6d0f5');skin.addColorStop(1,'#f6c6ba00');
-    ctx.globalAlpha=between(b,0,.23);
-    ctx.fillStyle=skin;ctx.fillRect(-36,-38,72,76);
+    ctx.clip(hide);
+    ctx.scale(1,.605);
+    const skin=ctx.createRadialGradient(0,0,7,0,0,30);
+    skin.addColorStop(0,'#fbded5');skin.addColorStop(.46,'#f9d9d1');
+    skin.addColorStop(.68,'#f5cbc3e9');skin.addColorStop(1,'#f4bdaf00');
+    ctx.globalAlpha=between(b,0,.28);
+    ctx.fillStyle=skin;ctx.fillRect(-33,-34,66,68);
     ctx.restore();
-    ctx.globalAlpha=between(b,0,.36);
-    ctx.beginPath();
-    ctx.moveTo(-14,top-2);ctx.quadraticCurveTo(2,arch-8,18,top-5);
-    ctx.strokeStyle='#a9585554';ctx.lineWidth=1;ctx.stroke();
-    ctx.fillStyle='#4b2b2b';
-    ctx.beginPath();
-    ctx.moveTo(-17,top+2); ctx.quadraticCurveTo(0,arch-3,16,top-1);
-    ctx.quadraticCurveTo(19,top-1,23,top-4);
-    ctx.lineTo(20,top);ctx.lineTo(22,top+1);ctx.lineTo(16,top+1.3);
-    ctx.quadraticCurveTo(0,arch+2.4,-17,top+2);ctx.fill();
+    ctx.globalAlpha=between(b,0,.26);
+    stroke(ctx,line(top,-4.25),'#a9585544',1.18);
+    const lash=line(top)+`Q22 ${outer} 23 ${outer-3.8}L21 ${outer+.3}L24 ${outer-.3}
+      Q20 ${outer+2} 16 ${outer+2}C4 ${top+2.1} -7 ${top+3.8} -18 ${inner}Z`;
+    fill(ctx,lash,'#54312e');
+    stroke(ctx,line(top,.65),'#49282694',1.05);
     ctx.restore();
   }
   function expression(ctx,p) {
-    eyelid(ctx,393,298,-1,Math.max(p.blink,p.wink),Math.max(p.smile,p.wink));
-    eyelid(ctx,465,281,1,p.blink,p.smile);
+    eyelid(ctx,400,287,-1,Math.max(p.blink,p.wink),Math.max(p.smile,p.wink));
+    eyelid(ctx,472,283,1,p.blink,p.smile);
     if (p.blush>.01) {
       ctx.save();
-      for (const [x,y] of [[396,320],[483,301]]) {
+      for (const [x,y] of [[393,308],[482,305]]) {
         const blush=ctx.createRadialGradient(x,y,1,x,y,25);
         blush.addColorStop(0,'#fa6c7285');blush.addColorStop(1,'#ff7a7700');
-        ctx.globalAlpha=p.blush*.68;ctx.fillStyle=blush;ctx.fillRect(x-26,y-26,52,52);
+        ctx.globalAlpha=p.blush*.39;ctx.fillStyle=blush;ctx.fillRect(x-26,y-26,52,52);
       }
-      ctx.restore();
-    }
-    if (p.yawn>.02) {
-      ctx.save();
-      ctx.globalAlpha=p.yawn;
-      ctx.translate(448,344);ctx.rotate(-.19);
-      ctx.save();ctx.scale(1,.55);
-      const wash=ctx.createRadialGradient(0,0,21,0,0,33);
-      wash.addColorStop(0,'#fee6e3');wash.addColorStop(1,'#ffe7e400');
-      ctx.fillStyle=wash;ctx.fillRect(-35,-35,70,70);ctx.restore();
-      ctx.fillStyle='#df8382';ctx.beginPath();ctx.ellipse(0,0,8,6,0,0,TAU);ctx.fill();
-      ctx.fillStyle='#9c4f55';ctx.beginPath();ctx.ellipse(0,-1,6.6,4.8,0,0,TAU);ctx.fill();
-      ctx.fillStyle='#f0a29e';ctx.beginPath();ctx.ellipse(-.5,2.2,4.4,1.65,0,0,TAU);ctx.fill();
       ctx.restore();
     }
   }
 
-  // 以腕骨为原点画掌心。手指按指节依次张合，握拳时拇指最后收回。
-  function hand(ctx, p) {
-    const open=clamp(p.open), curl=clamp(p.fist);
-    const dropped=1-between(p.reach,.04,.48);
-    const fan=open*(1-curl);
-    ctx.save();
-    ctx.translate(264,489);
-    ctx.scale(1-.19*dropped,1-.09*dropped);
-    ctx.lineWidth=1.35;ctx.lineJoin='round';ctx.lineCap='round';
-    const tone=ctx.createLinearGradient(-26,-60,31,-36);
-    tone.addColorStop(0,'#efc2b7');tone.addColorStop(.28,'#f7d6ce');
-    tone.addColorStop(.76,'#fce1da');tone.addColorStop(1,'#edbbaf');
-    const line='#ab7069b3';
-    const shape=(path,fill,pen=line)=>{
-      const d=new Path2D(path);
-      if (fill) {ctx.fillStyle=fill;ctx.fill(d);}
-      if (pen) {ctx.strokeStyle=pen;ctx.stroke(d);}
-    };
-    // 小指到食指。指尖越过掌缘，再逐渐向掌心弯曲。
-    const digits=[[-24,-60,45,10,35],[-13,-68,55,12.6,20],[0,-72,61,13.5,7],[13,-70,55,13.8,-7]];
-    for (let i=0;i<4;i++) {
-      const [x,y,length,width,angle]=digits[i];
-      const flex=clamp(curl*1.36-i*.11)*(i<2 ? 1 : 1-p.peace);
-      const a=-4-(angle-3)*fan+i*1.6+7*dropped+(i===2?-12:i===3?12:0)*p.peace;
-      ctx.save();
-      ctx.translate(x*(.85+.15*fan),y);
-      ctx.rotate(a*RAD);
-      const l=length*(1-.81*flex), r=width/2;
-      const bend=(1-fan)*(1-flex)*(7-i-14*dropped);
-      const digit=new Path2D();
-      digit.moveTo(-r-1,8);
-      digit.quadraticCurveTo(-r-1,-l*.47,-r+bend,-l+5);
-      digit.quadraticCurveTo(-r+bend+1,-l-3,1+bend,-l-2);
-      digit.quadraticCurveTo(r+bend,-l-2,r+bend,-l+6);
-      digit.quadraticCurveTo(r+.8,-l*.4,r+1,9);
-      ctx.fillStyle=i%2?'#fadbd3':'#f8d7ce';
-      ctx.fill(digit);ctx.strokeStyle=line;ctx.stroke(digit);
-      ctx.restore();
-    }
-    shape('M-16 5L-17 -15Q-30 -34 -30 -55L-28 -63Q-8 -80 19 -72L24 -57Q34 -50 30 -35Q28 -23 17 -14L16 6',tone,null);
-    shape('M-16 6L-17 -15Q-30 -36 -30 -59M16 6L17 -13Q32 -27 30 -42',null);
-    if(curl>.05){
-      ctx.save();ctx.globalAlpha=clamp(curl*2.2);
-      for(let i=0;i<4;i++) {
-        ctx.save();
-        if(i>=2) ctx.globalAlpha*=1-p.peace;
-        ctx.translate(-22+i*12.3,-60-Math.sin(i*.8)*9);
-        ctx.rotate((i-1)*.07);ctx.scale(1,curl);
-        shape('M-6 -4Q-5 -10 4 -7L7 8Q7 17 0 17Q-8 17 -6 -4Z','#f9d8cf');
-        shape('M-3 12Q0 14 4 11',null,'#d9988fa6');
-        ctx.restore();
-      }
-      ctx.restore();
-    }
-    ctx.save();ctx.translate(21,-38);ctx.rotate((12+29*fan-55*curl-25*dropped)*RAD);
-    shape('M-10 2Q-9 -13 -5 -19L-7 -36Q-5 -44 3 -40L9 -16Q12 -3 7 4','#f9d8ce');
-    ctx.restore();
-    if(dropped<.9) shape('M-14 -22Q0 -17 10 -24M-21 -52Q-6 -44 0 -47M0 -46Q-11 -35 -5 -28',null,'#cc877e54');
-    ctx.scale(1/(1-.19*dropped),1);
-    shape('M-19 -4C-12 2 8 5 19 -2L19 5Q2 15 -19 3Z','#d96061','#a94847');
-    shape('M-15 -1Q-8 3 4 3',null,'#fba699');
-    ctx.restore();
-  }
-
-  // 双腿、鞋袜和裤装共用同一套支点。膝下单独旋转，支撑脚始终留在原地。
-  function legs(ctx,rabbit,suit,original,p) {
+  // 双脚位置固定。将左右腿从自然并拢的底稿分别绕髋外展，脚踝反向补偿。
+  // 换重心只动髋膝，鞋底始终贴在原地。长裤和高筒袜使用同一条支撑线。
+  function lowerBody(ctx,rabbit,suit,original,p) {
     if (!suit.lower) {
-      const image=canvas(550,1112), g=image.getContext('2d');
-      g.translate(-190,-651);
-      draw(g,rabbit.legs);
-      if (!suit.legs) {
-        const hem=original ? 1028 : (suit.waist?.hem || 1049);
-        const grad=g.createLinearGradient(0,hem-8,0,hem+40);
-        grad.addColorStop(0,'#91484340');grad.addColorStop(1,'#a4504500');
-        g.save();g.globalCompositeOperation='source-atop';
-        g.fillStyle=grad;g.fillRect(248,hem-65,320,110);
+      const surface=canvas(480,750), g=surface.getContext('2d');
+      g.translate(-206,-909);
+      for (const [side,x,angle] of [['L',347,2.35],['R',500,-6.55]]) {
+        g.save();
+        turn(g,x,960,angle);
+        draw(g,rabbit['leg'+side]);
         g.restore();
       }
-      draw(g,suit.legs);draw(g,suit.feet);
-      suit.lower=image;
+      const hem=original?1022:(suit.waist?.hem||1030);
+      const shade=g.createLinearGradient(0,hem-9,0,hem+50);
+      shade.addColorStop(0,'#984e422e');shade.addColorStop(1,'#ae5f4900');
+      g.globalCompositeOperation='source-atop';
+      g.fillStyle=shade;g.fillRect(206,hem-52,480,105);
+      suit.lower=surface;
     }
+    const widePants = suit.legs && !suit.boot;
+    function footwear() {
+      if (original || suit.sport) {
+        ctx.save();ctx.translate(72,1);draw(ctx,rabbit.shoeR);ctx.restore();
+        ctx.save();ctx.translate(-26,1);draw(ctx,rabbit.shoeL);ctx.restore();
+      }
+      draw(ctx,suit.feet);
+    }
+    if(widePants) footwear();
     ctx.save();
-    turn(ctx,344,1728,Math.atan2(p.shift,981)/RAD);
-    const strip=(x,y,w,h)=>ctx.drawImage(suit.lower,x-190,y-651,w,h,x,y,w,h);
-    if (p.step>.01) {
-      strip(190,651,550,556);
-      strip(190,1205,236,558);
-      turn(ctx,517,1200,-p.step);
-      strip(426,1191,314,572);
-    } else ctx.drawImage(suit.lower,190,651);
+    turn(ctx,443,1599,Math.atan2(p.shift,860)/RAD);
+    if (!suit.legs) ctx.drawImage(suit.lower,206,909);
+    else draw(ctx,suit.legs);
+    ctx.restore();
+    if(!widePants) footwear();
+  }
+
+  // 前臂先向前屈再抬高。俯仰与向身体内外转动的角度分开计算，
+  // 肘到腕的空间长度固定，朝向镜头时能看到的长度自然缩短。
+  const FOREARM=206;
+  function limb(left,p) {
+    const load=left ? p.reach : p.curl;
+    const elbowX=left ? 282-39*load+p.elbowX+p.armDrift : 597+8*load-p.armDrift;
+    const elbowY=left ? 699-47*load+p.elbowY : 706-24*load;
+    const a=(left ? 11+p.bend : 13+119*load)*RAD;
+    const yaw=(left ? 63+p.yaw : 68-38*load)*RAD;
+    const length=left ? FOREARM : 216;
+    const x=length*Math.sin(a)*Math.sin(yaw)*(left?-1:1);
+    const y=length*Math.cos(a);
+    const z=length*Math.sin(a)*Math.cos(yaw);
+    return {
+      left,elbowX,elbowY,x:elbowX+x,y:elbowY+y,
+      angle:Math.atan2(-x,y)/RAD,span:Math.hypot(x,y),
+      depth:z/length
+    };
+  }
+
+  function shade(ctx,r,material) {
+    const ramp=ctx.createLinearGradient(-r,0,r,0);
+    ramp.addColorStop(0,material[1]);
+    ramp.addColorStop(.32,material[2]);
+    ramp.addColorStop(.63,material[3]);
+    ramp.addColorStop(1,material[1]);
+    return ramp;
+  }
+  const skin=['#aa6c6496','#efc2ba','#f8d8d0','#fce2db'];
+
+  function upper(ctx,j,sleeve,original) {
+    const x=j.left ? (original?295:310) : 578;
+    const y=j.left ? 510 : 536;
+    const dx=j.elbowX-x,dy=j.elbowY-y;
+    const m=sleeve?.cloth||skin;
+    const r=sleeve?40:30;
+    const h=Math.hypot(dx,dy);
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(Math.atan2(-dx,dy));
+    const d=`M${-r} 0Q${-r-4} ${h*.42} ${3-r} ${h}
+      C${4-r} ${h+r} ${r-4} ${h+r} ${r-3} ${h}
+      Q${r+2} ${h*.45} ${r} 0Z`;
+    fill(ctx,d,shade(ctx,r,m));stroke(ctx,d,m[0],sleeve?2.1:1.4);
+    if (!sleeve) {
+      ctx.fillStyle='#ac5e541c';
+      ctx.fill(new Path2D(`M${-r} 0H${r}V${h*.68}Q0 ${h*.52} ${-r} ${h*.63}Z`));
+    }
+    ctx.restore();
+  }
+
+  function forearm(ctx,j,sleeve) {
+    const m=sleeve?.cloth||skin;
+    const r=sleeve?39:28, w=sleeve?27:17.8;
+    const h=j.span;
+    ctx.save();
+    ctx.translate(j.elbowX,j.elbowY);
+    ctx.rotate(j.angle*RAD);
+    const edge=`M${-r} 1C${-r-5} ${h*.29} ${-w-4} ${h*.69} ${-w} ${h+4}
+      H${w}C${w+3} ${h*.73} ${r+9} ${h*.42} ${r} 1`;
+    const end=`C${r-2} ${-r*1.25} ${2-r} ${-r*1.25} ${-r} 1Z`;
+    fill(ctx,edge+end,shade(ctx,r+4,m));
+    stroke(ctx,edge,m[0],sleeve?2.25:1.32);
+    const joint=ctx.createRadialGradient(0,0,1,0,0,r);
+    joint.addColorStop(0,m[2]);joint.addColorStop(.55,m[2]+'d0');joint.addColorStop(1,m[2]+'00');
+    ctx.fillStyle=joint;ctx.fillRect(-r,-r,r*2,r*2);
+    if (sleeve) {
+      if(Math.abs(j.angle)>58) stroke(ctx,'M'+r+' 1'+end.slice(0,-1),m[0]+'5b',1.65);
+      fill(ctx,`M${-r+3} 1L14 ${h*.16}L-15 ${h*.12}L7 ${h*.31}Z`,m[0]+'39');
+      stroke(ctx,`M-28 10Q-36 ${h*.2} -23 ${h*.65}M21 ${h*.45}L6 ${h*.53}`,'#fff8ee9c',4.5);
+      const cuff=sleeve.trim;
+      const ribbon=`M-30 ${h-35}Q0 ${h-26} 30 ${h-35}L26 ${h+2}Q0 ${h+10} -26 ${h+2}Z`;
+      fill(ctx,ribbon,shade(ctx,w,cuff));stroke(ctx,ribbon,cuff[0],2);
+      for(let i=-2;i<=2;i++) stroke(ctx,`M${i*10} ${h-24}l0 20`,cuff[0]+'b3',2);
+      if(sleeve.paint&&!j.left) {
+        for (const [u,v,ink] of [[.16,.11,'#ffc246'],[-.22,.51,'#9762bd'],[.31,.34,'#60c4b4']]) {
+          ctx.fillStyle=ink;ctx.beginPath();ctx.arc(r*u,h*v,9,0,TAU);ctx.fill();
+        }
+      }
+    } else {
+      stroke(ctx,`M${-r+4} 1Q${-r+2} ${h*.32} ${-w+1} ${h*.76}`,'#fff7ef96',2.4);
+      if(Math.abs(j.angle)>34) stroke(ctx,'M-19 5Q-9 -2 3 -1','#bd84793b',1.3);
+    }
+    ctx.restore();
+  }
+
+  // 手势按掌骨和手绳的位置对齐。举手经过侧面时先收指，手腕在手肘后面收住。
+  const palms={
+    hello:[137,3,273,421,247,405,.391],
+    peace:[660,8,207,418,747,404,.391],
+    fist:[1153,86,238,332,1258,397,.359],
+    cover:[151,519,206,419,242,918,.378],
+    catch:[538,582,404,357,885,873,.373],
+    soft:[1157,517,206,418,1267,918,.382]
+  };
+
+  // 用短弧转动，避免经过竖直方向时从 180° 跳到 -180°。
+  const follow=(a,b,t)=>a+(b-a-360*Math.round((b-a)/360))*t;
+  function wrist(j,p) {
+    const lift=clamp(p.reach);
+    const inside=p.cover>lift*.5;
+    const u=clamp(p.bend/145);
+    const arc=inside ? 190-165*u : -169+151*u;
+    const target=inside ? 16 : -5-35*between(p.catch,.34,.7);
+    let angle=follow(j.angle-180,arc,inside ? .68 : .5);
+    angle=follow(angle,target,between(lift,.63,1));
+    angle=follow((j.angle-11)*.7-180,angle,between(lift,.02,.45));
+    return angle+p.wave+between(p.catch,.54,.87)*5+p.wrist;
+  }
+
+  function hand(ctx,j,parts,p) {
+    ctx.save();
+    ctx.translate(j.x,j.y);
+    const lift=clamp(p.reach);
+    const loose=!parts.hands?.complete || !parts.hands.naturalWidth;
+    const rad=wrist(j,p)*RAD;
+    const radius=71-9*between(lift,.16,.37)+6*between(p.catch,.42,.57);
+    const center=[j.x+radius*Math.sin(rad),j.y-radius*Math.cos(rad)];
+    ctx.rotate(rad);
+    // 用单帧手势保持指尖清楚，切换那一帧仍共用同一腕骨坐标。
+    if (loose || lift<.265) {
+      ctx.rotate(Math.PI);
+      ctx.translate(-247,-898);
+      draw(ctx,parts.loose);
+    } else {
+      const pose=p.catch>.47 ? 'catch' : p.cover>.4 ? 'cover' :
+        p.peace>.77 ? 'peace' : p.fist>.57 ? 'fist' : p.open>.73 ? 'hello' : 'soft';
+      const [x,y,w,h,ox,oy,k]=palms[pose];
+      if (pose==='catch') {
+        ctx.rotate(46*RAD);
+        ctx.beginPath();ctx.moveTo(-185,-156);ctx.lineTo(23,-156);ctx.lineTo(26,-5);
+        ctx.lineTo(-28,18);ctx.lineTo(-187,19);ctx.clip();
+      }
+      ctx.drawImage(parts.hands,x,y,w,h,(x-ox)*k,(y-oy)*k,w*k,h*k);
+    }
+    ctx.restore();
+    return center;
+  }
+
+  function dumbbell(ctx,j,parts,p) {
+    ctx.save();
+    ctx.translate(j.x,j.y);
+    ctx.rotate((j.angle+13+p.grip)*RAD);
+    ctx.translate(-643,-919);
+    draw(ctx,parts.bell);
     ctx.restore();
   }
 
@@ -430,78 +490,69 @@ const bunnyLife = (() => {
     const s=ctx.canvas.width/VW;
     ctx.setTransform(s,0,0,s,PAD*s,PAD*s);
     ctx.clearRect(-PAD,-PAD,VW,VH);
-    const drawBase = name=>draw(ctx,rabbit[name]);
-    const wear = name=>draw(ctx,suit[name]);
-    const original = id==='original';
-    const turnBody = ()=>{
-      ctx.translate(p.shift,p.rise);
-      turn(ctx,428,747,p.torso+p.sway);
+    const original=id==='original';
+    const stance={...p,shift:p.shift-12};
+    const base=name=>draw(ctx,rabbit[name]);
+    const wear=name=>draw(ctx,suit[name]);
+    const pose=()=>{
+      ctx.translate(stance.shift,p.rise);
+      turn(ctx,437,739,p.torso+p.sway+1.45);
     };
-    if (suit.back) {
-      ctx.save();turnBody();turn(ctx,450,451,p.trail);
-      wear('back'); ctx.restore();
+    const L=limb(true,p),R=limb(false,p);
+    if(suit.back) {
+      ctx.save();pose();turn(ctx,436,452,p.trail*.48);wear('back');ctx.restore();
     }
-    legs(ctx,rabbit,suit,original,p);
+    lowerBody(ctx,rabbit,suit,original,stance);
     ctx.save();
-    turnBody();
-    ctx.save();
-    ctx.translate(p.yawn*4,-16*p.yawn);
-    drawBase('armL');ctx.restore();
-    drawBase('armR');
-    drawBase('neck');
-    if (original) drawBase('top');
+    pose();
+    upper(ctx,L,suit.sleeve,original);
+    upper(ctx,R,suit.sleeve,original);
+    base('neck');
+    if (original) base('top');
     else wear('body');
-    // 裙摆绕腰头摆动，裤装和鞋袜已随腿部动作绘制。
-    ctx.save();turn(ctx,430,734,p.flutter);
-    if (original) drawBase('skirt');
+    ctx.save();
+    turn(ctx,437,739,p.flutter-p.torso*.52-2.74);
+    if (original) base('skirt');
     else wear('waist');
     ctx.restore();
     if (suit.bag) {
-      ctx.save();turn(ctx,359,432,p.trail*.45);wear('bag');ctx.restore();
+      ctx.save();turn(ctx,359,432,p.trail*.4);wear('bag');ctx.restore();
     }
-    // 肘先屈，腕部随后反向收住，哑铃与手掌保持同一个握点。
-    ctx.save();
-    turn(ctx,589,706,p.rightArm);
-    drawBase('foreR'); wear('foreR');
-    turn(ctx,654,893,p.grip);
-    drawBase('bell');
-    if (targets) targets.weight=point(ctx,685,963,s);
-    ctx.restore();
-    // 后发、折耳和直耳分开，前面的发辫盖过衣领。
+    forearm(ctx,R,suit.sleeve);
+    dumbbell(ctx,R,rabbit,p);
+    if (targets) {
+      const a=(R.angle+13+p.grip)*RAD;
+      targets.weight=point(ctx,R.x+24*Math.cos(a)-78*Math.sin(a),R.y+24*Math.sin(a)+78*Math.cos(a),s);
+    }
+
     ctx.save();
     ctx.translate(0,p.nod);
-    turn(ctx,442,360,p.tilt);
-    drawBase('head');
-    ctx.save();turn(ctx,345,169,p.leftEar);drawBase('earL');ctx.restore();
-    ctx.save();turn(ctx,458,155,p.rightEar);drawBase('earR');ctx.restore();
+    turn(ctx,443,362,p.tilt-.68);
+    base('head');
+    ctx.save();turn(ctx,360,165,p.leftEar);base('earL');ctx.restore();
+    ctx.save();turn(ctx,471,152,p.rightEar);base('earR');ctx.restore();
     expression(ctx,p);
-    wear('head');
+    ctx.save();ctx.translate(6,-2);wear('head');ctx.restore();
     ctx.save();
-    turn(ctx,365,387,p.trail-p.tilt*.82);
-    drawBase('braid');wear('braid');
+    turn(ctx,370,383,p.trail-p.tilt*.8);
+    base('braid');
+    ctx.translate(-39,-6);
+    wear('braid');
     ctx.restore();ctx.restore();
-    // 伸出的手掌和袖口有独立转轴。始终在发丝和上衣前面。
-    ctx.save();
-    const reach=clamp(p.reach);
-    ctx.translate(9*p.yawn,-24*p.yawn);
-    turn(ctx,275,648,-159*(1-reach)+p.leftArm);
-    drawBase('foreL');wear('foreL');
-    turn(ctx,264,489,p.wave-23*(1-reach));
-    hand(ctx,p);
-    const palm=(targets||p.spark>.01) ? point(ctx,264,425,s) : null;
-    if (targets) targets.hello=palm;
-    ctx.restore();ctx.restore();
-    if (p.spark>.01) {
-      ctx.setTransform(s,0,0,s,PAD*s,PAD*s);
-      souvenir(ctx,p,palm[0],palm[1]);
-    }
+
+    forearm(ctx,L,suit.sleeve);
+    const [x,y]=hand(ctx,L,rabbit,p);
+    const palm=point(ctx,x,y,s);
+    if(targets) targets.hello=palm;
+    ctx.restore();
+    if(p.spark>.01) souvenir(ctx,p,palm[0]-7,palm[1]-6);
   }
 
   function neutral() {
-    return { rise:0,sway:0,torso:0,tilt:0,nod:0,shift:0,step:0,
-      open:0,fist:0,reach:0,wink:0,peace:0,spark:0,flight:0,away:0,
-      leftArm:0,rightArm:0,wave:0,grip:0,leftEar:0,rightEar:0,
-      trail:0,flutter:0,blink:0,blush:0,smile:0,yawn:0 };
+    return {rise:0,sway:0,torso:0,tilt:0,nod:0,shift:0,
+      reach:0,bend:0,yaw:0,elbowX:0,elbowY:0,armDrift:0,curl:0,grip:0,wave:0,wrist:0,
+      open:0,fist:0,cover:0,catch:0,peace:0,spark:0,flight:0,away:0,
+      leftEar:0,rightEar:0,trail:0,flutter:0,blink:0,wink:0,blush:0,smile:0};
   }
 
   function blinkAt(t) {
@@ -511,20 +562,19 @@ const bunnyLife = (() => {
   function rest(t,p,rhythm) {
     const breath=phase=>.5-.5*Math.cos(t*1.49+.27*Math.sin(.86*t)-phase);
     const air=breath(0);
-    p.rise=-4.4*air;
-    p.shift=4.2*Math.sin(t*.84-.3);
-    p.nod=-1.8*breath(.24);
-    p.sway=.53*Math.sin(t*.92);
-    p.torso=.32*Math.sin(t*1.22-.44);
-    p.tilt=.66*Math.sin(t*1.07-.39)+.31*Math.sin(t*1.68);
-    p.leftArm=-1.4-.9*breath(-.12);
-    p.wave=.85*Math.sin(t*1.5);
-    p.rightArm=-1.6-1.1*breath(.22);
-    p.grip=1.1*breath(.47);
-    p.leftEar=1.1*Math.sin(1.56*t-.41);
-    p.rightEar=-1.34*Math.sin(1.53*t-.8);
-    p.flutter=.53*Math.sin(1.79*t)-.62*p.sway;
-    p.trail=1.46*Math.sin(t*1.42-1);
+    p.rise=-3.6*air;
+    p.shift=3.4*Math.sin(t*.76-.3);
+    p.nod=-1.55*breath(.27);
+    p.sway=.38*Math.sin(t*.81);
+    p.torso=.24*Math.sin(t*1.24-.46);
+    p.tilt=.61*Math.sin(t*.9-.51)-p.sway*.38;
+    p.armDrift=1.25*Math.sin(t*.87-.77);
+    p.wave=.87*Math.sin(t*1.38);
+    p.grip=.84*breath(.41);
+    p.leftEar=.81*Math.sin(1.49*t-.47);
+    p.rightEar=-.98*Math.sin(1.52*t-.88);
+    p.flutter=.44*Math.sin(1.41*t)-.61*p.sway;
+    p.trail=1.16*Math.sin(t*1.24-.97);
     if (t>rhythm.blink+.68) {
       rhythm.blink=t+2.9+Math.random()*3.65;
       rhythm.twice=Math.random()<.16;
@@ -539,13 +589,15 @@ const bunnyLife = (() => {
     const twitch=beat(f,0,.19,.205,.48)-.23*beat(f,.4,.53,.58,.9);
     if (rhythm.side<0) p.leftEar-=4.5*twitch;
     else p.rightEar+=5.4*twitch;
-    if (t>rhythm.stretch+2.7) rhythm.stretch=t+11+Math.random()*10;
+    if (t>rhythm.stretch+2.7) rhythm.stretch=t+16+Math.random()*10;
     const u=t-rhythm.stretch;
-    p.wave-=4.8*beat(u,0,.73,1,2);
-    p.tilt+=1.4*beat(u,.08,.78,.92,2.02);
+    p.wave-=2.1*beat(u,0,.73,1,2);
+    p.tilt+=1.13*beat(u,.08,.78,.92,2.02);
     p.trail-=1.36*beat(u,.3,.91,1.1,2.35);
   }
 
+  // 先移重心，再屈肘、送腕，最后让辫子、耳朵和衣摆回落。
+  // 各段有独立的起止时间，收手比抬手略慢。
   function gesture(kind,side,t) {
     const p=neutral();
     if (t<0 || t>3.3) return p;
@@ -553,173 +605,167 @@ const bunnyLife = (() => {
     function smile(a,b,c,d) {
       p.blink=at(a,b,c,d);p.smile=p.blink;
     }
+    function reach(shoulder,elbow,bend,plane,x=0,y=0) {
+      p.reach=shoulder;
+      p.bend=bend*elbow;
+      // 用肘部到手腕的横向距离限定抬手路径。掩嘴经过胸前，招手从外侧画弧。
+      // 约束水平方向的投影，让前臂朝向镜头时的缩短和转身一样连续。
+      if (plane>=30) p.yaw=(plane-63)*elbow;
+      else {
+        const start=Math.sin(11*RAD)*Math.sin(63*RAD);
+        const end=Math.sin((11+bend)*RAD)*Math.sin(plane*RAD);
+        const arc=plane< -40 ? -.31 : plane<0 ? .54 : .39;
+        const offset=start+(end-start)*elbow+arc*Math.sin(Math.PI*elbow);
+        p.yaw=Math.asin(Math.max(-1,Math.min(1,offset/Math.sin((11+p.bend)*RAD))))/RAD-63;
+      }
+      p.elbowX=x*shoulder;p.elbowY=y*shoulder;
+    }
     if (kind==='pet') {
-      const lean=at(0,.4,.61,1.27);
-      p.tilt=side*(3.85*lean-.45*at(.93,1.26,1.41,1.68));
-      p.nod=3.5*at(0,.25,.31,.58)-2.1*at(.35,.51,.68,1.07);
-      p.torso=side*.59*lean;
-      p.leftArm=-1.2*lean;
-      p.leftEar=-3.5*at(.12,.43,.72,1.45);
-      p.rightEar=4.6*at(.15,.52,.78,1.5);
-      smile(.08,.21,.62,.88);
-      p.blush=at(.06,.39,.83,1.48);
+      const lean=at(0,.52,.78,1.58);
+      p.tilt=side*4.2*lean;
+      p.nod=3.5*at(0,.26,.34,.62)-2*at(.39,.59,.71,1.1);
+      p.torso=side*.7*lean;
+      p.shift=side*5.4*lean;
+      p.leftEar=-3.6*at(.16,.56,.79,1.61);
+      p.rightEar=3.6*at(.19,.6,.88,1.69);
+      p.trail=-side*2.1*at(.18,.62,.88,1.69);
+      smile(.11,.28,.76,1.02);
+      p.blush=at(.1,.42,1,1.81);
     } else if (kind==='ear') {
-      const flick=9*at(0,.19,.23,.53)-2.1*at(.44,.62,.66,.94);
-      const echo=2.7*at(.15,.35,.39,.8);
+      const flick=7*at(0,.21,.25,.56)-1.85*at(.48,.7,.75,1.04);
+      const echo=2.4*at(.18,.4,.45,.92);
       p.leftEar=-(side<0?flick:echo);
       p.rightEar=side>0?flick:echo;
-      p.tilt=side*2.15*at(.04,.32,.43,.96);
-      p.nod=-2.2*at(0,.24,.35,.69);
-      smile(.05,.14,.24,.39);
-      p.blush=.54*at(.12,.33,.42,.93);
+      p.tilt=side*2.15*at(.08,.35,.5,1.12);
+      p.nod=-1.99*at(0,.26,.4,.78);
+      smile(.07,.17,.3,.48);
+      p.blush=.42*at(.12,.33,.47,1);
     } else if (kind==='belly'||kind==='shy') {
       const shy=kind==='shy';
-      const giggle=at(0,.19,.24,.48)+.6*at(.34,.52,.58,.88);
-      const tuck=at(0,.31,shy ? .91:.6,shy?1.67:1.27);
-      p.tilt=-side*(shy?3.55:2.1)*tuck;
-      p.rise=-5.5*giggle;
-      p.nod=5.4*tuck+2.1*giggle;
-      p.sway=side*.78*tuck;
-      p.wave=-(shy?6:3)*tuck;
-      p.leftArm=-1.7*giggle;
-      p.rightArm=-1.5*tuck;
-      const flop=(shy?8:4)*at(.08,.4,shy ? .81:.58,shy?1.86:1.35);
-      p.leftEar=-flop-1.9*giggle;p.rightEar=flop*.89;
-      smile(.04,.16,shy ? .81:.54,shy?1.03:.78);
-      p.blush=at(0,.32,.84,1.81);
-      p.shift=-side*12*tuck;
-      if (shy) {
-        p.reach=at(0,.6,1.34,2.07);
-        p.leftArm=24*p.reach;p.wave=8*p.reach;
-        p.fist=.76*at(.06,.53,1.4,1.88);
-        p.tilt-=3.8*p.reach;
+      const laugh=at(0,.23,.3,.54)+.57*at(.4,.63,.69,1.1);
+      const tuck=at(0,.38,shy?1.13:.72,shy?2.04:1.54);
+      p.tilt=-side*(shy?3.7:2.25)*tuck;
+      p.rise=-4.2*laugh;
+      p.nod=5*tuck+2*laugh;
+      p.torso=side*.72*tuck;
+      p.leftEar=-4.5*tuck-1.4*laugh;p.rightEar=4.7*tuck;
+      smile(.09,.22,shy?1:.59,shy?1.23:.86);
+      p.blush=at(0,.42,1,2.03);p.shift=-side*7*tuck;
+      if(shy) {
+        const lift=at(.02,.73,1.25,2.27);
+        reach(lift,at(.07,.75,1.26,2.24),140,-48,33,-11);
+        p.cover=lift;
+        p.wave=3.6*lift;
+        p.nod+=3.3*lift;
       }
-    } else if (kind==='weight') {
-      const curl=at(.05,.68,.82,1.78);
-      p.rightArm=-83*curl;
-      p.shift=-17*curl;
-      p.leftArm=7*curl;
-      p.grip=14*at(.09,.7,.85,1.81);
-      p.torso=-.86*curl;
-      p.sway=-.47*curl;
-      p.tilt=2.54*at(.1,.7,.81,1.88);
-      p.rise=-3.6*curl;
-      p.wave=-4.5*curl;
-      p.rightEar=2.1*at(.28,.79,.96,1.95);
-      p.blink=blinkAt(t-.83);
-    } else if (kind==='hello'||kind==='enter') {
-      const enter=kind==='enter';
-      const q=t+(enter ? .55:0);
-      const greet=p.reach=beat(q,0,.58,1.83,2.56);
-      p.open=beat(q,.15,.62,1.79,2.44);
-      const swing=beat(q,.43,.74,.78,1.06)+.84*beat(q,1.02,1.32,1.36,1.68);
-      p.leftArm=3.1*greet-7.5*swing;
-      p.wave=-14*swing+9*beat(q,.78,1.03,1.08,1.32)+6*beat(q,1.36,1.65,1.72,1.99);
-      p.sway=-1.36*greet;p.tilt=-3.15*beat(q,.19,.68,1.41,2.03);
-      p.nod=3*beat(q,.65,.94,1.02,1.38);
-      p.shift=-16*greet;
-      p.trail=3.6*beat(q,.26,.86,1.07,1.94);
-      p.leftEar=-4.6*beat(q,.44,.87,1.18,1.95);
-      p.blush=.76*greet;
-      if (side<0) p.wink=beat(q,.89,1.06,1.33,1.52);
-      else p.smile=p.blink=beat(q,1.07,1.19,1.36,1.57);
-    } else if (kind==='peace') {
-      const pose=p.reach=at(0,.6,1.73,2.43);
-      p.shift=-20*pose;
-      p.torso=-1.9*pose;
-      p.tilt=-4*at(.25,.88,1.4,2.19);
-      p.nod=3*at(.52,.83,.95,1.31);
-      p.leftArm=10*pose+4*at(.66,.91,.98,1.46);
-      p.fist=at(0,.44,1.82,2.42);
-      p.peace=at(.28,.68,1.51,2.08);
-      p.wave=-12*pose;
-      p.step=8*at(.22,.84,1.33,1.93);
-      p.trail=3.4*at(.21,.8,1.44,2.3);
-      p.flutter=-2*at(.18,.87,1.47,2.34);
-      p.leftEar=-5.8*at(.26,.85,1.34,2.11);
-      p.rightEar=3.9*at(.34,1,1.36,2.17);
-      p.wink=at(.63,.78,1.24,1.51);
-      p.blush=at(.36,.89,1.46,1.97);
-    } else if (kind==='done'||kind==='pep') {
-      const cheer=kind==='done';
-      const joy=at(.06,.55,1.12,1.94);
-      const pump=at(.3,.56,.7,.97)+.7*at(.95,1.13,1.24,1.53);
-      p.rise=5*at(0,.17,.2,.3)-7*joy-4*pump;
-      p.reach=at(.04,.52,1.49,2.17);
-      p.leftArm=15*p.reach-19*pump;
-      p.fist=at(.01,.39,1.63,2.14);
-      p.wave=7*p.reach-6*pump;
-      p.shift=-25*joy;
-      p.step=(cheer?12:6)*at(.25,.69,.94,1.61);
-      p.torso=-1.7*joy;
-      p.tilt=-3.5*at(.18,.58,.74,1.47);
-      p.nod=6*at(.64,.84,.88,1.23);
-      p.leftEar=-7.1*at(.3,.64,.89,1.47);
-      p.rightEar=5.4*at(.36,.71,.96,1.54);
-      p.trail=4.6*at(.21,.67,.87,1.45);
-      p.flutter=-2.2*joy;p.blush=at(.21,.48,.94,1.66);
-      if (cheer) p.wink=at(.4,.54,.81,1.08);
-      else smile(.44,.56,.85,1.13);
-    } else if (kind==='show'||kind==='twirl'||kind==='step') {
+    } else if(kind==='weight') {
+      const curl=at(.11,.92,1.2,2.37);
+      p.curl=curl;
+      p.grip=8*at(.17,.98,1.29,2.43);
+      p.shift=-9*at(0,.86,1.3,2.48);
+      p.torso=-.98*curl;
+      p.tilt=2.53*at(.22,1,1.32,2.51);
+      p.rise=-3.3*curl;
+      p.nod=2.1*at(1.04,1.32,1.42,1.7);
+      p.rightEar=1.8*at(.32,1.07,1.44,2.5);
+      p.blink=blinkAt(t-1.26);
+    } else if(kind==='hello'||kind==='enter') {
+      const start=kind==='enter';
+      const lift=at(.02,.84,1.98,3.14);
+      const up=at(.06,.89,1.97,3.12);
+      const swing=at(.68,.94,.97,1.27)+.7*at(1.34,1.59,1.64,1.96);
+      reach(lift,up,145,5,3,-9);
+      p.yaw+=4*swing;
+      p.open=up;
+      p.wave=(start?6:8)*(at(.97,1.23,1.29,1.59)-swing);
+      p.shift=-9*lift;p.sway=-.76*lift;
+      p.tilt=-2.67*at(.17,.81,1.45,2.31);
+      p.nod=3.4*at(.73,1.01,1.09,1.48);
+      p.trail=2.21*at(.33,.86,1.34,2.29);
+      p.leftEar=-3.2*at(.49,.98,1.23,2.16);
+      p.blush=.57*lift;
+      if (side<0) p.wink=at(1.03,1.2,1.38,1.61);
+      else if (!start) smile(1.15,1.33,1.46,1.72);
+    } else if (kind==='peace'||kind==='done'||kind==='pep') {
+      const v=kind==='peace';
+      const pose=at(.02,.84,1.66,2.74);
+      const accent=at(.4,.71,.82,1.23);
+      reach(pose,at(.06,.88,1.62,2.71),v?146:135,v?-29:12,v?19:12,v?-12:9);
+      if(v) p.peace=pose;
+      else {
+        p.fist=pose;
+        p.elbowY-=22*accent;
+        p.bend+=6*accent;
+      }
+      p.wave=(v?-4:2)*pose;
+      p.shift=-12*pose;
+      p.rise=2.6*at(.02,.19,.23,.4)-5.5*accent;
+      p.torso=-1.23*pose;
+      p.tilt=-3.3*at(.28,.85,1.44,2.32);
+      p.nod=4.8*at(.69,.98,1.04,1.39);
+      p.trail=2.7*at(.25,.91,1.52,2.62);
+      p.flutter=-1.24*at(.24,.92,1.49,2.51);
+      p.leftEar=-4.5*at(.31,.94,1.42,2.29);
+      p.rightEar=3.1*at(.39,.98,1.42,2.36);
+      if(v) p.wink=at(.81,.96,1.24,1.53);
+      else smile(.59,.76,.93,1.17);
+      p.blush=at(.38,.9,1.39,2.09);
+    } else if(kind==='show'||kind==='twirl'||kind==='step') {
       const long=kind==='twirl', idle=kind==='step';
-      const pose=at(.02,.71,1.19,2.18);
-      const settle=at(1.67,2.19,2.41,2.96);
-      const lean=pose-.25*settle;
-      p.shift=side*(idle?21:27)*lean;
-      p.step=(long?0:idle?5.8:9.7)*at(.26,.86,1.12,1.87);
-      p.sway=side*1.46*lean;
-      p.torso=side*(long?1.35:.83)*lean;
-      p.tilt=-side*4.85*at(.18,.8,1.24,2.28);
-      p.nod=3.1*at(.08,.35,.41,.82);
-      p.leftArm=(long?33:idle?8:15)*lean;
-      p.open=(idle ? .1:.36)*pose;p.wave=(long?11:5)*pose;
-      p.rightArm=-(long?13:6)*pose;
-      p.grip=(long?10:4)*pose;
-      p.leftEar=-4.2*at(.31,.84,1.22,2.27);p.rightEar=3*pose;
-      p.trail=-side*5.7*at(.2,.92,1.22,2.39);
-      p.flutter=-side*((long?3.4:2.75)*at(.2,.88,1.26,2.15)-1.14*settle);
+      const pose=at(.04,.89,1.36,2.52);
+      const settle=at(2.04,2.53,2.66,3.24);
+      const lean=pose-.14*settle;
+      p.shift=side*(idle?11:15)*lean;
+      p.torso=side*(long?1.84:1.14)*lean;
+      p.tilt=-side*(idle?1.72:3.5)*at(.24,.96,1.34,2.63);
+      p.nod=2.7*at(.11,.41,.5,.92);
+      p.bend=(long?20:idle?1.3:7.5)*pose;
+      p.elbowX=-(long?19:idle?1.2:7)*pose;
+      p.curl=(long ? .105 : .026)*pose;
+      p.wave=-9*pose;
+      p.leftEar=-2.78*at(.33,1,1.37,2.67);p.rightEar=2.12*pose;
+      p.trail=-side*3.21*at(.24,1,1.42,2.7);
+      p.flutter=-side*((long?2.8:1.25)*at(.28,1.1,1.49,2.53)-.55*settle);
       if(!idle) {
-        smile(.66,.82,1.12,1.34);
-        p.blush=.8*at(.31,.76,1.26,2.03);
+        smile(.82,.98,1.2,1.47);
+        p.blush=.66*at(.41,.93,1.37,2.1);
       }
-    } else if (kind==='wind') {
-      const breeze=at(.04,.89,1.37,2.8);
-      const follow=at(.27,1.25,1.55,3.07);
-      p.tilt=side*5*breeze;p.torso=side*.98*breeze;p.shift=side*10*breeze;
-      p.nod=-5*at(.24,1,1.42,2.29)+3*at(1.56,2,2.23,2.7);
-      p.leftEar=-side*8*follow;p.rightEar=-side*6*follow;
-      p.trail=side*7*follow;p.flutter=side*2.5*follow;
-      p.leftArm=14*breeze;p.wave=-6*follow;
-      p.rightArm=-3*breeze;p.open=.33*breeze;
-      smile(.42,.71,1.48,1.94);
+    } else if(kind==='wind') {
+      const breeze=at(.04,.93,1.56,2.89);
+      const follow=at(.3,1.33,1.71,3.21);
+      p.tilt=side*3.37*breeze;p.torso=side*.78*breeze;p.shift=side*7.4*breeze;
+      p.nod=-4.3*at(.25,1,1.48,2.34)+2.6*at(1.62,2,2.26,2.81);
+      p.leftEar=-side*6.9*follow;p.rightEar=-side*5*follow;
+      p.trail=side*5.45*follow;p.flutter=side*1.95*follow;
+      p.bend=6*breeze;p.wave=-4*follow;
+      p.curl=.024*breeze;
+      smile(.44,.71,1.55,1.98);
     } else if (kind==='catch') {
-      const reach=at(0,.79,2.36,3.28);
-      p.reach=.516*reach;
-      p.wave=-4*reach;p.open=.38*reach;
-      p.sway=-1.9*reach;p.shift=-15*reach;
-      p.tilt=-4.8*at(.23,1.48,2.19,3.07);
-      p.nod=7*at(.58,1.58,2.08,3.16);
-      p.trail=4.1*at(.12,1,2.11,3.26);
-      p.rightEar=5*at(.16,.8,1.49,2.65);
-      p.leftEar=-4*at(.91,1.73,2.17,3.14);
-      p.spark=at(.58,.97,2.25,2.66);
-      p.flight=between(t,.57,1.84);
-      p.away=between(t,2.04,2.68);
-      smile(1.67,1.83,2.07,2.27);
-      p.blush=.78*at(.97,1.78,2.16,2.81);
+      const palm=at(.05,.98,2.31,3.29);
+      reach(.76*palm,at(.12,.91,2.28,3.22),94,26,14,3);
+      p.catch=palm;
+      p.sway=-1.05*palm;p.shift=-7*palm;
+      p.tilt=-3.95*at(.34,1.41,2.16,3.1);
+      p.nod=5.93*at(.63,1.66,2.07,3.11);
+      p.trail=2.83*at(.21,1.07,2.1,3.27);
+      p.rightEar=4.2*at(.18,.92,1.58,2.77);
+      p.leftEar=-3.95*at(.93,1.78,2.15,3.19);
+      p.spark=at(.73,1.09,2.31,2.65);
+      p.flight=between(t,.65,1.83);
+      p.away=between(t,2.1,2.68);
+      smile(1.81,1.95,2.09,2.31);
+      p.blush=.6*at(.97,1.78,2.16,2.81);
     } else if (kind==='sleep') {
-      const stretch=at(.23,1.09,1.3,2.25);
-      const dip=at(1.35,1.82,1.93,2.63);
-      p.blink=at(.08,.49,1.73,2.21);
-      p.yawn=at(.31,1.11,1.24,1.86);
-      p.nod=-3.3*stretch+4.6*dip;
-      p.tilt=-2.84*at(.38,1.5,1.73,2.8);
-      p.rise=-4.7*stretch;
-      p.reach=at(.1,.83,1.78,2.62);
-      p.leftArm=28*p.reach;p.wave=7*p.reach;
-      p.fist=.12*p.reach;
-      p.leftEar=-6.2*at(.46,1.32,1.87,2.88);
-      p.rightEar=7.2*at(.52,1.52,1.79,2.92);
+      const stretch=at(.27,1.15,1.4,2.48);
+      const lift=at(.06,.87,1.91,2.95);
+      reach(lift,at(.17,.94,1.88,2.86),139,-58,64,-18);
+      p.cover=lift;p.wave=1*lift;
+      p.blink=at(.16,.57,1.94,2.4);
+      p.nod=-2.8*stretch+5.9*at(1.49,2.06,2.19,2.79);
+      p.tilt=-2.1*at(.39,1.57,1.87,2.97);
+      p.rise=-3.8*stretch;
+      p.leftEar=-4.7*at(.49,1.34,1.92,2.98);
+      p.rightEar=5.86*at(.57,1.54,1.84,3.1);
     }
     return p;
   }
@@ -735,10 +781,43 @@ const bunnyLife = (() => {
     const { kind, side, start, from } = actor.cue;
     const t = Math.max(0, (now - start) / 1000);
     const delta = gesture(kind, side, t);
-    if (t < .46 && from) {
-      // 连续轻点时沿用上一帧的姿势，交叉过渡，避免两次动作叠加放大。
-      const mix = between(t, 0, .16+.3*Math.max(from.reach,from.step/12));
-      for (const key of Object.keys(delta)) delta[key] = from[key] * (1 - mix) + delta[key] * mix;
+    if (from && t<.92) {
+      // 连点时从上一个手势接续。手已经举起就直接在空中换手势。
+      const mix=between(t,0,.18+.46*from.reach);
+      const right=between(t,0,.18+.46*from.curl);
+      const ahead=.88*between(from.reach,.32,.81);
+      if (from.reach>.02 && t<ahead) {
+        const goal=gesture(kind,side,ahead);
+        if (goal.reach) {
+          for (const k of ['reach','bend','yaw','elbowX','elbowY','open','cover','peace','fist','catch','wave']) delta[k]=goal[k];
+        }
+      }
+      if (mix<1 || right<1) {
+        const lifting=delta.reach>0;
+        const end=limb(true,delta);
+        const offset=wrist(end,delta)-(end.angle-180);
+        for (const k of Object.keys(delta)) {
+          const w=k==='curl'||k==='grip' ? right : mix;
+          delta[k]=from[k]*(1-w)+delta[k]*w;
+        }
+        if (from.reach>.02 && mix<1) {
+          // 沿弧线移动前臂，再换算回屈肘角和横向转角。保留腕与前臂的相对方向。
+          const begin=limb(true,from);
+          const finish=lifting ? follow(begin.angle,end.angle,1) : end.angle;
+          const angle=begin.angle+(finish-begin.angle)*mix;
+          const turn=Math.abs(finish-begin.angle);
+          const span=(begin.span*(1-mix)+end.span*mix)*(1-.39*between(turn,45,169)*Math.sin(Math.PI*mix));
+          const flex=Math.acos(Math.min(1,Math.max(-1,span*Math.cos(angle*RAD)/FOREARM)));
+          delta.bend=flex/RAD-11;
+          delta.yaw=Math.asin(Math.max(-1,Math.min(1,span*Math.sin(angle*RAD)/Math.max(.01,FOREARM*Math.sin(flex)))))/RAD-63;
+          const startOffset=wrist(begin,from)-(begin.angle-180);
+          const j=limb(true,delta);
+          const goal=follow(startOffset,offset,mix)+(j.angle-180);
+          delta.wrist=0;
+          const actual=wrist(j,delta);
+          delta.wrist=follow(actual,goal,1)-actual;
+        }
+      }
     }
     if (t > 3.3) actor.cue = null;
     return delta;
@@ -754,7 +833,7 @@ const bunnyLife = (() => {
       if (['rose','violet','moon','lagoon','lily','spell','matcha','holly'].includes(suit)) kind='twirl';
       if (suit==='cloud') kind='sleep';
     }
-    const from=actor.cue && actor.ready && now-actor.last<180 ? motion(actor,now) : null;
+    const from=actor.cue && now-actor.last<220 ? motion(actor,now) : null;
     actor.cue = { kind, side, start: now, from };
     actor.next=now+7200+Math.random()*2200;
     wake();
@@ -762,12 +841,12 @@ const bunnyLife = (() => {
 
   function idle(actor,now) {
     if (actor.cue || now<actor.next) return;
-    const order=['catch','step','wind','hello','step','catch','pet','wind','peace','step'];
+    const order=['catch','step','wind','step','hello','pet','wind','catch','step','peace'];
     const index=actor.idleIndex++;
     const kind=order[index%order.length];
     const side=index%3===1?1:-1;
     actor.cue={kind,side,start:now};
-    actor.next=now+6800+Math.random()*2900;
+    actor.next=now+8100+Math.random()*3500;
   }
 
   function display(actor, now) {
@@ -784,8 +863,16 @@ const bunnyLife = (() => {
         else p[key] += delta[key];
       }
     }
+    // 首次弱网打开时，等手势到齐后再开始需要举手的新动作，避免半途变换手型。
+    if (!actor.handsReady && !p.reach) {
+      const hands=actor.rabbit.hands;
+      actor.handsReady=!!(hands?.complete && hands.naturalWidth);
+    }
+    if (!actor.handsReady && p.reach) {
+      p.reach=p.bend=p.yaw=p.elbowX=p.elbowY=p.wave=p.wrist=p.spark=0;
+    }
     paint(actor.ctx, actor.rabbit, actor.suit, actor.item.id, p, actor.targets);
-    const shadow = Math.round(100 - p.step * 1.28) / 100;
+    const shadow = 1 - Math.round(Math.abs(p.shift)*.3)/100;
     if (actor.shadow !== shadow) {
       actor.shadow = shadow;
       actor.root.parentElement.style.setProperty('--ground', shadow);
@@ -847,6 +934,24 @@ const bunnyLife = (() => {
     actor.root.classList.toggle('is-still', reduced.matches);
   }
 
+  // 手势图晚到时，衣橱和站姿仍可先显示。两处人物共享同一份原画。
+  function loadPortrait(img) {
+    if (img.complete && img.naturalWidth) return Promise.resolve(buildRabbit(img));
+    return new Promise((resolve,reject)=>{
+      const ready=()=>{
+        img.removeEventListener('load',ready);
+        img.removeEventListener('error',ready);
+        if (img.naturalWidth) resolve(img);
+        else reject(new Error('立绘未能加载'));
+      };
+      if(img.complete) ready();
+      else {
+        img.addEventListener('load',ready);
+        img.addEventListener('error',ready);
+      }
+    }).then(buildRabbit);
+  }
+
   async function wear(id,item) {
     if (typeof Path2D === 'undefined') return;
     const actor=actors.get(id)||createActor(id);
@@ -858,7 +963,7 @@ const bunnyLife = (() => {
       await Promise.resolve();
       if (ticket!==actor.ticket) return;
       const img=actor.root.querySelector('img');
-      base ||= img.decode().then(()=>buildRabbit(img)).catch(err=>{base=null;throw err;});
+      base ||= loadPortrait(img).catch(err=>{base=null;throw err;});
       const [rabbit,suit]=await Promise.all([base,costume(item)]);
       if (actor.ticket!==ticket) return;
       actor.rabbit=rabbit;
