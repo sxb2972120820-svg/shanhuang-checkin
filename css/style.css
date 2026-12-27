@@ -285,7 +285,6 @@ svg { display: block; }
 }
 .calendar-header, .cal-month-controls { display: flex; align-items: center; }
 .calendar-header { gap: 6px; white-space: nowrap; }
-.fruit { transform: rotate(13deg); }
 .cal-month-title { font-size: 18px; line-height: 1.25; font-weight: 800; }
 .cal-month-controls { margin-left: auto; }
 .round-nav-btn { display: grid; place-items: center; width: 38px; height: 40px; color: #8f5954; }
@@ -775,7 +774,6 @@ dialog::backdrop {
   .cal-month-title { font-size: 16px; }
   .calendar-card { padding-inline: 9px; }
   .calendar-header { gap: 3px; }
-  .fruit { width: 22px; }
   .round-nav-btn { width: 34px; }
   .month-count-pill { padding-inline: 4px; font-size: 11px; }
   .cal-cell.selected::before { width: 32px; height: 32px; }
@@ -784,7 +782,6 @@ dialog::backdrop {
   .jelly-btn { font-size: 16px; }
 }
 @media (max-width: 355px) {
-  .calendar-header:has(.back-month-btn:not(.hidden)) .fruit { display: none; }
   .cal-month-title { font-size: 15px; }
   .cal-cell.selected::before { width: 30px; height: 30px; transform: rotate(-6deg); }
   .date-heart { width: 31px; height: 30px; }

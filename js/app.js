@@ -67,7 +67,7 @@
 
   // ---------------- Storage ----------------
   let storedRaw, unreadable=false, savedExtras = {}, wardrobeExtras = {};
-  const wardrobeFields=new Set(['owned','wearing','spent','redeemed','friends','guest','favorites','tones']);
+  const wardrobeFields=new Set(['owned','wearing','spent','redeemed','friends','guest','favorites','tones','stamps','stamp']);
   function loadData() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -143,7 +143,8 @@
   }
 
   function reportFailure(msg) {
-    if ($('friends')?.open) $('friends-error').textContent=msg;
+    if ($('stamp-book')?.open) $('stamp-error').textContent=msg;
+    else if ($('friends')?.open) $('friends-error').textContent=msg;
     else if ($('backup')?.open) $('backup-error').textContent=msg;
     else if ($('coach').open) $('coach-error').textContent=msg;
     else if ($('day-modal').open) $('day-modal-desc').textContent = msg;
@@ -187,12 +188,15 @@
     const redeemed = Array.isArray(data?.redeemed)
       ? [...new Set(data.redeemed.filter(isDay))]
       : checkinDays().sort().slice(0, spent);
+    const count = Math.max(spent, redeemed.length);
+    const companions = rabbitFriends.read(data,owned,count);
     return {
       owned,
       wearing: owned.includes(data?.wearing) ? data.wearing : original.id,
-      spent: Math.max(spent, redeemed.length),
+      spent: count,
       redeemed,
-      ...rabbitFriends.read(data,owned,Math.max(spent,redeemed.length)),
+      ...companions,
+      ...rabbitStamps.read(data,owned,companions.friends,count),
       ...Object.fromEntries(['favorites','tones'].flatMap(key=>{
         const clean=Array.isArray(data?.[key]) ? [...new Set(data[key].filter(id=>owned.includes(id)))] : [];
         return clean.length?[[key,clean]]:[];
@@ -469,7 +473,7 @@
   }
 
   let revealTimer;
-  function showPanel(panel, justCompleted = false, neighbor = null) {
+  function showPanel(panel, justCompleted = false, neighbor = null, badge = null) {
     const dialog = $('boutique');
     const closet = panel === 'closet';
     const result = panel === 'result';
@@ -478,12 +482,13 @@
     const complete = owned.length === styles.length;
     const buddies=state.wardrobe.friends||[];
     const full=buddies.length===rabbitFauna.ids.length;
+    const marks=state.wardrobe.stamps?.length||0;
     const album=complete&&!justCompleted;
     dialog.dataset.panel = panel;
     clearTimeout(previewSpeechTimer);
     $('name-bunny')?.classList.toggle('hidden', !closet);
     $('boutique-error').textContent = '';
-    const resultTitle = neighbor ? rabbitFauna.names[neighbor]+'来啦！' : justCompleted ? `${styles.length} 套集齐啦！` : '换好啦！';
+    const resultTitle = badge ? '收到'+rabbitFauna.names[badge]+'印章' : neighbor ? rabbitFauna.names[neighbor]+'来啦！' : justCompleted ? `${styles.length} 套集齐啦！` : '换好啦！';
     $('boutique-title').textContent = closet ? closetTitle() : result ? resultTitle : '小兔扭蛋机';
     $('closet-panel').classList.toggle('hidden', !closet);
     $('gacha-panel').classList.toggle('hidden', closet);
@@ -494,6 +499,7 @@
       dialog.showModal();
     }
     rabbitFriends.reveal(neighbor);
+    rabbitStamps.reveal(badge);
     if (closet) {
       renderWearing();
       renderCloset();
@@ -506,7 +512,8 @@
         $('boutique-message').textContent = `${verb}「${rabbitPalette.title(prize.id,prize.tone)||prize.name}」`;
       } else {
         $('boutique-message').textContent = complete
-          ? (full?'衣服和伙伴都集齐啦，试试随机换装':'随机换装时，还会遇见新伙伴')
+          ? (!full?'随机换装时，还会遇见新伙伴':
+              marks<rabbitFauna.ids.length?'随机换装还会送印章 · '+marks+' / '+rabbitFauna.ids.length+' 枚':'都集齐啦，试试随机换装')
           : '每天打卡送 1 次，集齐前不重复';
       }
       $('gacha-friends').hidden=!album;
@@ -522,7 +529,8 @@
         hint = '轻点手里的小物，看穿搭彩蛋';
       }
       if (justCompleted)hint='下次扭蛋还能遇见公园伙伴';
-      if (neighbor)hint='点新伙伴，可以带它去公园';
+      if (neighbor)hint=full?'下次扭蛋还会送新印章':'点新伙伴，可以带它去公园';
+      if (badge)hint='印章 '+marks+' / '+rabbitFauna.ids.length+' 枚 · 点新印章试盖';
       $('gacha-progress').textContent = hint;
       $('draw').disabled = !available;
       $('draw').classList.toggle('hidden', !available);
@@ -540,23 +548,26 @@
     const pool = missing.length ? missing : styles.filter(item => item.id !== wearing);
     const prize = pool[Math.floor(Math.random() * pool.length)];
     const neighbor = missing.length?null:rabbitFriends.reward(state.wardrobe);
+    const badge = missing.length||neighbor?null:rabbitStamps.reward(state.wardrobe);
     // 先一次性保存扣次、解锁及穿戴，动画中关掉页面也能保留结果。
     if (!saveData(state.records, {
       ...state.wardrobe,
       ...rabbitFriends.add(state.wardrobe,neighbor),
+      ...rabbitStamps.add(state.wardrobe,badge),
       owned: missing.length ? [...owned, prize.id] : owned,
       wearing: prize.id, spent: spent + 1, redeemed: [...redeemed, next]
     })) return;
     if (closetFilter==='favorite' && !favorites().includes(prize.id)) closetFilter='all';
     renderRewards();
     rabbitFriends.reveal(null);
+    rabbitStamps.reveal(null);
     dialog.classList.add('drawing');
     $('draw').disabled = $('switch-panel').disabled = true;
     $('draw').textContent = '扭蛋中…';
     $('boutique-message').textContent = '小兔正在换衣服…';
     revealTimer = setTimeout(() => {
       finishDraw();
-      if (dialog.open) showPanel('result', missing.length === 1,neighbor);
+      if (dialog.open) showPanel('result', missing.length === 1,neighbor,badge);
     }, rabbitScenes.motion.matches ? 0 : 950);
   }
 
@@ -767,6 +778,7 @@
   }
 
   function renderCalendar() {
+    const imprint=rabbitStamps.render();
     const todayKey = getTodayKey();
     const now = new Date();
     const year = state.calYear;
@@ -811,7 +823,7 @@
       if (isChecked) cls.push('checked');
       if (isSelected) cls.push('selected');
 
-      const stamp = isChecked ? '<svg class="date-heart" aria-hidden="true"><use href="#heart"/></svg>' : '';
+      const stamp = isChecked ? imprint : '';
       html += `<button type="button" class="${cls.join(' ')}" data-date="${key}"
         aria-label="${month + 1}月${d}日，${isChecked ? '已打卡' : '未打卡'}"
         aria-pressed="${isSelected}" ${isToday ? 'aria-current="date"' : ''} ${isFuture ? 'disabled' : ''}>
@@ -1448,6 +1460,11 @@
     rabbitFriends.bind({state,respond:(guest,at)=>companion?.perform('home-bunny','duet',-1,guest,at),pick:guest=>{
       if (!saveData(state.records,{...state.wardrobe,guest}))return false;
       renderAll();
+      return true;
+    }});
+    rabbitStamps.bind({state,select:stamp=>{
+      if (!saveData(state.records,{...state.wardrobe,stamp}))return false;
+      renderCalendar();
       return true;
     }});
     rabbitBackup.bind({isDay,formatDateKey,source:backupSource,save:restoreBackup});

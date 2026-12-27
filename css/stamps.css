@@ -1,0 +1,105 @@
+/* 印章只铺在已打卡日期下面。没有数字时，加上眼睛和笑脸。 */
+#open-stamps {
+  flex:none; transform:none; width:44px; height:44px; margin:-2px -4px -2px -5px;
+  border-radius:50%; vertical-align:middle;
+}
+#open-stamps svg { display:block; margin:auto; transform:rotate(11deg); }
+#open-stamps .stamp-icon { width:29px; height:29px; transform:rotate(-8deg); }
+.stamp-icon { display:block; flex:none; pointer-events:none; }
+.stamp-heart { color:#f2607c; }
+.cal-cell .stamp-icon,.sample-day .stamp-icon {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-3deg);
+  width:min(36px,100%); height:36px;
+}
+.cal-cell:nth-child(even) .stamp-icon,.sample-day:nth-child(even) .stamp-icon {
+  transform:translate(-50%,-50%) rotate(3deg);
+}
+#cal-grid:not([data-stamp="heart"]) .checked span,
+#stamp-sample:not([data-stamp="heart"]) .marked b {
+  color:#472e3c; top:var(--number-y); text-shadow:0 1px 0 #ffffffb0;
+}
+#stamp-book {
+  position:fixed; margin:auto; top:var(--safe-top); bottom:var(--safe-bottom);
+  width:min(368px,calc(100vw - 28px)); max-width:none; overflow:auto; scrollbar-width:none;
+  max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px);
+  padding:13px 15px 17px; overscroll-behavior:contain; color:var(--ink-main);
+  border:2px solid var(--rim); border-radius:27px;
+  background:linear-gradient(162deg,var(--porcelain),var(--paper) 70%);
+  box-shadow:0 14px 44px #51253f32;
+}
+#stamp-book[open] { animation:modalPop .23s ease-out; }
+#stamp-book header,#stamp-book h2 { display:flex; align-items:center; gap:6px; }
+#stamp-book h2 { font-size:19px; line-height:1.35; flex:1; font-weight:800; outline:none; }
+#stamp-book h2 svg { transform:rotate(-9deg); }
+#stamp-close { margin:-5px 0 -4px; font-size:23px; width:44px; height:44px; border-radius:50%; }
+.stamp-pad {
+  text-align:center; margin:11px 0 14px; border-radius:19px; padding:10px 8px 9px;
+  background:radial-gradient(#eca9a32e .9px,transparent 1.1px) 0 0 / 11px 11px, var(--rose-wash);
+  border:1px solid var(--line); box-shadow:inset 0 0 0 4px var(--paper);
+}
+#stamp-title {
+  display:flex; align-items:center; justify-content:center; gap:10px; color:var(--ink-sub);
+  font-size:13px; line-height:1.45; font-weight:650;
+}
+#stamp-title::before,#stamp-title::after {
+  width:13%; height:1px; content:""; border-top:1.5px dashed #db928a88;
+}
+#stamp-sample { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); margin-top:4px; }
+.sample-day { display:grid; place-items:center; height:42px; position:relative; line-height:1; }
+.sample-day b { position:relative; font-size:14px; font-weight:600; }
+.sample-day.marked b { color:white; font-size:13px; font-weight:750; }
+#stamp-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px 4px; }
+#stamp-grid button {
+  position:relative; padding:5px 1px 6px; border-radius:16px; background:var(--paper);
+  box-shadow:inset 0 0 0 1px var(--line); color:var(--ink-sub);
+  font-size:12px; font-weight:600; line-height:1.4;
+}
+#stamp-grid .stamp-icon { margin:0 auto 2px; width:min(45px,100%); height:45px; }
+#stamp-grid .stamp-heart { width:37px; }
+#stamp-grid button[aria-pressed=true] {
+  box-shadow:inset 0 0 0 2px var(--pink-main); color:var(--pink-deep); background:var(--rose-wash);
+}
+#stamp-grid button.locked .stamp-icon { filter:saturate(.66); opacity:.78; }
+#stamp-grid .locked i {
+  position:absolute; background:#946967; width:14px; height:11px; border-radius:4px;
+  right:3px; top:34px; border:1px solid var(--paper);
+}
+#stamp-grid .locked i::before {
+  position:absolute; content:''; width:8px; height:6px; top:-5px; left:2px; border:1.8px solid #946967;
+  border-bottom:0; box-sizing:border-box; border-radius:5px 5px 0 0;
+}
+#stamp-grid .locked i::after { content:''; position:absolute; top:3px; left:5px; width:2px; height:4px; border-radius:4px; background:#fff0de; }
+#stamp-guide,#stamp-error { text-align:center; font-size:13px; line-height:1.45; margin:14px 0 11px; color:var(--ink-sub); }
+#stamp-error { color:var(--pink-deep); margin-top:0; }
+#stamp-error:empty { display:none; }
+#stamp-use { width:100%; min-height:47px; font-size:16px; }
+#stamp-use:disabled { background:var(--rose-wash); color:var(--ink-sub); box-shadow:none; }
+#prize-stamp {
+  width:35%; aspect-ratio:1; min-width:48px; display:grid; place-items:center;
+  position:absolute; bottom:0; right:-2%; border-radius:37%; padding:4px;
+  background:#fff8eb; box-shadow:0 3px 8px #93597029,inset 0 0 0 2px white;
+  transform:rotate(8deg); border:1.5px solid #f2b29c;
+}
+#prize-stamp .stamp-icon { width:100%; height:100%; }
+#prize-stamp[hidden],.boutique:not([data-panel=result]) #prize-stamp,
+.boutique.drawing #prize-stamp { display:none; }
+/* 翻月后留出“本月”的位置，点印章和箭头的区域保持不变。 */
+@media(max-width:419px) {
+  .calendar-header:has(.back-month-btn:not(.hidden)) { gap:3px; }
+  .calendar-header:has(.back-month-btn:not(.hidden)) .cal-month-title { font-size:16px; }
+  .calendar-header:has(.back-month-btn:not(.hidden)) .month-count-pill { font-size:11px; padding-inline:4px; }
+}
+@media(max-width:363px) {
+  .calendar-header:has(.back-month-btn:not(.hidden)) .month-count-pill span { display:none; }
+  .calendar-header:has(.back-month-btn:not(.hidden)) .month-count-pill::before { width:40px; }
+  .calendar-header:has(.back-month-btn:not(.hidden)) .cal-month-title { font-size:15px; }
+  #open-stamps { margin-inline:-7px; }
+  #open-stamps svg { width:23px; height:23px; }
+  #open-stamps .stamp-icon { width:25px; height:25px; }
+  #stamp-book { padding:10px 12px 14px; }
+  #stamp-grid { gap:6px 3px; }
+  #stamp-grid .stamp-icon { width:38px; height:38px; }
+  #stamp-grid .locked i { top:29px; }
+  .stamp-pad { margin:7px 0 10px; }
+  #stamp-guide { font-size:12px; margin:10px auto; }
+}

@@ -19,21 +19,22 @@
   <link rel="manifest" href="./manifest.json">
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
-  <script src="./js/park.js?v=32"></script>
-  <link rel="stylesheet" href="./css/style.css?v=32">
-  <link rel="stylesheet" href="./css/park.css?v=32">
-  <link rel="stylesheet" href="./css/journal.css?v=32">
-  <link rel="stylesheet" href="./css/closet.css?v=32">
-  <link rel="stylesheet" href="./css/garden.css?v=32">
-  <link rel="stylesheet" href="./css/coach.css?v=32">
-  <link rel="stylesheet" href="./css/backup.css?v=32">
-  <link rel="stylesheet" href="./css/studio.css?v=32">
-  <link rel="stylesheet" href="./css/friends.css?v=32">
-  <link rel="stylesheet" href="./css/offline.css?v=32">
-  <link rel="stylesheet" href="./css/lookup.css?v=32">
-  <link rel="stylesheet" href="./css/week.css?v=32">
-  <link rel="stylesheet" href="./css/interval.css?v=32">
-  <link rel="stylesheet" href="./css/scenery.css?v=32">
+  <script src="./js/park.js?v=33"></script>
+  <link rel="stylesheet" href="./css/style.css?v=33">
+  <link rel="stylesheet" href="./css/park.css?v=33">
+  <link rel="stylesheet" href="./css/journal.css?v=33">
+  <link rel="stylesheet" href="./css/closet.css?v=33">
+  <link rel="stylesheet" href="./css/garden.css?v=33">
+  <link rel="stylesheet" href="./css/coach.css?v=33">
+  <link rel="stylesheet" href="./css/backup.css?v=33">
+  <link rel="stylesheet" href="./css/studio.css?v=33">
+  <link rel="stylesheet" href="./css/friends.css?v=33">
+  <link rel="stylesheet" href="./css/offline.css?v=33">
+  <link rel="stylesheet" href="./css/lookup.css?v=33">
+  <link rel="stylesheet" href="./css/week.css?v=33">
+  <link rel="stylesheet" href="./css/interval.css?v=33">
+  <link rel="stylesheet" href="./css/scenery.css?v=33">
+  <link rel="stylesheet" href="./css/stamps.css?v=33">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -215,9 +216,9 @@
 
       <section class="calendar-card" aria-label="打卡日历">
         <div class="calendar-header">
-          <svg class="fruit" width="27" height="27" aria-hidden="true"><use href="#berry"/></svg>
+          <button type="button" class="fruit" id="open-stamps" aria-haspopup="dialog" aria-label="打卡印章"><svg width="27" height="27" aria-hidden="true"><use href="#berry"/></svg></button>
           <h2 class="cal-month-title" id="cal-month-title"></h2>
-          <button type="button" class="month-count-pill" id="month-summary" aria-haspopup="dialog">打卡 <strong id="cal-month-count">0</strong> 天<svg aria-hidden="true"><use href="#book-back"/></svg></button>
+          <button type="button" class="month-count-pill" id="month-summary" aria-haspopup="dialog"><span>打卡</span> <strong id="cal-month-count">0</strong> 天<svg aria-hidden="true"><use href="#book-back"/></svg></button>
           <div class="cal-month-controls">
             <button type="button" class="back-month-btn hidden" id="cal-today-btn">本月</button>
             <button type="button" class="round-nav-btn" id="cal-prev-btn" aria-label="上个月">
@@ -263,6 +264,22 @@
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
   <!-- 补打卡极简小弹窗 -->
+  <dialog id="stamp-book" aria-labelledby="stamp-book-title">
+    <header>
+      <h2 id="stamp-book-title" tabindex="-1" autofocus><svg width="26" height="26" aria-hidden="true"><use href="#berry"/></svg>打卡印章</h2>
+      <button type="button" id="stamp-close" aria-label="收起印章盒">×</button>
+    </header>
+    <div class="stamp-pad">
+      <p id="stamp-title" role="status"></p>
+      <div id="stamp-sample" aria-hidden="true"></div>
+    </div>
+    <div id="stamp-grid" role="group" aria-label="挑一枚试盖"></div>
+    <p id="stamp-guide"></p>
+    <p id="stamp-error" role="alert"></p>
+    <button type="button" class="jelly-btn" id="stamp-use">换成这枚</button>
+  </dialog>
+
+
   <dialog id="scenery" aria-labelledby="scenery-title">
     <header>
       <h2 id="scenery-title" tabindex="-1" autofocus><svg aria-hidden="true"><use href="#weather-badge"/></svg>公园小景</h2>
@@ -688,6 +705,7 @@
         <img src="./icons/stand.webp" class="mascot-img" alt="小兔试衣" width="627" height="627">
       </button>
       <span class="capsule" aria-hidden="true"></span>
+      <button type="button" id="prize-stamp" hidden aria-label="试盖新印章" aria-haspopup="dialog"></button>
       <button id="prize-friend" type="button" aria-label="看看新伙伴" aria-haspopup="dialog" hidden>
         <canvas width="280" height="250" aria-hidden="true"></canvas>
       </button>
@@ -759,36 +777,37 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=32"></script>
-  <script src="./js/palette.js?v=32"></script>
-  <script src="./js/outfits.js?v=32"></script>
-  <script src="./js/props.js?v=32"></script>
+  <script src="./js/tailor.js?v=33"></script>
+  <script src="./js/palette.js?v=33"></script>
+  <script src="./js/outfits.js?v=33"></script>
+  <script src="./js/props.js?v=33"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=32"></script>
-  <script src="./js/daydream.js?v=32"></script>
-  <script src="./js/tricks.js?v=32"></script>
-  <script src="./js/sky-art.js?v=32"></script>
-  <script src="./js/scenery.js?v=32"></script>
-  <script src="./js/duet.js?v=32"></script>
-  <script src="./js/bunny.js?v=32"></script>
-  <script src="./js/diary.js?v=32"></script>
-  <script src="./js/botany.js?v=32"></script>
-  <script src="./js/fauna.js?v=32"></script>
-  <script src="./js/friends.js?v=32"></script>
-  <script src="./js/garden.js?v=32"></script>
-  <script src="./js/calendar-art.js?v=32"></script>
-  <script src="./js/prints.js?v=32"></script>
-  <script src="./js/studio.js?v=32"></script>
-  <script src="./js/lookup.js?v=32"></script>
-  <script src="./js/week-art.js?v=32"></script>
-  <script src="./js/week.js?v=32"></script>
-  <script src="./js/journal.js?v=32"></script>
-  <script src="./js/interval.js?v=32"></script>
-  <script src="./js/coach.js?v=32"></script>
-  <script src="./js/archive.js?v=32"></script>
-  <script src="./js/backup.js?v=32"></script>
-  <script src="./js/offline.js?v=32"></script>
-  <script src="./js/drafts.js?v=32"></script>
-  <script src="./js/app.js?v=32"></script>
+  <script src="./js/recess.js?v=33"></script>
+  <script src="./js/daydream.js?v=33"></script>
+  <script src="./js/tricks.js?v=33"></script>
+  <script src="./js/sky-art.js?v=33"></script>
+  <script src="./js/scenery.js?v=33"></script>
+  <script src="./js/duet.js?v=33"></script>
+  <script src="./js/bunny.js?v=33"></script>
+  <script src="./js/diary.js?v=33"></script>
+  <script src="./js/botany.js?v=33"></script>
+  <script src="./js/fauna.js?v=33"></script>
+  <script src="./js/friends.js?v=33"></script>
+  <script src="./js/garden.js?v=33"></script>
+  <script src="./js/calendar-art.js?v=33"></script>
+  <script src="./js/prints.js?v=33"></script>
+  <script src="./js/studio.js?v=33"></script>
+  <script src="./js/lookup.js?v=33"></script>
+  <script src="./js/week-art.js?v=33"></script>
+  <script src="./js/week.js?v=33"></script>
+  <script src="./js/journal.js?v=33"></script>
+  <script src="./js/interval.js?v=33"></script>
+  <script src="./js/coach.js?v=33"></script>
+  <script src="./js/stamps.js?v=33"></script>
+  <script src="./js/archive.js?v=33"></script>
+  <script src="./js/backup.js?v=33"></script>
+  <script src="./js/offline.js?v=33"></script>
+  <script src="./js/drafts.js?v=33"></script>
+  <script src="./js/app.js?v=33"></script>
 </body>
 </html>

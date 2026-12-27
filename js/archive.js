@@ -68,18 +68,26 @@ const rabbitArchive = (() => {
 
   // 所有导入路径都重新核对结构、日期和款号。新字段用后续的格式版本处理，避免旧版静默丢失。
   function validate(data,isDay) {
-    const withGoal=data?.version===3;
+    const withStamps=data?.version===4;
+    const withGoal=data?.version===3||(withStamps&&Object.hasOwn(data,'weekGoal'));
     require(known(data,['version','createdAt','records','wardrobe','name',...(withGoal?['weekGoal']:[])]) &&
-      (data.version===1||data.version===2||(withGoal&&rabbitWeek.valid(data.weekGoal))) &&
+      [1,2,3,4].includes(data.version) && (!withGoal||rabbitWeek.valid(data.weekGoal)) &&
       timestamp(data.createdAt) && text(data.name,6) && data.name.trim()===data.name && object(data.records));
     const w=data.wardrobe;
     const styles=new Set(outfits.styles.map(x=>x.id));
-    require(known(w,['owned','wearing','spent','redeemed','tones','favorites',...(data.version>=2?['friends','guest']:[])]) &&
+    require(known(w,['owned','wearing','spent','redeemed','tones','favorites',...(data.version>=2?['friends','guest']:[]),
+      ...(withStamps?['stamps','stamp']:[])]) &&
       unique(w.owned,id=>styles.has(id)) && (w.wearing==='original'||w.owned.includes(w.wearing)) &&
       unique(w.redeemed,isDay) && Number.isSafeInteger(w.spent) && w.spent>=Math.max(w.owned.length,w.redeemed.length));
     for (const key of ['tones','favorites']) require(!(key in w)||unique(w[key],id=>w.owned.includes(id)));
     if ('friends' in w)require(unique(w.friends,id=>rabbitFauna.ids.includes(id)));
     if ('guest' in w)require(w.guest==='none'||w.guest==='bird'||w.friends?.includes(w.guest));
+    if (withStamps) {
+      require('stamps' in w||'stamp' in w);
+      if ('stamps' in w) require(unique(w.stamps,id=>rabbitFauna.ids.includes(id))&&w.stamps.length>0&&
+        w.owned.length===styles.size&&w.friends?.length===rabbitFauna.ids.length);
+      if ('stamp' in w) require(rabbitStamps.free.includes(w.stamp)||w.stamps?.includes(w.stamp));
+    }
     for (const [date,r] of Object.entries(data.records)) {
       require(isDay(date) && known(r,recordFields) && r.date===date && text(r.note,4096) && timestamp(r.checkedAt));
       if ('sports' in r) require(unique(r.sports,id=>typeof id==='string' && Object.hasOwn(rabbitDiary.kinds,id)));
@@ -94,7 +102,7 @@ const rabbitArchive = (() => {
   }
 
   const make=(source,isDay)=>validate({
-    version:source.weekGoal?3:source.wardrobe.guest||source.wardrobe.friends?2:1,
+    version:source.wardrobe.stamps||source.wardrobe.stamp?4:source.weekGoal?3:source.wardrobe.guest||source.wardrobe.friends?2:1,
     createdAt:new Date().toISOString(),records:source.records,
     wardrobe:source.wardrobe,name:source.name,...(source.weekGoal?{weekGoal:source.weekGoal}:{})
   },isDay);
@@ -131,13 +139,17 @@ const rabbitArchive = (() => {
     const imported=rabbitFriends.read(b,b.owned,b.spent);
     const friends=union(a.friends,imported.friends);
     Object.assign(wardrobe,rabbitFriends.read({friends,guest:a.guest||b.guest},owned,wardrobe.spent));
+    const incomingMarks=rabbitStamps.read(b,b.owned,imported.friends,b.spent);
+    const stamps=union(a.stamps,incomingMarks.stamps);
+    Object.assign(wardrobe,rabbitStamps.read({stamps,stamp:a.stamp||b.stamp},owned,wardrobe.friends,wardrobe.spent));
     const name=current.name||incoming.name;
     const weekGoal=current.weekGoal||incoming.weekGoal;
     const addGoal=!current.weekGoal&&!!incoming.weekGoal;
-    const update = addGoal || name!==current.name || ['owned','wearing','spent','redeemed','favorites','tones','friends','guest'].some(
+    const update = addGoal || name!==current.name || ['owned','wearing','spent','redeemed','favorites','tones','friends','guest','stamps','stamp'].some(
       key=>JSON.stringify(a[key])!==JSON.stringify(wardrobe[key]));
     return {current,incoming,conflicts,added,addGoal,extra:owned.length-a.owned.length,
       newFriends:(wardrobe.friends?.length||0)-(a.friends?.length||0),
+      newStamps:(wardrobe.stamps?.length||0)-(a.stamps?.length||0),
       update:update||added.length>0,
       result(chosen) {
         const records={...current.records};
