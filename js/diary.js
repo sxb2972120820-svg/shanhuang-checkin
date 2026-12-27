@@ -35,6 +35,36 @@ const rabbitDiary = (() => {
     return /^\d+$/.test(text)&&minutes({minutes:n})?n:null;
   }
 
+  // 只从目标日期之前的打卡中找运动和时长。按日期查，补打的保存时间不参与排序。
+  function earlier(state,days,date){
+    const before=date;
+    let version, keys;
+    const cache=new Map();
+    return (selected,time)=>{
+      if(selected.length&&!time)return null;
+      if(version!==state.records){
+        version=state.records;
+        keys=days().filter(day=>day<before).sort().reverse();
+        cache.clear();
+      }
+      const key=(time?'time':'kind')+selected.join(',');
+      if(cache.has(key))return cache.get(key);
+      let match=null;
+      for(const day of keys){
+        const prev=state.records[day];
+        const choices=tags(prev);
+        const duration=time?minutes(prev):0;
+        if(selected.length){
+          if(!duration||selected.length!==choices.length||!selected.every(k=>choices.includes(k)))continue;
+        } else if(!choices.length&&!duration)continue;
+        match={date:day,sports:selected.length?[]:choices,minutes:duration};
+        break;
+      }
+      cache.set(key,match);
+      return match;
+    };
+  }
+
   function editor(id) {
     const root = document.getElementById(id);
     root.className = 'exercise-editor';
@@ -49,7 +79,77 @@ const rabbitDiary = (() => {
     const error = root.querySelector('.exercise-error');
     const buttons = [...root.querySelectorAll('[data-sport]')];
     const lengthKeys = [...root.querySelectorAll('[data-minutes]')];
+    const reuse=document.createElement('button');
+    reuse.hidden=true;
+    reuse.type='button';
+    reuse.className='repeat-exercise';
+    reuse.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l3 2"/></svg><small></small><span></span><strong></strong>';
+    root.append(reuse);
+    let find, target, kindsOnly, shown, undo;
+    const same=(a,b)=>a.amount===b.amount&&a.sports.join(',')===b.sports.join(',');
+    const request=raw=>{
+      const time=parseMinutes(raw.amount);
+      if(!find||time===null)return null;
+      return find(raw.sports,!kindsOnly&&time===0);
+    };
+    function offer(date,lookup,onlyKinds=false){
+      if(date!==target)undo=null;
+      target=date;
+      find=lookup;
+      kindsOnly=onlyKinds;
+      refresh();
+    }
+    function refresh(){
+      const raw=snapshot();
+      if(undo&&!same(raw,undo.after))undo=null;
+      const entry=undo?.used||request(raw);
+      shown=entry;
+      reuse.hidden=!entry;
+      if(!entry){
+        reuse.removeAttribute('aria-label');
+        reuse.querySelector('small').textContent=reuse.querySelector('span').textContent='';
+        return;
+      }
+      const [year,month,day]=entry.date.split('-').map(Number);
+      const date=(target.startsWith(year+'-')?'':year+'/')+month+'/'+day;
+      reuse.querySelector('small').textContent=date;
+      const facts=reuse.querySelector('span');
+      const count=entry.sports.length;
+      facts.textContent=count>2?kinds[entry.sports[0]][0]+'等'+count+'项':describe({sports:entry.sports});
+      if(entry.minutes){
+        const time=document.createElement('b');
+        time.textContent=entry.minutes+' 分钟';
+        if(count)facts.append(' · ');
+        facts.append(time);
+      }
+      reuse.querySelector('strong').textContent=undo?'撤回':'沿用';
+      reuse.classList.toggle('used',!!undo);
+      reuse.setAttribute('aria-label',(undo?'撤回刚填入的':'沿用')+year+'年'+month+'月'+day+'日的'+describe(entry,10));
+    }
+    function repeat(){
+      if(!shown||reuse.hidden)return;
+      const before=snapshot();
+      // 另一页改了历史时，只更新提示。本人点过的时长和文字都留在原位。
+      if(undo){
+        if(!same(before,undo.after))return refresh();
+        const raw=undo.before;
+        undo=null;
+        select(raw.sports);
+        amount.value=raw.amount;
+      }else{
+        const entry=request(before);
+        if(JSON.stringify(entry)!==JSON.stringify(shown))return refresh();
+        if(entry.sports.length)select(entry.sports);
+        if(entry.minutes)amount.value=String(entry.minutes);
+        undo={before,after:snapshot(),used:entry};
+      }
+      preview();
+    }
+    function select(list){
+      buttons.forEach(b=>b.setAttribute('aria-pressed',String(list.includes(b.dataset.sport))));
+    }
     function preview() {
+      refresh();
       error.textContent = '';
       amount.removeAttribute('aria-invalid');
       lengthKeys.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.minutes === amount.value.trim())));
@@ -57,8 +157,12 @@ const rabbitDiary = (() => {
     root.addEventListener('click', event => {
       const b = event.target.closest('button');
       if (!b) return;
+      if (b===reuse) return repeat();
       const pressed = b.getAttribute('aria-pressed') === 'true';
-      if (b.dataset.sport) b.setAttribute('aria-pressed',String(!pressed));
+      if (b.dataset.sport) {
+        b.setAttribute('aria-pressed',String(!pressed));
+        refresh();
+      }
       if (b.dataset.minutes) {
         amount.value = pressed ? '' : b.dataset.minutes;
         preview();
@@ -69,8 +173,8 @@ const rabbitDiary = (() => {
       if (!e.isComposing && e.key === 'Enter') { e.preventDefault(); amount.blur(); }
     });
     function reset(rec) {
-      const list = tags(rec);
-      buttons.forEach(b => b.setAttribute('aria-pressed',String(list.includes(b.dataset.sport))));
+      find=undo=target=null;
+      select(tags(rec));
       amount.value = String(minutes(rec) || '');
       preview();
     }
@@ -97,7 +201,7 @@ const rabbitDiary = (() => {
       if (n) fields.minutes = n;
       return fields;
     }
-    return { reset, read, snapshot, resume, root, hasValue: () => !!(amount.value || root.querySelector('[data-sport][aria-pressed=true]')) };
+    return { reset, read, snapshot, resume, offer, refresh, root, hasValue: () => !!(amount.value || root.querySelector('[data-sport][aria-pressed=true]')) };
   }
 
   function change(rec,fields,note) {
@@ -145,5 +249,5 @@ const rabbitDiary = (() => {
       if (e.detail && performance.now()<until) { e.stopImmediatePropagation(); e.preventDefault(); }
     },true);
   }
-  return { kinds, tags, minutes, parseMinutes, describe, glyph, editor, summary, change, swipe };
+  return { kinds, tags, minutes, parseMinutes, describe, glyph, earlier, editor, summary, change, swipe };
 })();

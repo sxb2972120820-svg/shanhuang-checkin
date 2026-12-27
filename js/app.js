@@ -696,6 +696,7 @@
   }
 
   // ---------------- Render ----------------
+  const earlier=day=>rabbitDiary.earlier(state,checkinDays,day);
   const pending = rabbitDiary.editor('pending-exercise');
   const doneEditor = rabbitDiary.editor('done-exercise');
   const dayEditor = rabbitDiary.editor('day-exercise');
@@ -908,7 +909,10 @@
     $('add-note-btn').setAttribute('aria-expanded', String(open));
     $('add-note-btn').querySelector('span').textContent = open ? '收起' :
       $('today-note-input').value.trim() || pending.hasValue() ? '已写' : '备注';
-    if (open) revealEditor($('today-pending-area'));
+    if (open) {
+      pending.offer(currentDay,earlier(currentDay));
+      revealEditor($('today-pending-area'));
+    }
   }
 
   function revealEditor(el) {
@@ -988,6 +992,7 @@
     const rec=state.records[currentDay];
     if(rec&&homePending())shelvePending(currentDay);
     if(inlineRecord&&!drafts.same(rec,inlineRecord))shelveInline(currentDay);
+    for(const editor of [pending,doneEditor,dayEditor])editor.refresh();
   }
   function updateDraftButton(){
     drafts.dirty(drafts.changed(editingRecord,snapshot(dayEditor,'day-note-input')));
@@ -1007,6 +1012,7 @@
     $('day-note-input').value=resumed?resumed.raw.note:noteOf(editingRecord);
     if (resumed)dayEditor.resume(resumed.raw);
     else dayEditor.reset(editingRecord);
+    dayEditor.offer(dateKey,earlier(dateKey));
     $('day-modal').showModal();
     $('day-modal').scrollTop=0;
   }
@@ -1324,6 +1330,7 @@
       if (!rec) return;
       inlineRecord=rec;
       doneEditor.reset(rec);
+      doneEditor.offer(currentDay,earlier(currentDay));
       $('today-edit-input').value=noteOf(rec);
       $('today-edit-row').classList.remove('hidden');
       $('toggle-edit-note-btn').textContent='收起';
@@ -1444,7 +1451,7 @@
       return true;
     }});
     rabbitBackup.bind({isDay,formatDateKey,source:backupSource,save:restoreBackup});
-    rabbitCoach.bind({isDay,getTodayKey,formatDateKey,formatShortDate,source:practiceSource,save:savePractice,alreadySaved:savedPractice,
+    rabbitCoach.bind({isDay,getTodayKey,formatDateKey,formatShortDate,earlier,source:practiceSource,save:savePractice,alreadySaved:savedPractice,
       paint:()=>dressBunny('coach-bunny'),move:kind=>companion?.perform('coach-bunny',kind),
       pet,hideToast});
     renderAll();

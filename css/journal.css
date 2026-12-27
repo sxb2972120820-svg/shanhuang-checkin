@@ -22,6 +22,26 @@
 #memo-wrap .cute-input,#day-note-input { margin-top:9px; }
 .sport-list { display:grid; gap:4px; grid-template-columns:repeat(5,minmax(0,1fr)); }
 .exercise-editor { text-align:center; }
+
+/* 把上次运动放在编辑区里面。行高独立，出现和收起都不挪动上方的选择。 */
+.repeat-exercise[hidden] { display:none; }
+.repeat-exercise {
+  display:grid; grid-template-columns:17px auto minmax(0,1fr) auto; gap:6px;
+  align-items:center; width:100%; min-height:44px; margin:7px 0 0; padding:5px 10px;
+  background:var(--rose-wash); color:var(--ink-sub); font-size:13px; line-height:1.4;
+  border-radius:14px; text-align:left; font-weight:600;
+}
+.repeat-exercise svg { width:17px; height:17px; color:var(--pink-deep); }
+.repeat-exercise small { font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.repeat-exercise span { color:var(--ink-main); overflow-wrap:anywhere; padding-left:3px; }
+.repeat-exercise b { white-space:nowrap; font-weight:inherit; }
+.repeat-exercise strong { color:var(--pink-deep); white-space:nowrap; font-size:13px; }
+.repeat-exercise.used { background:color-mix(in srgb,var(--line) 23%,var(--paper)); }
+.repeat-exercise.used strong,.repeat-exercise.used svg { color:var(--ink-sub); }
+@media (max-width:360px){
+  .repeat-exercise { gap:5px; padding-inline:8px; grid-template-columns:auto minmax(0,1fr) auto; }
+  .repeat-exercise svg { display:none; }
+}
 .sport-list button, .duration button {
   display:flex; align-items:center; justify-content:center; flex-direction:column;
   border:1px solid transparent; background:color-mix(in srgb,var(--line) 23%,var(--paper));

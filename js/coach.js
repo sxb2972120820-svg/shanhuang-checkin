@@ -249,6 +249,7 @@ const rabbitCoach=(()=>{
       values.minutes=(draft.fields.minutes||0)+added-draft.elapsed;
     }
     editor.reset(values);
+    editor.offer(date,app.earlier(date),true);
     $('coach-note').value=values.note||'';
     let summary=when+(prior?'已有 '+prior+' 分钟':'');
     if (!added) summary+=' · 本次不足 1 分钟，可自行填写';
