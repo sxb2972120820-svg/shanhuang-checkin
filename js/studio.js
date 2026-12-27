@@ -30,6 +30,22 @@ const rabbitStudio = (() => {
     date.setHours(0,Math.round(h*60),0,0);
   }
 
+  // 离线时有的浏览器能画图，却不能再次读取临时文件地址。原图可以直接从画布解码。
+  function inPage(canvas){
+    const url=canvas.toDataURL('image/png');
+    if(!url.startsWith('data:image/png;base64,'))throw new Error('没有生成照片');
+    return url;
+  }
+  function drop(url){
+    if(url?.startsWith('blob:'))URL.revokeObjectURL(url);
+  }
+  function fileFromImage(url,name){
+    const png=atob(url.slice(url.indexOf(',')+1));
+    const bytes=new Uint8Array(png.length);
+    for(let i=0;i<png.length;i++)bytes[i]=png.charCodeAt(i);
+    return new File([bytes],name,{type:'image/png'});
+  }
+
   function disableSave() {
     $('file').removeAttribute('href');
     $('file').setAttribute('aria-disabled','true');
@@ -40,7 +56,7 @@ const rabbitStudio = (() => {
   function release() {
     if (large.open) large.close();
     get('lightbox-photo').removeAttribute('src');
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    drop(photoUrl);
     photoUrl=null;
   }
   function reset() {
@@ -76,13 +92,25 @@ const rabbitStudio = (() => {
         $('photo').hidden=true;
         $('zoom').append(canvas);
         $('loading').hidden=true;
-        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-        if (!blob) throw new Error('没有生成照片');
-        if (!alive()) continue;
-        temp=URL.createObjectURL(blob);
+        let blob;
+        if(navigator.onLine===false) {
+          temp=inPage(canvas);
+        } else {
+          blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+          if(!blob)throw new Error('没有生成照片');
+          if(!alive()) continue;
+          try { temp=URL.createObjectURL(blob); } catch { temp=inPage(canvas); }
+        }
         const image=new Image();
         image.src=temp;
-        await image.decode();
+        try { await image.decode(); } catch(err) {
+          if(!alive()) continue;
+          if(!temp.startsWith('blob:')) throw err;
+          drop(temp);
+          temp=inPage(canvas);
+          image.src=temp;
+          await image.decode();
+        }
         if (!alive()) continue;
         image.id='studio-photo';
         image.alt=labels[task.style]+' · '+task.caption;
@@ -110,10 +138,12 @@ const rabbitStudio = (() => {
         $('zoom').disabled=false;
         $('system').hidden=true;
         try {
-          const output=new File([blob],name,{type:'image/png'});
-          if (navigator.share && navigator.canShare?.({files:[output]})) {
-            $('system').hidden=$('system').disabled=false;
-            file=output;
+          if(navigator.share&&navigator.canShare){
+            const output=blob?new File([blob],name,{type:'image/png'}):fileFromImage(photoUrl,name);
+            if(navigator.canShare({files:[output]})){
+              $('system').hidden=$('system').disabled=false;
+              file=output;
+            }
           }
         } catch { /* 下载和原图预览仍然可用。 */ }
       } catch {
@@ -125,7 +155,7 @@ const rabbitStudio = (() => {
           $('error').textContent='照片暂时没画好，稍后再试一次。';
         }
       } finally {
-        if (temp) URL.revokeObjectURL(temp);
+        drop(temp);
         canvas.remove();
         $('photo').hidden=false;
         canvas.width=canvas.height=0;

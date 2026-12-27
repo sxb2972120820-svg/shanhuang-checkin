@@ -205,7 +205,9 @@ const rabbitBackup = (() => {
         if (current()) showFile(blob,local);
       }
     } catch (err) {
-      if (current()) failed(err instanceof archive.FormatError ? err.message :
+      if(current()&&mode&&['NotReadableError','NotFoundError'].includes(err?.name)){
+        failed('文件暂时读不到。请确认已下载到本机，再重新选择。现有记录未改动。');
+      } else if (current()) failed(err instanceof archive.FormatError ? err.message :
         '这次没能完成，请检查文件或重新打开页面。');
     } finally {
       if (current()) {

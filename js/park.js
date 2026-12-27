@@ -3,6 +3,31 @@
 const parkPainting = (() => {
   'use strict';
 
+  // 只在离线换季时，按当前网页的版本读已安装的画稿。每次只取这一季。
+  const source=document.currentScript?.src;
+  const version=source&&new URL(source).searchParams.get('v');
+  async function loadSeason(image,art) {
+    const path='./icons/'+art+'.webp';
+    if(version&&navigator.onLine===false) {
+      try {
+        const cached=await caches.match(path,{cacheName:'shanhuang-cute-v'+version});
+        if(cached?.ok) {
+          const bytes=new Uint8Array(await cached.arrayBuffer());
+          if(bytes.length){
+            let encoded='';
+            // 每段是 3 字节的整数倍，段内无需补位。
+            for(let i=0;i<bytes.length;i+=24576){
+              encoded+=btoa(String.fromCharCode(...bytes.subarray(i,i+24576)));
+            }
+            image.src='data:image/webp;base64,'+encoded;
+            return;
+          }
+        }
+      } catch { /* 首次加载、缓存不可用时仍可从原地址获取。 */ }
+    }
+    image.src=path;
+  }
+
   const html = document.documentElement;
   const theme = document.querySelector('meta[name="theme-color"]');
   let view, pane, boutique, breeze, ctx, float;
@@ -345,7 +370,7 @@ const parkPainting = (() => {
           };
         });
         pageArt = { src, img, ready };
-        img.src = './icons/' + light.art.src + '.webp';
+        loadSeason(img,src);
       }
       image = await pageArt.ready;
     }
@@ -446,7 +471,7 @@ const parkPainting = (() => {
       // 网络中途断开时，保留已有画稿并按当前的时间照明。下一分钟再试新画稿。
       if (currentImage && !document.hidden) draw(lightAt(new Date()));
     };
-    image.src = './icons/' + light.art.src + '.webp';
+    loadSeason(image,light.art.src);
   }
 
   function mount() {

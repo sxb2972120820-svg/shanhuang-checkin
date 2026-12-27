@@ -54,7 +54,8 @@ const rabbitFriends=(()=>{
     }
     const base=canvas.height*.928;
     const size=Math.min(canvas.width*.827,canvas.height*.87);
-    draw(g,id,m,t,canvas.width*.492,base,id==='bird'?size*.84:size);
+    const near=canvas.id==='friend-portrait';
+    draw(g,id,m,t,canvas.width*.492,base,id==='bird'?size*.84:size,near&&id==='bird');
   }
   function stop(canvas,rest=false) {
     const task=frames.get(canvas);
@@ -63,7 +64,7 @@ const rabbitFriends=(()=>{
     frames.delete(canvas);
     if (rest)paint(canvas,task.id);
   }
-  function play(canvas,id) {
+  function play(canvas,id,paired=false,delay=0) {
     if(!id||id==='none'||document.hidden||frames.has(canvas))return;
     if(reduced.matches) {
       const up=canvas.dataset.staticPose!=='1';
@@ -71,7 +72,8 @@ const rabbitFriends=(()=>{
       paint(canvas,id,up?1.15:0);
       return;
     }
-    const start=performance.now();
+    const start=performance.now()+delay;
+    if(paired)app.respond(id,start);
     const token={id,frame:0};
     frames.set(canvas,token);
     let last=0;
@@ -83,7 +85,7 @@ const rabbitFriends=(()=>{
         stop(canvas,true);
         return;
       }
-      if (now-last>=31) { paint(canvas,id,t);last=now; }
+      if(t>=0&&now-last>=31){paint(canvas,id,t);last=now;}
       token.frame=requestAnimationFrame(tick);
     }
     token.frame=requestAnimationFrame(tick);
@@ -94,12 +96,16 @@ const rabbitFriends=(()=>{
     if (homeId===id && canvas.dataset.month===String(month()))return;
     stop(canvas);
     homeId=id;
+    delete canvas.dataset.staticPose;
     host.hidden=!id||id==='none';
     canvas.dataset.month=String(month());
     if (!host.hidden) {
       paint(canvas,id);
-      host.setAttribute('aria-label','逗一逗'+names[id]+'，在花园换伙伴');
+      host.setAttribute('aria-label','逗一逗'+names[id]+'，和小兔互动。在花园换伙伴');
     }
+  }
+  function cheer(){
+    if(!reduced.matches&&!$('home-friend').hidden)play($('friend-portrait'),homeId,false,235);
   }
   function garden(canvas,m,t=0){
     const id=selected();
@@ -192,7 +198,7 @@ const rabbitFriends=(()=>{
     };
     $('garden-friend').onclick=()=>open();
     $('gacha-friends').onclick=()=>open();
-    $('home-friend').onclick=()=>play($('friend-portrait'),homeId);
+    $('home-friend').onclick=()=>play($('friend-portrait'),homeId,true);
     dialog.addEventListener('close',()=>{
       if (dialog.open)return;
       stop($('friends-picture'));
@@ -204,5 +210,5 @@ const rabbitFriends=(()=>{
     window.addEventListener('pagehide',settle);
     reduced.addEventListener('change',settle);
   }
-  return {bind,read,reward,add,selected,paint,garden,reveal,home,open};
+  return {bind,read,reward,add,selected,paint,garden,reveal,home,open,cheer};
 })();

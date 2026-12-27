@@ -881,7 +881,10 @@
     if (key === today) selectToday();
     else state.selectedDate = key;
     renderAll(key);
-    if (key === today) companion?.perform('home-bunny', 'done');
+    if(key===today){
+      companion?.perform('home-bunny','done');
+      rabbitFriends.cheer();
+    }
     launchCuteConfetti();
     showToast(rewards().available > before ? '打卡成功！获得 1 次扭蛋机会 💗' : message);
     return true;
@@ -1435,7 +1438,7 @@
     rabbitJournal.bind({ state, collection, portraitPosition, wearingItem, goal, setGoal, getTodayKey, checkinDays, formatDateKey, parseDateKey,
       shiftDateKey, isDay, edit:openBackfillModal, remove:undoCheckin, toDate, toToday });
     bindEvents();
-    rabbitFriends.bind({state,pick:guest=>{
+    rabbitFriends.bind({state,respond:(guest,at)=>companion?.perform('home-bunny','duet',-1,guest,at),pick:guest=>{
       if (!saveData(state.records,{...state.wardrobe,guest}))return false;
       renderAll();
       return true;

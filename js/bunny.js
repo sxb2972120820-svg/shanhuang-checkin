@@ -300,19 +300,15 @@ const bunnyLife = (() => {
       viewBox="0 0 ${width} ${height}" stroke-linejoin="round" stroke-linecap="round">
       <defs>${defs}</defs>${content}</svg>`;
     const image = new Image();
-    const url = URL.createObjectURL(new Blob([source], { type: 'image/svg+xml' }));
-    try {
-      await new Promise((resolve, reject) => {
-        image.onload = resolve;
-        image.onerror = reject;
-        image.src = url;
-      });
-      const atlas = canvas(width * 2, height * 2);
-      atlas.getContext('2d').drawImage(image, 0, 0);
-      for (const sprite of Object.values(sprites)) sprite.image = atlas;
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    // 纸样全由本地衣服和道具组成。直接解码，断网时也不必请求临时地址。
+    await new Promise((resolve,reject)=>{
+      image.onload=resolve;
+      image.onerror=reject;
+      image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source);
+    });
+    const atlas = canvas(width * 2, height * 2);
+    atlas.getContext('2d').drawImage(image, 0, 0);
+    for (const sprite of Object.values(sprites)) sprite.image = atlas;
     Object.defineProperty(sprites,'pantsColor',{value:rabbitPalette.knee(item)});
     return sprites;
   }
@@ -1013,6 +1009,10 @@ const bunnyLife = (() => {
       return p;
     }
     if (t < 0 || t > 3.3) return p;
+    if(kind==='duet'){
+      bunnyDuet.pose(p,activity,t,outfit);
+      return p;
+    }
     if (['daydream','scratch','crown','doze','caught'].includes(kind)) {
       bunnyDaydream.pose(kind, outfit, t, p);
       return p;
@@ -1238,7 +1238,7 @@ const bunnyLife = (() => {
     lastFrame = 0;
     fingers.clear();
     for (const actor of actors.values()) {
-      if (actor.cue?.idle) actor.cue = null;
+      if (actor.cue?.idle || actor.cue?.kind==='duet') actor.cue = null;
       actor.nextPractice=performance.now()+26000+Math.random()*13000;
     }
   }
@@ -1249,7 +1249,7 @@ const bunnyLife = (() => {
     if (event.type === 'pointerup' || event.type === 'pointercancel') fingers.delete(event.pointerId);
     postpone();
     // 摸到小兔时留给 perform 处理。滚动、写备注或操作其他控件时只安静收势。
-    if (event.target?.closest?.('#mascot-wrap,#preview-bunny,#coach-bunny')) return;
+    if (event.target?.closest?.('#mascot-wrap,#preview-bunny,#coach-bunny,#home-friend')) return;
     const actor = currentActor();
     if (!actor?.cue?.idle) return;
     const now = performance.now();
@@ -1271,6 +1271,8 @@ const bunnyLife = (() => {
     const delta = gesture(kind, side, t, outfit, activity);
     if (kind === 'recess') {
       if (noticed !== undefined) bunnyRecess.notice(delta, (now - noticed)/1000);
+      const playmate=actor.cue.partner;
+      if(playmate)bunnyDuet.seated(delta,playmate.id,(now-playmate.at)/1000);
       if (t >= bunnyRecess.duration) actor.cue = null;
       return delta;
     }
@@ -1293,14 +1295,22 @@ const bunnyLife = (() => {
     return delta;
   }
 
-  function perform(id, kind, side = 1) {
+  function perform(id, kind, side = 1, activity, at) {
     const actor = actors.get(id);
     if (!actor || still) return;
-    const now = performance.now();
+    const now = at??performance.now();
     const outfit = actor.root.dataset.wearing;
     actor.nextPractice=now+26000+Math.random()*13000;
     quiet.postpone(now);
     const cue = actor.cue;
+    if(kind==='duet'){
+      if(cue?.kind==='recess'){
+        cue.partner={id:activity,at:now};
+        wake();
+        return;
+      }
+      if(cue?.kind==='done'&&now-cue.start<1100)return;
+    }
     if (cue?.kind === 'recess' && ['pet','belly','ear','shy','hello'].includes(kind)) {
       const age = (now - cue.start) * cue.speed / 1000;
       if (age < bunnyRecess.duration - 1.88) {
@@ -1321,7 +1331,7 @@ const bunnyLife = (() => {
     }
     const from = actor.cue && now - actor.last < 250 ? motion(actor, now) : null;
     const wait = from?.recess && (from.stool || from.seat) ? .92 : 0;
-    actor.cue = { kind, side, start: now, from, outfit, wait };
+    actor.cue = { kind, side, start: now, from, outfit, wait, activity };
     wake();
   }
 
