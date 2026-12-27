@@ -20,17 +20,18 @@
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
   <script src="./js/park.js"></script>
-  <link rel="stylesheet" href="./css/style.css?v=26">
-  <link rel="stylesheet" href="./css/park.css?v=26">
-  <link rel="stylesheet" href="./css/journal.css?v=26">
-  <link rel="stylesheet" href="./css/closet.css?v=26">
-  <link rel="stylesheet" href="./css/garden.css?v=26">
-  <link rel="stylesheet" href="./css/coach.css?v=26">
-  <link rel="stylesheet" href="./css/backup.css?v=26">
-  <link rel="stylesheet" href="./css/studio.css?v=26">
-  <link rel="stylesheet" href="./css/friends.css?v=26">
-  <link rel="stylesheet" href="./css/offline.css?v=26">
-  <link rel="stylesheet" href="./css/lookup.css?v=26">
+  <link rel="stylesheet" href="./css/style.css?v=27">
+  <link rel="stylesheet" href="./css/park.css?v=27">
+  <link rel="stylesheet" href="./css/journal.css?v=27">
+  <link rel="stylesheet" href="./css/closet.css?v=27">
+  <link rel="stylesheet" href="./css/garden.css?v=27">
+  <link rel="stylesheet" href="./css/coach.css?v=27">
+  <link rel="stylesheet" href="./css/backup.css?v=27">
+  <link rel="stylesheet" href="./css/studio.css?v=27">
+  <link rel="stylesheet" href="./css/friends.css?v=27">
+  <link rel="stylesheet" href="./css/offline.css?v=27">
+  <link rel="stylesheet" href="./css/lookup.css?v=27">
+  <link rel="stylesheet" href="./css/week.css?v=27">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -387,6 +388,63 @@
         </div>
         <div id="garden-year" role="group" aria-label="十二个月的花"></div>
       </section>
+      <section id="week-page" hidden aria-label="一周小花圃">
+        <div class="journal-paper" id="week-paper">
+          <div id="week-scene">
+            <canvas id="week-flowers" aria-hidden="true" width="980" height="580"></canvas>
+            <div class="week-stats">
+              <span>一周小花圃</span>
+              <div><strong id="week-total"></strong> 天</div>
+              <small id="week-time"></small>
+            </div>
+          </div>
+          <div id="week-days" role="group" aria-label="选择这周的一天"></div>
+        </div>
+        <div id="week-box">
+          <button type="button" id="week-goal" aria-expanded="false" aria-controls="week-options">
+            <svg aria-hidden="true" viewBox="0 0 34 34">
+              <path d="M8 17 5 30l6-2 4 4 3-13m8-2 3 13-6-2-4 4-3-13" fill="#ed91a9" stroke="#9e5a69" stroke-width="1.7" stroke-linejoin="round"/>
+              <circle cx="17" cy="13" r="11" fill="#ffda88" stroke="#ac7052" stroke-width="1.7"/>
+              <path d="M17 20C6 13 13 6 17 11 21 6 28 13 17 20Z" fill="#fff8ee" stroke="#ce7c50" stroke-width="1.3"/>
+            </svg>
+            <span class="goal-caption">
+              <strong id="week-label"></strong>
+              <span id="week-progress" hidden><i></i></span>
+            </span>
+            <span id="week-change"></span><svg aria-hidden="true"><use href="#book-back"/></svg>
+          </button>
+          <div id="week-options" hidden>
+            <div class="week-units" id="week-units" role="group" aria-label="每周想练">
+              <button type="button" data-unit="days">按天数</button>
+              <button type="button" data-unit="minutes">按时长</button>
+            </div>
+            <div id="week-numbers" role="group" aria-label="每周想练几天"></div>
+            <label id="week-mins" hidden>
+              <input type="text" id="goal-minutes" placeholder="自填" aria-label="每周想练多少分钟" inputmode="numeric" enterkeyhint="done" autocomplete="off">
+              <span>分钟 / 周</span>
+            </label>
+            <p id="goal-hint">按周一到周日统计，可以随时修改或关闭。</p>
+            <p id="goal-error" role="alert"></p>
+            <div class="week-controls">
+              <button type="button" class="book-minor" id="goal-cancel">取消</button>
+              <button type="button" class="book-primary" id="goal-save">保存约定</button>
+            </div>
+            <button type="button" id="goal-clear" hidden>关闭每周约定</button>
+          </div>
+        </div>
+        <div id="week-note">
+          <div>
+            <h4 id="week-day-title"></h4>
+            <button type="button" id="week-edit"></button>
+          </div>
+          <p id="week-activity"></p>
+          <p id="week-words"></p>
+        </div>
+        <div class="week-tail">
+          <button type="button" id="week-month">返回月记</button>
+          <button type="button" id="week-current" hidden>回到本周</button>
+        </div>
+      </section>
       <div id="journal-content"></div>
       <p id="journal-error" role="alert"></p>
     </div>
@@ -645,29 +703,31 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=26"></script>
-  <script src="./js/palette.js?v=26"></script>
-  <script src="./js/outfits.js?v=26"></script>
-  <script src="./js/props.js?v=26"></script>
+  <script src="./js/tailor.js?v=27"></script>
+  <script src="./js/palette.js?v=27"></script>
+  <script src="./js/outfits.js?v=27"></script>
+  <script src="./js/props.js?v=27"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=26"></script>
-  <script src="./js/daydream.js?v=26"></script>
-  <script src="./js/tricks.js?v=26"></script>
-  <script src="./js/bunny.js?v=26"></script>
-  <script src="./js/diary.js?v=26"></script>
-  <script src="./js/botany.js?v=26"></script>
-  <script src="./js/fauna.js?v=26"></script>
-  <script src="./js/friends.js?v=26"></script>
-  <script src="./js/garden.js?v=26"></script>
-  <script src="./js/prints.js?v=26"></script>
-  <script src="./js/studio.js?v=26"></script>
-  <script src="./js/lookup.js?v=26"></script>
-  <script src="./js/journal.js?v=26"></script>
-  <script src="./js/coach.js?v=26"></script>
-  <script src="./js/archive.js?v=26"></script>
-  <script src="./js/backup.js?v=26"></script>
-  <script src="./js/offline.js?v=26"></script>
-  <script src="./js/drafts.js?v=26"></script>
-  <script src="./js/app.js?v=26"></script>
+  <script src="./js/recess.js?v=27"></script>
+  <script src="./js/daydream.js?v=27"></script>
+  <script src="./js/tricks.js?v=27"></script>
+  <script src="./js/bunny.js?v=27"></script>
+  <script src="./js/diary.js?v=27"></script>
+  <script src="./js/botany.js?v=27"></script>
+  <script src="./js/fauna.js?v=27"></script>
+  <script src="./js/friends.js?v=27"></script>
+  <script src="./js/garden.js?v=27"></script>
+  <script src="./js/prints.js?v=27"></script>
+  <script src="./js/studio.js?v=27"></script>
+  <script src="./js/lookup.js?v=27"></script>
+  <script src="./js/week-art.js?v=27"></script>
+  <script src="./js/week.js?v=27"></script>
+  <script src="./js/journal.js?v=27"></script>
+  <script src="./js/coach.js?v=27"></script>
+  <script src="./js/archive.js?v=27"></script>
+  <script src="./js/backup.js?v=27"></script>
+  <script src="./js/offline.js?v=27"></script>
+  <script src="./js/drafts.js?v=27"></script>
+  <script src="./js/app.js?v=27"></script>
 </body>
 </html>

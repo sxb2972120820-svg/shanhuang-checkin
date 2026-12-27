@@ -68,11 +68,13 @@ const rabbitArchive = (() => {
 
   // 所有导入路径都重新核对结构、日期和款号。新字段用后续的格式版本处理，避免旧版静默丢失。
   function validate(data,isDay) {
-    require(known(data,['version','createdAt','records','wardrobe','name']) && (data.version===1||data.version===2) &&
+    const withGoal=data?.version===3;
+    require(known(data,['version','createdAt','records','wardrobe','name',...(withGoal?['weekGoal']:[])]) &&
+      (data.version===1||data.version===2||(withGoal&&rabbitWeek.valid(data.weekGoal))) &&
       timestamp(data.createdAt) && text(data.name,6) && data.name.trim()===data.name && object(data.records));
     const w=data.wardrobe;
     const styles=new Set(outfits.styles.map(x=>x.id));
-    require(known(w,['owned','wearing','spent','redeemed','tones','favorites',...(data.version===2?['friends','guest']:[])]) &&
+    require(known(w,['owned','wearing','spent','redeemed','tones','favorites',...(data.version>=2?['friends','guest']:[])]) &&
       unique(w.owned,id=>styles.has(id)) && (w.wearing==='original'||w.owned.includes(w.wearing)) &&
       unique(w.redeemed,isDay) && Number.isSafeInteger(w.spent) && w.spent>=Math.max(w.owned.length,w.redeemed.length));
     for (const key of ['tones','favorites']) require(!(key in w)||unique(w[key],id=>w.owned.includes(id)));
@@ -91,8 +93,11 @@ const rabbitArchive = (() => {
     return data;
   }
 
-  const make=(source,isDay)=>validate({version:source.wardrobe.guest||source.wardrobe.friends?2:1,createdAt:new Date().toISOString(),records:source.records,
-    wardrobe:source.wardrobe,name:source.name},isDay);
+  const make=(source,isDay)=>validate({
+    version:source.weekGoal?3:source.wardrobe.guest||source.wardrobe.friends?2:1,
+    createdAt:new Date().toISOString(),records:source.records,
+    wardrobe:source.wardrobe,name:source.name,...(source.weekGoal?{weekGoal:source.weekGoal}:{})
+  },isDay);
   async function pack(source,password,isDay) {
     const data=make(source,isDay);
     const bytes=await seal(data,password);
@@ -127,16 +132,18 @@ const rabbitArchive = (() => {
     const friends=union(a.friends,imported.friends);
     Object.assign(wardrobe,rabbitFriends.read({friends,guest:a.guest||b.guest},owned,wardrobe.spent));
     const name=current.name||incoming.name;
-    const update = name!==current.name || ['owned','wearing','spent','redeemed','favorites','tones','friends','guest'].some(
+    const weekGoal=current.weekGoal||incoming.weekGoal;
+    const addGoal=!current.weekGoal&&!!incoming.weekGoal;
+    const update = addGoal || name!==current.name || ['owned','wearing','spent','redeemed','favorites','tones','friends','guest'].some(
       key=>JSON.stringify(a[key])!==JSON.stringify(wardrobe[key]));
-    return {current,incoming,conflicts,added,extra:owned.length-a.owned.length,
+    return {current,incoming,conflicts,added,addGoal,extra:owned.length-a.owned.length,
       newFriends:(wardrobe.friends?.length||0)-(a.friends?.length||0),
       update:update||added.length>0,
       result(chosen) {
         const records={...current.records};
         for (const day of added) records[day]=incoming.records[day];
         for (const day of conflicts) if (chosen.has(day)) records[day]=incoming.records[day];
-        return {records,name,wardrobe};
+        return {records,name,wardrobe,...(weekGoal?{weekGoal}:{})};
       }};
   }
 

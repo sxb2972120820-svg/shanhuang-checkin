@@ -116,7 +116,7 @@
     }
   }
 
-  function saveData(records = state.records, wardrobe = state.wardrobe) {
+  function saveData(records = state.records, wardrobe = state.wardrobe, extras = savedExtras) {
     try {
       if (unreadable) {
         reportFailure('未能读取原记录，本次未写入。请重新打开页面。');
@@ -129,9 +129,10 @@
         reportFailure('记录刚在另一页更新，请核对后再试。');
         return false;
       }
-      const raw = JSON.stringify({ ...savedExtras, records, wardrobe:{...wardrobeExtras,...wardrobe} });
+      const raw = JSON.stringify({ ...extras, records, wardrobe:{...wardrobeExtras,...wardrobe} });
       localStorage.setItem(STORAGE_KEY,raw);
       storedRaw = raw;
+      savedExtras = extras;
       state.records = records;
       state.wardrobe = wardrobe;
       return true;
@@ -147,6 +148,7 @@
     else if ($('coach').open) $('coach-error').textContent=msg;
     else if ($('day-modal').open) $('day-modal-desc').textContent = msg;
     else if ($('boutique').open) $('boutique-error').textContent = msg;
+    else if ($('journal').open && !$('week-page').hidden && !$('week-options').hidden) $('goal-error').textContent=msg;
     else if ($('journal').open) $('journal-error').textContent = msg;
     else showToast(msg,5000);
   }
@@ -356,6 +358,20 @@
     return bunnyName ? bunnyName + '的衣橱' : '小兔衣橱';
   }
 
+  function goal(){
+    return rabbitWeek.valid(savedExtras.weekGoal)?savedExtras.weekGoal:null;
+  }
+  function withGoal(value){
+    const next={...savedExtras};
+    if (value)next.weekGoal=value;
+    else delete next.weekGoal;
+    return next;
+  }
+  function setGoal(value){
+    if(value&&!rabbitWeek.valid(value))return false;
+    return saveData(state.records,state.wardrobe,withGoal(value));
+  }
+
   // 预览留住当时的原始版本，确认时再比对记录与昵称，两者都未变才合入。
   function backupSource() {
     try {
@@ -363,7 +379,7 @@
         return {error:'本机记录刚有变化，请重新打开页面再试。'};
       const rawName=localStorage.getItem(NAME_KEY);
       const name=(rawName||'').trim().slice(0,6);
-      return {raw:storedRaw,rawName,records:state.records,wardrobe:state.wardrobe,name};
+      return {raw:storedRaw,rawName,records:state.records,wardrobe:state.wardrobe,name,...(goal()?{weekGoal:goal()}:{})};
     } catch {
       return {error:'暂时无法读取本机数据，请检查浏览器存储设置。'};
     }
@@ -385,7 +401,8 @@
       try { localStorage.setItem(NAME_KEY,next.name); }
       catch { reportFailure('暂时无法保存小兔名字，请检查存储空间。'); return false; }
     }
-    if (!saveData(next.records,next.wardrobe)) {
+    const extras=next.weekGoal?withGoal(next.weekGoal):savedExtras;
+    if (!saveData(next.records,next.wardrobe,extras)) {
       if (rename) {
         try {
           if (localStorage.getItem(NAME_KEY)===next.name) {
@@ -1415,7 +1432,7 @@
     loadData();
     readName();
     state.selectedDate = getTodayKey();
-    rabbitJournal.bind({ state, collection, portraitPosition, getTodayKey, checkinDays, formatDateKey, parseDateKey,
+    rabbitJournal.bind({ state, collection, portraitPosition, wearingItem, goal, setGoal, getTodayKey, checkinDays, formatDateKey, parseDateKey,
       shiftDateKey, isDay, edit:openBackfillModal, remove:undoCheckin, toDate, toToday });
     bindEvents();
     rabbitFriends.bind({state,pick:guest=>{

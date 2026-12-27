@@ -30,6 +30,7 @@ const rabbitJournal = (() => {
   }
   function pageDate(delta) {
     if (scope==='find')return;
+    if (scope==='week')return rabbitWeek.link(cursor,delta);
     if (scope==='day'&&lookup.selected())return lookup.move(cursor,delta);
     const d = app.parseDateKey(cursor);
     if (scope==='year') return (d.getFullYear()+delta)+'-01-01';
@@ -253,17 +254,37 @@ const rabbitJournal = (() => {
 
   function render(reset=false) {
     if (!dialog.open) return;
-    const day=scope==='day',year=scope==='year';
+    const day=scope==='day',year=scope==='year',week=scope==='week';
     const today=app.getTodayKey();
     if (cursor>today) cursor=today;
     dialog.dataset.span=scope;
-    $('journal-turn').querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.span===scope)));
+    $('journal-turn').querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.span===(week?'month':scope))));
+    $('week-page').hidden=!week;
+    if(!week)rabbitWeek.hide();
     if (lookup.route(scope,cursor,reset)){
       ++revision;
       queued=null;
       rabbitGarden.close();
       $('journal-content').replaceChildren();
       $('journal-error').textContent='';
+      return;
+    }
+    if(week){
+      ++revision;
+      queued=null;
+      rabbitGarden.close();
+      $('journal-paper').hidden=true;
+      $('garden-page').hidden=true;
+      $('journal-content').replaceChildren();
+      $('journal-error').textContent='';
+      for(const direction of [-1,1]){
+        const arrow=$(direction<0?'journal-prev':'journal-next');
+        arrow.disabled=!available(pageDate(direction));
+        arrow.setAttribute('aria-label',direction<0?'上一周':'下一周');
+      }
+      $('journal-time').textContent=rabbitWeek.heading(cursor);
+      rabbitWeek.show(cursor);
+      if(reset)$('journal-body').scrollTop=0;
       return;
     }
     const prefix=cursor.slice(0,year?4:day?10:7);
@@ -295,6 +316,7 @@ const rabbitJournal = (() => {
     if (day) dayView(panel,cursor);
     else {
       stats(panel,info);
+      if (!year)rabbitWeek.teaser(panel,cursor);
       if (year) {
         yearView(panel,prefix,keys);
         if (info.sports.length) {
@@ -322,9 +344,10 @@ const rabbitJournal = (() => {
   function bind(options) {
     app=options;
     lookup=rabbitLookup({...app,go,entry});
+    rabbitWeek.bind({...app,go,page,pick:key=>{cursor=key;}});
     rabbitStudio.bind({state:app.state,collection:app.collection,scene:()=>{
       if (scope==='day' && app.state.records[cursor]) return currentPhoto;
-      if (scope==='garden'||scope==='month') {
+      if (scope==='garden'||scope==='month'||scope==='week') {
         const date=new Date();
         date.setDate(15);
         date.setMonth(app.parseDateKey(cursor).getMonth());
@@ -350,6 +373,7 @@ const rabbitJournal = (() => {
       rabbitGarden.close();
       currentPhoto=null;
       lookup.clear();
+      rabbitWeek.hide();
       $('journal-content').replaceChildren();
       $('journal-photo').getContext('2d').clearRect(0,0,960,800);
     });

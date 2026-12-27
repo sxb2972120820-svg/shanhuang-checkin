@@ -61,7 +61,7 @@ const rabbitBackup = (() => {
       title('打开一份备份','本机已有 '+format(here),'先核对，再合并。同一天的记录有差异时，由你选留哪份。');
       put('go','解锁并预览');
     } else {
-      title(format(here),'包含备注、小兔名字、衣橱、伙伴和扭蛋记录。','只在本机加密。请记好密码，忘了就打不开文件。正在进行的计时和草稿不打包。');
+      title(format(here),here.weekGoal?'包含备注、名字、衣橱、伙伴、扭蛋和每周约定。':'包含备注、小兔名字、衣橱、伙伴和扭蛋记录。','只在本机加密。请记好密码，忘了就打不开文件。正在进行的计时和草稿不打包。');
       put('go','生成加密备份');
     }
   }
@@ -142,7 +142,9 @@ const rabbitBackup = (() => {
     const used=new Set(next.wardrobe.redeemed);
     const available=Object.keys(next.records).filter(k=>k<=today&&!used.has(k)).length;
     put('diff','新增 '+info.added.length+' 天 · 新衣 '+info.extra+' 套'+
-      (info.newFriends?' · 新伙伴 '+info.newFriends+' 位':'')+'\n合并后可扭蛋 '+available+' 次');
+      (info.newFriends?' · 新伙伴 '+info.newFriends+' 位':'')+
+      (info.addGoal?' · 带入每周约定':info.incoming.weekGoal?' · 保留本机的每周约定':'')+
+      '\n合并后可扭蛋 '+available+' 次');
     $('conflicts').hidden=!info.conflicts.length;
     if (info.conflicts.length) {
       put('count',info.conflicts.length+' 天有差异，点开选择');
@@ -152,7 +154,7 @@ const rabbitBackup = (() => {
     const date=new Date(data.createdAt).toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric'});
     const guide=info.conflicts.length?'同一天默认保留本机记录。':'';
     title(date+'的备份','文件内有 '+format(data),
-      !info.update&&!info.conflicts.length?'手帐和衣橱已经包含这份备份。':
+      !info.update&&!info.conflicts.length?'本机已有这份备份中的记录和收藏。':
       guide+'保留本机的名字、穿搭、配色和陪伴选择。收藏和伙伴合并，扭蛋次数不重发。');
     stage('plan');
     updateButton();
