@@ -124,6 +124,7 @@
       }
       if (localStorage.getItem(STORAGE_KEY)!==storedRaw) {
         loadData();
+        syncEditors();
         renderAll();
         reportFailure('记录刚在另一页更新，请核对后再试。');
         return false;
@@ -866,13 +867,15 @@
   }
 
   function checkinToday() {
+    if(!confirmCurrentDay())return;
+    if(!homePending()&&drafts.first(currentDay))return openBackfillModal(currentDay);
     const fields = pending.read();
     if (!fields) {
       setMemoOpen(true);
       pending.root.querySelector('input').focus();
       return;
     }
-    if (!addCheckin(getTodayKey(),$('today-note-input').value.trim(),'今天已打卡',fields)) return;
+    if (!addCheckin(currentDay,$('today-note-input').value.trim(),'今天已打卡',fields)) return;
     clearDraft();
   }
 
@@ -898,6 +901,8 @@
 
   function endInline() {
     inlineRecord=null;
+    doneEditor.reset();
+    $('today-edit-input').value='';
     $('today-edit-row').classList.add('hidden');
     $('toggle-edit-note-btn').setAttribute('aria-expanded','false');
   }
@@ -907,7 +912,7 @@
     const records = { ...state.records };
     delete records[dateKey];
     if (!saveData(records)) return;
-    if (dateKey===getTodayKey()) endInline();
+    if (dateKey===currentDay&&inlineRecord)shelveInline(dateKey);
     renderAll();
     showToast(dateKey === getTodayKey() ? '已取消今日打卡' : '已取消 '+formatShortDate(dateKey)+' 的打卡',9500,()=>{
       if (state.records[dateKey]) return showToast('当天已有新记录，已保留原样');
@@ -917,57 +922,126 @@
     });
   }
 
-  function openBackfillModal(dateKey) {
-    if (!isDay(dateKey)||dateKey>getTodayKey()) return;
-    state.modalDate = dateKey;
+  // 只在本页留一份，按真正开始编辑的日期保管。换日时不重置其他面板。
+  let currentDay=getTodayKey();
+  const drafts=rabbitDrafts({today:getTodayKey,short:formatShortDate,open:openBackfillModal,close:closeBackfillModal});
+  const snapshot=(editor,id)=>editor.snapshot($(id).value);
+  const homePending=()=>pending.hasValue()||!!$('today-note-input').value.trim();
+  function shelvePending(day) {
+    const entry=homePending()&&drafts.keep(day,null,snapshot(pending,'today-note-input'));
+    clearDraft();
+    return entry;
+  }
+  function shelveInline(day) {
+    const entry=inlineRecord&&drafts.keep(day,inlineRecord,snapshot(doneEditor,'today-edit-input'));
+    endInline();
+    return entry;
+  }
+  function alignDay() {
+    const day=getTodayKey();
+    if(currentDay===day)return false;
+    const before=currentDay;
+    currentDay=day;
+    shelvePending(before);
+    shelveInline(before);
+    drafts.banner();
+    selectToday();
+    renderAll();
+    if ($('day-modal').open && state.modalDate) {
+      const resumed=drafts.current();
+      drafts.present(state.modalDate,resumed,editingRecord);
+      updateDraftButton();
+    }
+    return true;
+  }
+  function confirmCurrentDay(){
+    if(!alignDay())return true;
+    showToast(drafts.any()?'新的一天啦，未保存的小记还在下方。':'日期刚刚更新，请核对后再点一次。',4500);
+    return false;
+  }
+  function syncEditors() {
+    if(alignDay())return;
+    const rec=state.records[currentDay];
+    if(rec&&homePending())shelvePending(currentDay);
+    if(inlineRecord&&!drafts.same(rec,inlineRecord))shelveInline(currentDay);
+  }
+  function updateDraftButton(){
+    drafts.dirty(drafts.changed(editingRecord,snapshot(dayEditor,'day-note-input')));
+  }
+
+  function openBackfillModal(dateKey,entry) {
+    alignDay();
+    if (!isDay(dateKey)||(!entry&&dateKey>getTodayKey()))return;
+    if(dateKey===currentDay) {
+      if (inlineRecord)shelveInline(dateKey);
+      if (homePending())shelvePending(dateKey);
+    }
+    state.modalDate=dateKey;
     editingRecord=state.records[dateKey]||null;
-    $('day-modal-title').textContent=(editingRecord?'编辑 ':'补打 ')+formatShortDate(dateKey);
-    $('day-modal-desc').textContent=editingRecord?'运动和时长可以留空':'确认运动过就能补打，下面都可以不填。';
-    $('day-modal-confirm').textContent=editingRecord?'保存修改':'确认打卡';
-    $('day-note-input').value=noteOf(editingRecord);
-    dayEditor.reset(editingRecord);
+    const resumed=entry||drafts.first(dateKey);
+    drafts.present(dateKey,resumed,editingRecord);
+    $('day-note-input').value=resumed?resumed.raw.note:noteOf(editingRecord);
+    if (resumed)dayEditor.resume(resumed.raw);
+    else dayEditor.reset(editingRecord);
     $('day-modal').showModal();
     $('day-modal').scrollTop=0;
   }
-  function closeBackfillModal() {
+  function closeBackfillModal(keep=true) {
+    if(!state.modalDate)return;
+    if(keep!==false)drafts.keep(state.modalDate,editingRecord,snapshot(dayEditor,'day-note-input'),drafts.current());
     $('day-modal').close();
+    $('day-note-input').value='';
+    dayEditor.reset();
+    drafts.reset();
     editingRecord=null;
     state.modalDate=null;
   }
   function confirmBackfill() {
+    alignDay();
     const key=state.modalDate;
-    if (!key) return;
+    if (!key||!drafts.allowed()||key>getTodayKey()) return;
     const fields=dayEditor.read();
     if (!fields) return;
     const note=$('day-note-input').value.trim();
-    if (JSON.stringify(state.records[key]||null)!==JSON.stringify(editingRecord)) {
-      reportFailure('这条记录刚有变化，请关闭后再打开核对。');
+    if (!drafts.same(state.records[key],editingRecord)) {
+      reportFailure('这条记录刚更新。先暂存，再打开就能核对两份内容。');
+      $('day-modal-cancel').textContent='暂存';
       return;
     }
     if (editingRecord) {
-      const next = rabbitDiary.change(editingRecord,fields,note);
-      if (!saveData({...state.records,[key]:next})) return;
-      if (key===getTodayKey()) endInline();
+      const next=rabbitDiary.change(editingRecord,fields,note);
+      if(!saveData({...state.records,[key]:next}))return;
+      if (key===getTodayKey())endInline();
       renderAll();
-      closeBackfillModal();
-    } else if (addCheckin(key,note,'已补打 '+formatShortDate(key),fields)) closeBackfillModal();
+      if(!$('journal').open)showToast('记录已更新');
+    } else if (!addCheckin(key,note,'已补打 '+formatShortDate(key),fields)) return;
+    const resumed=drafts.current();
+    drafts.drop(resumed);
+    closeBackfillModal(false);
+    if(resumed&&!$('journal').open)toDate(key);
   }
 
   // 计时结果只在用户确认后进入原有打卡。合并前再次核对备注、时长和另一页的修改。
   function practiceSource(key) {
+    alignDay();
     const record=state.records[key]||null;
-    const today=key===getTodayKey();
+    const today=key===currentDay;
     const editing=today && record && inlineRecord;
-    if (editing && JSON.stringify(record)!==JSON.stringify(inlineRecord))
+    if (editing && !drafts.same(record,inlineRecord))
       return {error:'今天的记录刚有变化，请先收起首页的备注再核对。'};
-    let info=record || {};
-    let note=noteOf(record);
-    if (today && (!record||editing)) {
+    const memo=drafts.forPractice(key,record);
+    if(memo?.error)return memo;
+    let info=record || {},note=noteOf(record);
+    if (memo){
+      if (today && (editing||homePending()))return {error:'今天还留有一份小记，请先在首页核对。'};
+      info=memo.info;
+      note=memo.note;
+    } else if (today && (!record||editing)) {
       info=(record?doneEditor:pending).read();
       if (!info) return {error:'请先修正首页备注里的分钟数，再回来保存。'};
       note=$(record?'today-edit-input':'today-note-input').value;
     }
-    return {record,note,sports:rabbitDiary.tags(info),minutes:rabbitDiary.minutes(info),
+    return {record,note,sports:rabbitDiary.tags(info),minutes:rabbitDiary.minutes(info),entry:memo?.entry,
       version:JSON.stringify([record,info,note])};
   }
 
@@ -994,6 +1068,7 @@
       if (key===getTodayKey()) clearDraft();
       else toDate(key);
     }
+    drafts.drop(source.entry);
     return true;
   }
 
@@ -1154,7 +1229,6 @@
   function bindEvents() {
     bindBoutique();
     // 在本地午夜换日。主屏幕应用在后台可能被暂停，返回时再核对一次。
-    let currentDay = getTodayKey();
     let hiddenAt = 0;
     let clockTimer;
     function refreshDate() {
@@ -1163,21 +1237,7 @@
         hiddenAt = Date.now();
         return;
       }
-      const today = getTodayKey();
-      if (currentDay !== today) {
-        currentDay = today;
-        clearDraft();
-        endInline();
-        if ($('friends').open) $('friends').close();
-        if ($('studio').open) $('studio').close();
-        if ($('backup').open) $('backup').close();
-        if ($('journal').open) $('journal').close();
-        closeBackfillModal();
-        if ($('name-dialog')?.open) $('name-dialog').close();
-        if ($('boutique').open) $('boutique').close();
-        selectToday();
-        renderAll();
-      }
+      alignDay();
       clearTimeout(speechTimer);
       $('mascot-speech').textContent = greeting();
       if (hiddenAt && Date.now() - hiddenAt >= 30 * 60 * 1000 && !document.querySelector('dialog[open]')) {
@@ -1193,13 +1253,34 @@
     document.addEventListener('visibilitychange', refreshDate);
     window.addEventListener('pageshow', refreshDate);
     refreshDate();
-    $('add-note-btn').addEventListener('click', () => setMemoOpen($('memo-wrap').classList.contains('hidden')));
+    // 手指在 23:59:59 落下、次日才松开时，也不能把旧操作用在新日期。
+    for (const id of ['checkin-today-btn','today-save-note-btn','undo-today-btn','add-note-btn','toggle-edit-note-btn']) {
+      const control=$(id);
+      let pressedOn;
+      control.addEventListener('pointerdown',()=>{pressedOn=currentDay;});
+      control.addEventListener('pointercancel',()=>{pressedOn=null;});
+      control.addEventListener('click',event=>{
+        const held=pressedOn;
+        pressedOn=null;
+        if(!event.detail||!held||held===getTodayKey())return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        alignDay();
+        showToast('日期刚刚更新，请核对后再点一次。',4400);
+      },true);
+    }
+    $('add-note-btn').addEventListener('click', () => {
+      if(!confirmCurrentDay())return;
+      if(!homePending()&&drafts.first(currentDay))return openBackfillModal(currentDay);
+      setMemoOpen($('memo-wrap').classList.contains('hidden'));
+    });
     $('mascot-wrap').addEventListener('click', pet);
     window.addEventListener('storage', e => {
       if (e.key === NAME_KEY) return readName();
       if (e.key !== STORAGE_KEY && e.key !== null) return;
       finishDraw();
       loadData();
+      syncEditors();
       renderAll();
       if ($('boutique').open) showPanel($('boutique').dataset.panel === 'closet' ? 'closet' : 'gacha');
     });
@@ -1212,7 +1293,9 @@
     });
 
     $('toggle-edit-note-btn').addEventListener('click', () => {
-      if (inlineRecord) { endInline(); renderTodayCard(); return; }
+      if (!confirmCurrentDay()) return;
+      if (inlineRecord) { shelveInline(currentDay); renderTodayCard(); return; }
+      if (drafts.first(currentDay))return openBackfillModal(currentDay);
       const rec = state.records[getTodayKey()];
       if (!rec) return;
       inlineRecord=rec;
@@ -1225,7 +1308,8 @@
     });
 
     function saveTodayNote() {
-      const todayKey = getTodayKey();
+      if (!confirmCurrentDay())return;
+      const todayKey=currentDay;
       if (!inlineRecord) return;
       if (JSON.stringify(state.records[todayKey])!==JSON.stringify(inlineRecord)) {
         showToast('记录刚有变化，请收起后再核对。',4300);
@@ -1248,7 +1332,9 @@
       }
     });
 
-    $('undo-today-btn').addEventListener('click', () => undoCheckin(getTodayKey()));
+    $('undo-today-btn').addEventListener('click', () => {
+      if(confirmCurrentDay())undoCheckin(currentDay);
+    });
 
     // Calendar navigation
     $('cal-prev-btn').addEventListener('click', () => turnMonth(-1));
@@ -1296,9 +1382,14 @@
     $('day-note-input').addEventListener('keydown',e=>{
       if (e.key==='Enter' && !e.isComposing && e.keyCode!==229) {e.preventDefault();confirmBackfill();}
     });
-    $('day-modal').addEventListener('cancel', () => { state.modalDate = null; editingRecord=null; });
+    $('day-modal').addEventListener('cancel', e=>{e.preventDefault();closeBackfillModal();});
+    $('day-exercise').addEventListener('click',updateDraftButton);
+    $('day-exercise').addEventListener('input',updateDraftButton);
+    $('day-note-input').addEventListener('input',updateDraftButton);
     $('day-modal').addEventListener('click', (e) => {
-      if (e.target === $('day-modal')) closeBackfillModal();
+      if(e.target!==$('day-modal'))return;
+      const r=e.target.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeBackfillModal();
     });
   }
 
@@ -1307,7 +1398,8 @@
     if (backup.open && (backup.dataset.stage!=='input'|| $('backup-pass').value ||
         $('backup-again').value || $('backup-file').files.length ||
         $('backup-inputs').getAttribute('aria-busy')==='true'))return '请先保存好备份或退出这次操作。';
-    if (pending.hasValue() || $('today-note-input').value.trim() || inlineRecord ||
+    if (drafts.any())return '还有暂存的小记，请先保存或放弃草稿。';
+    if (homePending() || inlineRecord ||
         $('day-modal').open) return '还有正在编辑的小记，请先保存或收起。';
     // 面板关闭后可能停在上次的画面，首页按钮始终同步真实计时状态。
     if (['running','paused','review'].includes($('open-coach').dataset.phase))

@@ -20,16 +20,16 @@
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
   <script src="./js/park.js"></script>
-  <link rel="stylesheet" href="./css/style.css?v=24">
-  <link rel="stylesheet" href="./css/park.css?v=24">
-  <link rel="stylesheet" href="./css/journal.css?v=24">
-  <link rel="stylesheet" href="./css/closet.css?v=24">
-  <link rel="stylesheet" href="./css/garden.css?v=24">
-  <link rel="stylesheet" href="./css/coach.css?v=24">
-  <link rel="stylesheet" href="./css/backup.css?v=24">
-  <link rel="stylesheet" href="./css/studio.css?v=24">
-  <link rel="stylesheet" href="./css/friends.css?v=24">
-  <link rel="stylesheet" href="./css/offline.css?v=24">
+  <link rel="stylesheet" href="./css/style.css?v=25">
+  <link rel="stylesheet" href="./css/park.css?v=25">
+  <link rel="stylesheet" href="./css/journal.css?v=25">
+  <link rel="stylesheet" href="./css/closet.css?v=25">
+  <link rel="stylesheet" href="./css/garden.css?v=25">
+  <link rel="stylesheet" href="./css/coach.css?v=25">
+  <link rel="stylesheet" href="./css/backup.css?v=25">
+  <link rel="stylesheet" href="./css/studio.css?v=25">
+  <link rel="stylesheet" href="./css/friends.css?v=25">
+  <link rel="stylesheet" href="./css/offline.css?v=25">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -189,6 +189,12 @@
           </div>
         </div>
       </section>
+
+      <button type="button" id="resume-draft" aria-haspopup="dialog" hidden>
+        <svg width="24" height="24" aria-hidden="true"><use href="#icon-notebook"/></svg>
+        <span id="draft-label" aria-live="polite"></span>
+        <strong>继续写</strong><svg width="15" height="15" aria-hidden="true"><use href="#book-back"/></svg>
+      </button>
 
       <section class="calendar-card" aria-label="打卡日历">
         <div class="calendar-header">
@@ -502,12 +508,18 @@
       <svg class="modal-heart" width="36" height="34" aria-hidden="true"><use href="#heart"/></svg>
       <h3 class="modal-title" id="day-modal-title" tabindex="-1" autofocus>运动记录</h3>
       <p class="modal-desc" id="day-modal-desc" role="status"></p>
+      <div id="draft-review" hidden>
+        <strong>当前记录</strong>
+        <p id="draft-saved-content"></p>
+        <label><input type="checkbox" id="review-draft"><span id="draft-accept"></span></label>
+      </div>
       <div id="day-exercise"></div>
       <input type="text" class="cute-input" id="day-note-input" maxlength="60" placeholder="写点备注（选填）" autocomplete="off" aria-label="这天的运动备注" enterkeyhint="done">
       <div class="modal-actions">
         <button type="button" class="soft-gray-btn" id="day-modal-cancel">取消</button>
         <button type="button" class="soft-pink-btn primary-sm" id="day-modal-confirm">确认打卡</button>
       </div>
+      <button type="button" id="discard-draft" hidden>放弃草稿</button>
     </div>
   </dialog>
 
@@ -604,27 +616,28 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=24"></script>
-  <script src="./js/palette.js?v=24"></script>
-  <script src="./js/outfits.js?v=24"></script>
-  <script src="./js/props.js?v=24"></script>
+  <script src="./js/tailor.js?v=25"></script>
+  <script src="./js/palette.js?v=25"></script>
+  <script src="./js/outfits.js?v=25"></script>
+  <script src="./js/props.js?v=25"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=24"></script>
-  <script src="./js/daydream.js?v=24"></script>
-  <script src="./js/tricks.js?v=24"></script>
-  <script src="./js/bunny.js?v=24"></script>
-  <script src="./js/diary.js?v=24"></script>
-  <script src="./js/botany.js?v=24"></script>
-  <script src="./js/fauna.js?v=24"></script>
-  <script src="./js/friends.js?v=24"></script>
-  <script src="./js/garden.js?v=24"></script>
-  <script src="./js/prints.js?v=24"></script>
-  <script src="./js/studio.js?v=24"></script>
-  <script src="./js/journal.js?v=24"></script>
-  <script src="./js/coach.js?v=24"></script>
-  <script src="./js/archive.js?v=24"></script>
-  <script src="./js/backup.js?v=24"></script>
-  <script src="./js/offline.js?v=24"></script>
-  <script src="./js/app.js?v=24"></script>
+  <script src="./js/recess.js?v=25"></script>
+  <script src="./js/daydream.js?v=25"></script>
+  <script src="./js/tricks.js?v=25"></script>
+  <script src="./js/bunny.js?v=25"></script>
+  <script src="./js/diary.js?v=25"></script>
+  <script src="./js/botany.js?v=25"></script>
+  <script src="./js/fauna.js?v=25"></script>
+  <script src="./js/friends.js?v=25"></script>
+  <script src="./js/garden.js?v=25"></script>
+  <script src="./js/prints.js?v=25"></script>
+  <script src="./js/studio.js?v=25"></script>
+  <script src="./js/journal.js?v=25"></script>
+  <script src="./js/coach.js?v=25"></script>
+  <script src="./js/archive.js?v=25"></script>
+  <script src="./js/backup.js?v=25"></script>
+  <script src="./js/offline.js?v=25"></script>
+  <script src="./js/drafts.js?v=25"></script>
+  <script src="./js/app.js?v=25"></script>
 </body>
 </html>

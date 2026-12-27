@@ -181,3 +181,30 @@
 .year-sports { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-evenly; margin-top:14px; padding:10px 0; gap:6px; color:var(--ink-sub); font-size:12px; border-top:1px dashed var(--line); }
 .year-sports span { display:inline-flex; align-items:center; gap:3px; }
 .year-sports svg { width:18px; height:18px; }
+
+/* 只在有未保存的运动小记时出现。 */
+#resume-draft:not([hidden]) {
+  width:100%; min-height:46px; margin:15px 0 0;
+  display:flex; gap:6px; align-items:center; text-align:left;
+  background:var(--porcelain); color:var(--ink-main);
+  border-radius:18px; box-shadow:var(--shadow-card);
+  border:1px solid var(--line); padding:6px 10px;
+  font-size:14px; line-height:1.45;
+}
+#resume-draft:not([hidden]) + .calendar-card { margin-top:13px; }
+#resume-draft strong { margin-left:auto; color:var(--pink-deep); white-space:nowrap; }
+#resume-draft svg { flex:none; }
+#resume-draft svg:last-child { transform:rotate(180deg); color:var(--pink-deep); }
+#discard-draft { margin:7px 0 -7px; color:var(--ink-sub); min-height:44px; padding:5px 10px; font-size:13px; }
+#draft-review {
+  font-size:13px; color:var(--ink-sub); background:var(--rim); border-radius:15px;
+  margin:0 0 10px; padding:9px 11px 2px; text-align:left; line-height:1.55;
+}
+#draft-review p { overflow-wrap:anywhere; margin-top:3px; }
+#draft-review label { display:flex; align-items:center; gap:7px; min-height:44px; color:var(--ink-main); font-weight:650; }
+#draft-review input { appearance:auto; flex:none; width:18px; height:18px; accent-color:var(--pink-deep); }
+#day-modal-title:focus { outline:none; }
+#day-modal-confirm:disabled { opacity:.55; }
+@media(max-width:360px) {
+  #resume-draft:not([hidden]) { gap:4px; font-size:13px; padding-inline:8px; }
+}

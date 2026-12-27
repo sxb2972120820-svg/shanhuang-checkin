@@ -28,6 +28,13 @@ const rabbitDiary = (() => {
     return [words + (selected.length > limit ? '等' : ''),minutes(rec) ? minutes(rec) + ' 分钟' : ''].filter(Boolean).join(' · ');
   }
 
+  function parseMinutes(value) {
+    const text=value.normalize('NFKC').trim();
+    if (!text) return 0;
+    const n=Number(text);
+    return /^\d+$/.test(text)&&minutes({minutes:n})?n:null;
+  }
+
   function editor(id) {
     const root = document.getElementById(id);
     root.className = 'exercise-editor';
@@ -67,10 +74,19 @@ const rabbitDiary = (() => {
       amount.value = String(minutes(rec) || '');
       preview();
     }
+    function snapshot(note) {
+      const sports=buttons.filter(b => b.getAttribute('aria-pressed')==='true').map(b => b.dataset.sport);
+      return {sports,amount:amount.value,note};
+    }
+    function resume(raw) {
+      reset(raw);
+      amount.value=raw.amount;
+      preview();
+    }
     function read() {
-      const sports = buttons.filter(b => b.getAttribute('aria-pressed')==='true').map(b => b.dataset.sport);
-      const text = amount.value.normalize('NFKC').trim();
-      if (text && (!/^\d+$/.test(text) || !minutes({ minutes: Number(text) }))) {
+      const {sports}=snapshot();
+      const n=parseMinutes(amount.value);
+      if (n===null) {
         error.textContent = '分钟数请填 1 到 1440 的整数，也可以留空';
         amount.setAttribute('aria-invalid','true');
         amount.focus();
@@ -78,10 +94,10 @@ const rabbitDiary = (() => {
       }
       const fields = {};
       if (sports.length) fields.sports = sports;
-      if (text) fields.minutes = Number(text);
+      if (n) fields.minutes = n;
       return fields;
     }
-    return { reset, read, root, hasValue: () => !!(amount.value || root.querySelector('[data-sport][aria-pressed=true]')) };
+    return { reset, read, snapshot, resume, root, hasValue: () => !!(amount.value || root.querySelector('[data-sport][aria-pressed=true]')) };
   }
 
   function change(rec,fields,note) {
@@ -129,5 +145,5 @@ const rabbitDiary = (() => {
       if (e.detail && performance.now()<until) { e.stopImmediatePropagation(); e.preventDefault(); }
     },true);
   }
-  return { kinds, tags, minutes, describe, glyph, editor, summary, change, swipe };
+  return { kinds, tags, minutes, parseMinutes, describe, glyph, editor, summary, change, swipe };
 })();
