@@ -268,7 +268,25 @@ svg { display: block; }
 }
 .done-banner, .subtle-links { display: flex; justify-content: center; align-items: center; gap: 8px; }
 .done-check-badge { border-radius: 50%; width: 23px; background: #439d7b; color: #fff; font-weight: 800; }
+.done-banner { position: relative; }
 .done-banner time { font-size: 13px; color: var(--ink-sub); }
+/* 只在真正新增扭蛋机会后出现。左右两边预留空间，淡出时打卡时间留在原位。 */
+#today-bonus { position: absolute; right: 0; }
+#today-bonus:not(:empty) {
+  font-weight: 730; font-size: 12px; line-height: 20px;
+  white-space: nowrap; color: var(--pink-deep); background: var(--rose-wash);
+  padding-inline: 6px; border-radius: 12px; pointer-events: none;
+  animation: show-bonus 2.8s ease-out both;
+}
+@keyframes show-bonus { 0% { opacity: 0; } 8%, 86% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-width: 350px) {
+  .done-banner { gap: 5px; }
+  #today-bonus:not(:empty) { padding-inline: 3px; font-size: 11px; }
+}
+@media (max-width: 309px) {
+  .done-banner { flex-wrap: wrap; }
+  #today-bonus:not(:empty) { position: static; }
+}
 .subtle-links { font-size: 13px; color: #896763; }
 .subtle-links button { padding: 0 8px; min-height: 38px; }
 .subtle-links button:first-child { color: var(--pink-deep); font-weight: 650; }

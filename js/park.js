@@ -145,10 +145,11 @@ const parkPainting = (() => {
     set('rose-wash', blend('fff0f0', 'fbe1ee', dim));
     set('mild', blend('fff8ef', 'f2eafb', dim));
     set('pink-deep', blend('b33458', '9e2752', dim));
-    set('strawberry', blend('ef5474', 'db466b', dim));
-    set('button-top', blend('ff8396', 'fc7d9c', dim));
-    set('button-base', blend('f35373', 'de456f', dim));
-    set('button-edge', blend('d94464', 'af375e', dim));
+    set('strawberry', blend('d3365b', 'c3315a', dim));
+    set('button-top', blend('fb7390', 'ee698b', dim));
+    set('button-ink', blend('c92e53', 'b52754', dim));
+    set('button-base', blend('ef506e', 'dc426b', dim));
+    set('button-edge', blend('bc2b51', 'a72951', dim));
     set('shade', blend('a96a62', '3b345c', dim));
     set('shade-x', (direction * (3 + 7 * gold)).toFixed(2) + 'px');
     set('shade-size', (1 + gold * .33).toFixed(3));

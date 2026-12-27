@@ -17,12 +17,12 @@ const bunnyDaydream = (() => {
     function postpone(now) {
       due = Math.max(nextAllowed, now + 15000 + random() * 8000);
     }
-    function take(now, outfit, hour, home = false, done = false) {
+    function take(now, outfit, hour, home = false, done = false, season) {
       if (now < due) return null;
       let kind = 'daydream', activity;
       if (home && done && now >= nextRest) {
         kind = 'recess';
-        activity = bunnyRecess.choose(outfit,hour,random);
+        activity = bunnyRecess.choose(outfit,hour,random,season);
       } else if (outfit === lastOutfit && lastKind === 'daydream') {
         const options = ['scratch', 'crown', 'wind', 'catch'];
         if (home && !done) options.push('warmup');

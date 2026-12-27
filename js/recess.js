@@ -1,5 +1,5 @@
 /* 珊皇炼体阁 · 小兔下班后的生活
-   只在今天已打卡的首页偶遇。凳面、衣摆和两条腿分别取样，坐稳才让脚尖离地。
+   在已打卡的首页或陪练的长休息里偶遇。凳面、衣摆和两条腿分别取样，坐稳才让脚尖离地。
    使用原画 627 × 627 坐标，不读写打卡或衣橱。 */
 const bunnyRecess = (() => {
   'use strict';
@@ -46,13 +46,65 @@ const bunnyRecess = (() => {
     spell:    ['frill',505, 33, 11, 47, 25, 20, 'rest', 78,  92],
     lily:     ['gown', 571, 55, 15, 35, 17, 11, 'rest', 61,  92]
   };
-  function choose(id, hour, random) {
+  function choose(id, hour, random, season) {
     const usual = looks[id]?.[7] || 'rest';
     if (usual === 'nap' || ((hour < 5 || hour >= 21) && random() < .68)) return 'nap';
     // 汽水、抹茶和奶茶都用自己手里的杯子。礼服、花束和玩具保留在手上。
     if (usual === 'tea' || usual === 'hug') return usual;
+    // 只换掉部分原有的坐姿。夏天扇风，冬天暖爪，夜间先保留打盹的机会。
+    if (season==='summer' && random()<.36) return 'fan';
+    if (season==='winter' && random()<.29) return 'warm';
     if (usual === 'rest') return random() < .17 ? 'towel' : 'rest';
     return random() < .72 ? usual : (usual === 'water' ? 'towel' : 'water');
+  }
+
+  // 只跟随眼前这一组，不从已过去的计时里补动作。页面内共用间隔，收起再打开也不会催促播放。
+  function intervals() {
+    let previous, pending, allowed=0, shortCount=0, longCount=0;
+    function clear() {
+      previous=pending=null;
+    }
+    function watch(block,now) {
+      if(block===previous)return;
+      const was=previous;
+      previous=block;
+      if(!block||block.step!=='rest') {
+        pending=null;
+        return;
+      }
+      if(was?.round===block.round&&was.id===block.id&&was.step==='rest')return;
+      pending=null;
+      const length=block.length;
+      if(was?.step!=='work'||was.id!==block.id||was.round!==block.round||
+        length<8000||block.left<length-1400||now<allowed)return;
+      const long=length>=20000;
+      const gap=long?Math.min(5650,.12*length):1750;
+      pending={long,due:now+gap};
+    }
+    function take(now,id,season) {
+      if(!pending||now<pending.due)return null;
+      const {due,long}=pending;
+      pending=null;
+      if(now>due+1750||previous.until-Date.now()<(long?duration*1000+2200:4370))return null;
+      const snow=season==='winter';
+      const hot=season==='summer'||season==='spring';
+      const i=long?longCount++:shortCount++;
+      let kind,activity;
+      if(long) {
+        kind='recess';
+        const habit=looks[id]?.[7]||'rest';
+        const favorite=habit==='nap'?'hug':habit;
+        const weather=snow?'warm':hot?'fan':'rest';
+        const choices=[...new Set(favorite==='rest'?[weather,'towel','rest']:[favorite,weather,'towel','rest'])];
+        activity=choices[i%choices.length];
+      } else {
+        kind=snow?'warm':'cool';
+      }
+      // 让动作结束后至少安静四十五秒。连续几组短间歇只出现一次。
+      allowed=now+(long?duration*1000:3300)+45000;
+      return {kind,activity,side:i%2?-1:1,start:now,outfit:id,speed:1,idle:true,interval:true};
+    }
+    return {watch,take,clear};
   }
 
   // 三次缓入缓出连接各个支撑姿势，左右脚落地时间错开。
@@ -185,6 +237,37 @@ const bunnyRecess = (() => {
       p.lookY += 1.7*at(3.46,3.79,4.79,5.2);
       p.rightEar -= 4.2*gulp;
       close(5.21,5.62,6.68,7.09);
+    } else if (mode === 'warm') {
+      warm((t-3.82)*.72,side,p,true);
+    } else if (mode === 'fan') {
+      // 先垂下手去拿小风扇，靠到脸颊的外侧。耳尖和衣摆在风停后再落下。
+      const hold = at(3.06,3.92,8.31,9.15);
+      const raise = at(3.84,5.04,7.21,8.38);
+      const breeze = at(4.82,5.67,7.27,8.12);
+      const flutter = Math.sin((t-5.26)*6.08)*breeze;
+      const float = Math.sin((t-5.41)*3.6)*breeze;
+      const wrist = at(4.32,5.05,5.18,5.78) - .68*at(6.14,6.88,7.23,7.84);
+      // 耳机、连帽和头纱比脸颊宽。肘部多伸一点，风扇和配饰之间留一条缝。
+      const extra = (id==='lily'?1.24:['dance','rain','teddy'].includes(id)?1:.27)*raise;
+      p.leftArm = mix(p.leftArm,-69+28*raise+12.8*extra+2.1*float,hold);
+      p.elbow = mix(p.elbow,-28+66*raise-21*extra-3.4*float,hold);
+      p.wave = mix(p.wave,6-17*raise-10*extra+6*wrist,hold);
+      p.fan = at(3.47,4.11,8.06,8.59);
+      p.spin = p.fan ? 1.69*ramp(t,4.67,7.92) : 0;
+      p.wind = breeze;
+      p.fanTilt = -46*hold+53*raise-(id==='lily'?22.5:15.2)*extra+3.5*wrist+2.1*float;
+      p.lookX -= 2.51*at(3.45,4.07,4.93,5.56);
+      p.lookY += 1.9*at(3.43,4.01,4.22,4.92);
+      p.tilt += 2.82*breeze-2.31*raise+.61*float;
+      p.nod += -3.13*breeze+2.1*at(7.44,7.84,8.19,8.62);
+      p.leftEar += 7.33*at(5.17,5.97,7.34,8.34)+1.7*float;
+      p.rightEar += 3.96*at(5.32,6.25,7.59,8.43)+.78*flutter;
+      p.flap += 3.8*breeze+1.29*flutter;
+      p.hem += .63*float;
+      p.flutter += 5.74*breeze+1.1*flutter;
+      p.trail += 3.52*breeze+1.27*float;
+      p.blush += .23*breeze;
+      close(5.21,5.86,7.16,7.67,.78);
     } else if (mode === 'towel') {
       const take = at(3.14,4.08,7.69,8.83);
       const dab = at(4,5.29,6.51,7.78);
@@ -242,8 +325,9 @@ const bunnyRecess = (() => {
     p.blink *= 1 - perk;
     p.lookX *= 1 - perk;
     p.lookY *= 1 - perk;
-    p.nod = mix(p.nod, -2.1, perk*(1-p.sip*.87));
-    p.tilt *= 1 - .7*perk;
+    const contact = Math.max(p.purse||0,p.fan||0);
+    p.nod = mix(p.nod, -2.1, perk*(1-Math.max(p.sip,contact)*.87));
+    p.tilt *= 1 - .7*perk*(1-contact);
     p.leftEar = mix(p.leftEar,5.7,perk);
     p.rightEar = mix(p.rightEar,-5,perk);
     p.blush = mix(p.blush,.91,perk);
@@ -342,7 +426,7 @@ const bunnyRecess = (() => {
 
   // 下班的小用品。坐下后从凳边拿起，抓握点取自左腕；方向不随翻腕倒置。
   function hand(ctx,p,angle,targets,scale,pad) {
-    if (!p.flask && !p.towel) return;
+    if (!p.flask && !p.towel && !p.fan) return;
     ctx.save();
     ctx.lineCap = ctx.lineJoin = 'round';
     const { shape, oval, stroke } = brush(ctx);
@@ -378,6 +462,41 @@ const bunnyRecess = (() => {
       oval(-2,-4,1.7,1.3,'#fff9df');
       // 手指压在水壶前面。
       shape('M-32-4Q-32-17-21-14Q-13-13-14-4Q-14 6-24 10Q-32 9-32-4Z','#fff9f2','#b47260',2.2);
+    }
+    if (p.fan) {
+      // 薄荷色机身，前罩下是一朵旋转的小雏菊。手爪盖住握柄，风从脸颊一侧吹出。
+      ctx.globalAlpha *= ramp(p.fan,.06,.74);
+      ctx.rotate((p.fanTilt-4)*rad);
+      ctx.scale(.87+.13*p.fan,.87+.13*p.fan);
+      const rim='#51817f';
+      shape('M-10-39Q-12-4-8 14Q-1 19 8 14Q12-16 11-38Z',
+        colors(ctx,-10,0,11,0,['#69bdb5','#d6fff1','#9be3d1']),rim,2.6);
+      shape('M-18-9Q-12-15 1-12Q10-10 6-1Q3 3-2 4L-12 6Q-19 6-18-9Z','#fff9f0','#b57259',2.2);
+      oval(0,-19,3.8,3.8,'#ffb1aa','#ad705f',1.7);
+      ctx.translate(0,-57);
+      ctx.scale(.94-.13*p.wind,1);
+      oval(-3,1,34.7,34.8,'#85cdbb',rim,3);
+      oval(0,0,34,34,colors(ctx,0,-34,0,33,['#f6fff2','#aeefd9','#70c4b6']),rim,2.5);
+      oval(0,0,28,28,colors(ctx,-18,-23,21,18,['#64b8ac','#a8ead4']),'#609889',2);
+      ctx.save();
+      ctx.rotate(p.spin*2*Math.PI);
+      for(let i=0;i<5;i++){
+        ctx.rotate(2*Math.PI/5);
+        shape('M-5-5C-10-11-10-26 1-26C12-26 10-12 4-5Z','#fffbea','#f3d6a7',1.6);
+      }
+      ctx.restore();
+      oval(0,0,9.3,9.3,'#ffcb76','#bf8356',2.1);
+      oval(-2.7,-3.6,3,2.3,'#fff4c5');
+      stroke('M-28-11Q-23-25-9-29M-2-30L1-30','#fffef3',3.4);
+      if(p.wind){
+        const u = p.spin*Math.PI*2;
+        ctx.globalAlpha *= .91*p.wind;
+        ctx.translate(40+3*Math.sin(u),-8+2*Math.cos(u));
+        ctx.scale(.62+.38*p.wind,1);
+        const air = 'M2-4Q12-5 20-11M4 6Q20 7 29 3';
+        stroke(air,'#6da99399',5.2);
+        stroke(air,'#efffff',3.2);
+      }
     }
     if (p.towel) {
       ctx.globalAlpha *= ramp(p.towel,.02,.74);
@@ -636,6 +755,91 @@ const bunnyRecess = (() => {
     ctx.restore();
   }
 
+  // 冬天收拢爪尖，哈一口气。站姿和坐姿沿用同一支手臂，袖口也跟过来。
+  function warm(t,side,p,seated=false) {
+    const at = (a,b,c,d) => ramp(t,a,b)*(1-ramp(t,c,d));
+    const take = at(.04,.96,2.24,3.14);
+    const aim = at(.27,1.13,1.92,2.82);
+    const draw = at(.2,.79,.93,1.52);
+    const blow = at(.76,1.15,1.71,2.17);
+    const release = at(1.22,1.85,2.06,2.91);
+    const trail = at(.48,1.23,2.26,3.26);
+    const smile = at(1.13,1.34,1.99,2.43);
+    if(!seated) {
+      p.day = at(0,.24,3.06,3.29);
+      p.front = ramp(take,0,.37);
+      p.fist = .41*take;
+      p.rightArm = 5.8*aim;
+      p.torso = -1.12*aim;
+      p.sway = .71*side*aim;
+      p.rise = -2.76*draw + .74*release;
+    }
+    p.leftArm = mix(p.leftArm,-23-1.67*release,take);
+    p.elbow = mix(p.elbow,116.3+1.25*blow,take);
+    p.wave = mix(p.wave,5+4.9*release,take);
+    p.tilt -= 4.32*aim;
+    p.nod += 5.42*aim-1.94*draw+2.04*release;
+    p.leftEar -= 6.1*trail;
+    p.rightEar += 5.72*trail;
+    p.lookX -= 2.04*at(.26,.63,1.11,1.33);
+    p.lookY += 1.97*at(.29,.71,1.16,1.38);
+    p.hum = Math.max(p.hum,at(.54,.91,2.14,2.63));
+    p.purse = .85*blow;
+    if(t>.95&&t<2.41)p.mist = (t-.95)/1.46;
+    p.blush += .4*aim;
+    p.blink = Math.max(p.blink,smile);
+    p.smile = Math.max(p.smile,.62*smile);
+    p.trail -= 1.53*trail;
+    p.flutter -= 1.37*trail;
+  }
+  function mist(ctx,p,{mouth,hello}) {
+    const t=p.mist;
+    if(!mouth||!hello||t<=.001||t>=.999)return;
+    const drift = ramp(t,.23,1);
+    const reach = .19+.38*ramp(t,0,.6);
+    const x=mix(mouth[0],hello[0],reach)-31*drift;
+    const y=mix(mouth[1],hello[1]-10,reach)-14*drift+2.54*Math.sin(Math.PI*t);
+    const width=.36+.95*t;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(.07-.42*drift);
+    ctx.scale(width,width);
+    ctx.globalAlpha*=.78*ramp(t,0,.21)*(1-ramp(t,.46,1));
+    const {shape}=brush(ctx);
+    shape('M16 2C19 11 6 14 1 10C-6 18-20 12-16 4C-24 2-19-10-11-8C-8-17 6-15 8-7C18-9 20-2 16 2Z',
+      colors(ctx,0,-13,0,12,['#ffffff','#fffdfa','#d7effe']),'#87b6d2',1.8);
+    ctx.restore();
+  }
+
+  // 组间时间较短，站着放松肩膀，轻轻给脸颊扇两下风。
+  function cool(t,side,p) {
+    const at = (a,b,c,d) => ramp(t,a,b)*(1-ramp(t,c,d));
+    const take = at(.08,.83,2.21,3.08);
+    const lean = at(.33,1.11,2.19,3.14);
+    const wave = at(.74,.99,1.03,1.32) + .74*at(1.38,1.65,1.7,2.1);
+    const trail = at(.86,1.25,1.28,1.66)+.76*at(1.55,1.94,2.03,2.52);
+    const ease = at(1.08,1.92,2.08,2.88);
+    p.day = at(0,.28,2.91,3.28);
+    p.front = ramp(take,0,.37);
+    p.leftArm = -18.3*take+1.67*wave;
+    p.elbow = 39*take+6.7*wave;
+    p.wave = 3.4*take+13*wave-3.2*trail;
+    p.rightArm = 6.2*take;
+    p.sway = side*.94*lean;
+    p.rise = -4.2*at(.11,.98,1.23,2.32)+1.15*ease;
+    p.torso = 1.31*side*lean;
+    p.lookX = -1.73*at(.15,.7,.85,1.21);
+    p.tilt = -3.8*lean+1.75*trail;
+    p.nod = -2.72*lean+3.74*ease;
+    p.leftEar = -4.31*lean+5.2*trail;
+    p.rightEar = 3.25*lean+.71*trail;
+    p.trail = 1.72*trail;
+    p.blush = .54*lean;
+    p.blink = at(.8,1.17,1.97,2.41);
+    p.smile = .79*p.blink;
+    p.flutter = 2.51*trail;
+  }
+
   // 打卡前偶尔抻腕、点脚，替换一次原来的静候动作。
   function warmup(t,side,p) {
     const at = (a,b,c,d) => ramp(t,a,b)*(1-ramp(t,c,d));
@@ -668,6 +872,9 @@ const bunnyRecess = (() => {
     if (!from.flask) p.drink *= release;
     p.flask *= 1-ramp(t,.31,.61);
     p.towel *= 1-ramp(t,.4,.68);
+    p.fan *= 1-ramp(t,.22,.57);
+    p.wind *= 1-ramp(t,0,.21);
+    p.spin = from.spin;
     p.stool = from.stool*(1-ramp(t,.96,1.54));
     p.seat = from.seat*hip;
     p.press = from.press*hip + from.seat*2.1*Math.sin(ramp(t,.02,.56)*Math.PI);
@@ -679,5 +886,5 @@ const bunnyRecess = (() => {
     p.nod += 3.2*from.seat*Math.sin(ramp(t,.08,.89)*Math.PI);
     p.recess = Math.max(p.recess,from.recess*(1-ramp(t,.43,1.22)));
   }
-  return { duration, choose, pose, notice, warmup, leave, sitY, stool, legs, dress, hand };
+  return { duration, choose, intervals, pose, cool, warm, mist, notice, warmup, leave, sitY, stool, legs, dress, hand };
 })();

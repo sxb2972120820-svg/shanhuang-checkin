@@ -207,7 +207,7 @@ const bunnyDuet=(()=>{
   // 休息时不打断坐下、晃脚和起身。手里有水杯或毛巾时继续保持接触点。
   function seated(p,id,t){
     if(t<=0||t>=2.88||!p.seat)return;
-    const guard=p.seat*(1-Math.max(p.drink,p.sip,p.wipe))*(1-p.blink*.7);
+    const guard=p.seat*(1-Math.max(p.drink,p.sip,p.wipe,p.fan||0,p.purse||0))*(1-p.blink*.7);
     const lean=arc(t,.08,.62,1.53,2.66)*guard;
     const twitch=arc(t,.43,.76,.91,1.37)*guard;
     p.lookX+=(-2.8-p.lookX)*lean;

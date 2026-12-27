@@ -62,7 +62,8 @@ html[data-season] { background: var(--zenith); }
 [data-season] .speech-bubble { box-shadow: 0 2px 0 #7c435329, 0 5px 14px #79474410; }
 [data-season] .speech-bubble::after { box-shadow: 2px 2px #7c43531e; }
 [data-season] .jelly-btn {
-  background: linear-gradient(var(--button-top), var(--button-base));
+  /* 字行落在颜色较深的中段，亮边和下沿继续保留原来的果冻光泽。 */
+  background: linear-gradient(var(--button-top), var(--strawberry) 27%, var(--button-ink) 70%, var(--button-base));
   border-color: var(--button-base);
   box-shadow: inset 0 2px #ffc0ccbf, 0 4px 0 var(--button-edge), 0 8px 16px #c63f632e;
 }
@@ -75,7 +76,7 @@ html[data-season] { background: var(--zenith); }
 [data-season] :is(.selected-day-bar, .month-hint) { border-color: var(--line); }
 [data-season] .selected-day-tag.done { color: #206c50; }
 [data-season] .date-heart { color: var(--strawberry); }
-[data-season] .cal-cell.future { color: color-mix(in srgb, var(--ink-sub) 62%, var(--paper)); }
+[data-season] .cal-cell.future { color: color-mix(in srgb, var(--ink-sub) 76%, var(--paper)); }
 [data-season] .cal-cell.today:not(.checked), [data-season] .month-count-pill { color: var(--pink-deep); }
 
 /* 衣橱与扭蛋结果共享首页画面，底部渐隐，避免杂色透到文字和衣片上。 */

@@ -17,7 +17,7 @@
 .studio-body { min-height:0; padding:0 15px 15px; text-align:center; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
 .studio-body::-webkit-scrollbar { display:none; }
 .print-types { display:flex; border-radius:16px; background:color-mix(in srgb,var(--line) 48%,var(--porcelain)); padding:3px; }
-.print-types button { min-height:37px; flex:1; font-weight:650; border-radius:14px; font-size:14px; color:var(--ink-sub); }
+.print-types button { min-height:37px; flex:1; font-weight:650; border-radius:14px; font-size:13px; color:var(--ink-sub); }
 .print-types [aria-pressed=true] { color:var(--pink-deep); background:var(--rim); box-shadow:0 2px 4px #9b52721f; }
 #studio-frame {
   display:grid; place-items:center; position:relative; isolation:isolate; border-radius:20px;
@@ -44,7 +44,11 @@
   box-shadow:var(--shadow-card); z-index:1;
 }
 #studio-loading { pointer-events:none; }
-#studio-frame[aria-busy=true] #studio-photo[src] { opacity:.87; }
+#studio-frame[aria-busy=true] #studio-photo[src] { opacity:.8; }
+/* 新一张尚未就绪时，长按也不要保存上一张。 */
+#studio-frame[aria-busy=true] :is(#studio-photo,#studio-zoom canvas) {
+  -webkit-touch-callout:none; pointer-events:none;
+}
 .shoot-tools { display:flex; gap:6px; }
 .shoot-tools button {
   flex:1; display:flex; gap:3px; justify-content:center; align-items:center; color:var(--ink-sub);
@@ -84,6 +88,7 @@
   .shoot-tools button { font-size:12px; gap:2px; }
   .shoot-tools svg { width:17px; }
   .studio-body { padding-inline:10px; }
+  .print-types button span { display:none; }
 }
 @media (max-height:655px) {
   #studio-frame { margin:6px 0; height:clamp(164px,calc(var(--room) - 274px),203px); }
@@ -116,8 +121,8 @@
 }
 @media (prefers-reduced-motion:reduce) { #studio[open] { animation:none; } }
 /* 月历卡和小景试拍沿用同一排拍照工具。 */
-#studio[data-print=calendar] #studio-zoom { aspect-ratio:4/5; width:auto; }
-#studio[data-print=calendar] :is(#studio-photo,#studio-zoom canvas) { border-radius:10px; }
+#studio:is([data-print=calendar],[data-print=seasons]) #studio-zoom { aspect-ratio:4/5; width:auto; }
+#studio:is([data-print=calendar],[data-print=seasons]) :is(#studio-photo,#studio-zoom canvas) { border-radius:10px; }
 #studio-scene svg { stroke:none; }
 #studio :is(.print-types,.shoot-tools) button { min-width:0; }
 #studio:is([data-print=park],[data-print=calendar]) .shoot-tools { gap:4px; }
@@ -144,6 +149,7 @@
 #choose-grid canvas { width:36px; height:36px; display:block; margin:0 auto 1px; }
 @media(max-width:368px),(max-height:480px) {
   #studio .print-types button { font-size:12px; }
+  #studio[data-print=seasons] .shoot-tools button { font-size:12px; }
   #studio:is([data-print=park],[data-print=calendar]) :is(#studio-tone,#studio-pose) svg {display:none;}
 }
 @media(max-width:322px){

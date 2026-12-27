@@ -42,7 +42,7 @@ const bunnyNuzzle=(()=>{
     const eyes=level('eyes',ease((age-69)/158)*(1-ease((out-38)/228)));
     const recoil=level('recoil',ease((out-306)/200)*(1-ease((out-514)/221)));
     // 杯口碰到嘴边或毛巾擦过颊边时不改变头和手的相对位置。
-    const contact=unit(Math.max(p.sip,p.wipe,p.drink));
+    const contact=unit(Math.max(p.sip,p.wipe,p.drink,p.fan||0,p.purse||0));
     const weight=nest*(1-.56*p.seat)*(1-contact);
     const side=state.face;
     const lag=state.ear-side;

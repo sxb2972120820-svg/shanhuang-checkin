@@ -43,7 +43,7 @@
 }
 #week-days button[aria-pressed=true] { border-color:#ee7794; color:#a62c54; background:#ffe8ed; }
 #week-days button[aria-current=date] small::before { content:""; display:inline-block; width:5px; height:5px; border-radius:50%; background:#ed6885; margin:0 2px 2px -7px; }
-#week-days button:disabled { color:#b09a94; }
+#week-days button:disabled { color:#9c817c; }
 #week-days small { display:block; font-size:11px; }
 #week-days b { display:block; font-size:15px; }
 #week-days button.lit b { color:#b53156; }

@@ -4,10 +4,10 @@ const rabbitStudio = (() => {
   const get=id=>document.getElementById(id);
   const $=key=>get('studio-'+key);
   const dialog=get('studio'), large=get('lightbox');
-  const labels={park:'公园壁纸',cream:'奶油壁纸',room:'花房合照',calendar:'月历卡'};
+  const labels={park:'公园壁纸',cream:'奶油壁纸',room:'花房合照',calendar:'月历卡',seasons:'四季拍贴'};
   const scenery=['season','rain','balloon','stars'];
   const names=['原景','彩虹','气球','星灯'];
-  let sky=0;
+  let sky=0,bouquet=0;
   const hours=['晨光','白天','夕阳','夜晚'];
   let app, preset, list=[], tones, style, pose, index, date, light,friend;
   let photoUrl, file, pending, timer, revision=0, drawing=false;
@@ -85,7 +85,7 @@ const rabbitStudio = (() => {
       const canvas=document.createElement('canvas');
       let temp;
       try {
-        await rabbitPrint.draw(canvas,task);
+        await rabbitPrint.draw(canvas,task,undefined,alive);
         if (!alive()) continue;
         // 不必等编码完成就能看到新造型。预览画布即将编码的原图。
         canvas.setAttribute('aria-hidden','true');
@@ -122,6 +122,10 @@ const rabbitStudio = (() => {
         image.dataset.year=String(task.date.getFullYear());
         image.dataset.scene=task.scene;
         if(task.style==='calendar')image.alt=task.date.getFullYear()+'年'+image.dataset.month+'月 · '+image.alt;
+        if(task.style==='seasons'){
+          image.dataset.bouquet=String(task.bouquet);
+          image.alt+=' · 春夏秋冬';
+        }
         image.dataset.print=task.style;
         image.dataset.friend=task.friend;
         if (task.friend!=='none') image.alt+='和'+rabbitFauna.names[task.friend];
@@ -178,12 +182,17 @@ const rabbitStudio = (() => {
     for (const btn of dialog.querySelectorAll('[data-print]')) {
       btn.setAttribute('aria-pressed',String(btn.dataset.print===style));
     }
-    $('month').querySelector('span').textContent=month+' 月';
-    const isCard=style==='calendar';
+    const isCard=style==='calendar',seasons=style==='seasons';
+    $('month').querySelector('span').textContent=seasons?'换花':month+' 月';
     $('month').setAttribute('aria-label',isCard?date.getFullYear()+' 年 '+month+' 月，选择年月':month+' 月'+rabbitFlowers.names[month-1]+'，切换到下个月');
+    if(seasons){
+      const names=rabbitSeasonsArt.bouquets[bouquet].map(m=>rabbitFlowers.names[m-1]);
+      $('month').setAttribute('aria-label',names.join('、')+'，换一组花');
+    }
     if(isCard)$('month').setAttribute('aria-haspopup','dialog');
     else $('month').removeAttribute('aria-haspopup');
-    $('scene').hidden=$('light').hidden=style!=='park'&&!isCard;
+    $('light').hidden=style!=='park'&&!isCard;
+    $('scene').hidden=$('light').hidden&&!seasons;
     $('scene').querySelector('span').textContent=names[sky];
     $('scene').setAttribute('aria-label',names[sky]+'，切换到'+names[(sky+1)%names.length]);
     $('light').querySelector('span').textContent=hours[light];
@@ -192,12 +201,12 @@ const rabbitStudio = (() => {
     $('tone').setAttribute('aria-pressed',String(item.tone===1));
     $('prev').hidden=$('next').hidden=list.length<2;
     $('caption').textContent=caption;
-    $('guide').textContent=isCard?'点月份选择年月，图片只含插画和月历。':list.length<2?'点图放大，长按可以保存原图。':'点图放大，长按存图。试穿只在这里生效。';
+    $('guide').textContent=seasons?'春夏秋冬各一张，点换花可以换一组花。':isCard?'点月份选择年月，图片只含插画和月历。':list.length<2?'点图放大，长按可以保存原图。':'点图放大，长按存图。试穿只在这里生效。';
     $('loading').hidden=!!photoUrl;
     $('retry').hidden=true;
     $('error').textContent='';
     $('frame').setAttribute('aria-busy','true');
-    pending={item,date:new Date(date),pose,style,friend,caption,scene:$('scene').hidden?'season':scenery[sky],rev:++revision};
+    pending={item,date:new Date(date),pose,style,friend,caption,bouquet,scene:$('scene').hidden?'season':scenery[sky],rev:++revision};
     clearTimeout(timer);
     timer=setTimeout(next,56);
   }
@@ -220,6 +229,7 @@ const rabbitStudio = (() => {
     }
     index=Math.max(0,list.findIndex(s=>s.id===(remembered?.id||closet.wearing)));
     date=new Date(preset?.date||Date.now());
+    bouquet=(date.getMonth()+1)%3;
     light=timePreset(date);
     sky=remembered?0:Math.max(0,scenery.indexOf(rabbitScenes.scene));
     pose=preset?.position??0;
@@ -311,6 +321,7 @@ const rabbitStudio = (() => {
     $('scene').onclick=()=>{sky=(sky+1)%names.length;compose();};
     $('month').onclick=()=>{
       if(style==='calendar'){openYear();return;}
+      if(style==='seasons'){bouquet=(bouquet+1)%3;compose();return;}
       date.setDate(15);
       date.setMonth((date.getMonth()+1)%12);
       timeOfDay();

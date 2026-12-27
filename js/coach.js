@@ -17,7 +17,7 @@ const rabbitCoach=(()=>{
   const goals=[...$('coach-presets').querySelectorAll('button')];
   const custom=$('coach-custom');
   let app,session=null,raw=null,blocked='',timer=0,mode='up',selected=10;
-  let review,carried,resetting=false;
+  let review,carried,resetting=false,segment=null;
   const drafts=new Map();
   const distance=rabbitDistance(()=>({id:session?.id,phase:state().phase}));
   function forgetReview(){
@@ -108,6 +108,9 @@ const rabbitCoach=(()=>{
     const active=info.phase==='running';
     const remain=session?.goal?Math.ceil((session.goal-info.ms)/1000):Math.floor(info.ms/1000);
     const step=active&&info.group?info.group.step:'';
+    // 计时器每秒给出目前这一段。小兔只读这份快照，绘制丢帧不影响计时。
+    segment=step?{id:session.id,step,round:info.group.round,length:session.interval[step]*1000,
+      left:info.group.left,until:now()+info.group.left}:null;
     const label=active ? display(step?Math.ceil(info.group.left/1000):remain,true) :
       ({paused:'已暂停',review:'待确认',blocked:'计时',idle:'计时'})[info.phase];
     for(const el of links){
@@ -526,5 +529,5 @@ const rabbitCoach=(()=>{
     new MutationObserver(copyScene).observe($('park-view'),{attributes:true,attributeFilter:['data-season']});
     update();
   }
-  return {bind};
+  return {bind,get segment(){return segment;}};
 })();

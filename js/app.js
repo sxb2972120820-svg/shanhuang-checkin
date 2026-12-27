@@ -733,14 +733,20 @@
     return '晚上好呀！';
   }
 
-  let speechTimer;
+  let speechTimer,bonusTimer;
   function say(text, duration = 4200) {
     clearTimeout(speechTimer);
     $('mascot-speech').textContent = text;
     speechTimer = setTimeout(() => { $('mascot-speech').textContent = greeting(); }, duration);
   }
 
+  function clearBonus(){
+    clearTimeout(bonusTimer);
+    $('today-bonus').textContent='';
+  }
+
   function renderTodayCard() {
+    clearBonus();
     const todayKey = getTodayKey();
     const rec = state.records[todayKey];
     const done = Boolean(rec);
@@ -899,7 +905,15 @@
       rabbitFriends.cheer();
     }
     launchCuteConfetti();
-    showToast(rewards().available > before ? '打卡成功！获得 1 次扭蛋机会 💗' : message);
+    const earned = rewards().available > before;
+    if (key===today) {
+      // 已有打卡时间和运动内容。奖励留在同一张卡片里，不盖住下方日历和手帐。
+      hideToast();
+      if (earned) {
+        $('today-bonus').textContent='扭蛋 +1';
+        bonusTimer=setTimeout(clearBonus,2800);
+      }
+    } else showToast(earned ? '打卡成功！获得 1 次扭蛋机会 💗' : message);
     return true;
   }
 

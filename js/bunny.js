@@ -433,9 +433,9 @@ const bunnyLife = (() => {
       }
       ctx.restore();
     }
-    if (p.hum > .001 || p.sip > .001) {
+    if (p.hum > .001 || p.sip > .001 || p.purse > .001) {
       // 收起笑容时，下唇和舌尖一起沿着鼻尖下方的弧线合拢。
-      const sip = p.sip;
+      const sip = Math.max(p.sip, p.purse);
       const closed = Math.max(p.hum, Math.min(1, sip * 1.6));
       const open = 1 - closed;
       ctx.save();
@@ -729,7 +729,7 @@ const bunnyLife = (() => {
       const close = Math.max(between(p.fist, .04, .86), between(p.cradle, .13, .51));
       targets.hello = point(ctx,184+25*Math.sin(angle*RAD),279-25*Math.cos(angle*RAD),s);
       wrist(ctx, 184, 279, angle, rabbit.curl[Math.round(close * 10)]);
-      if (p.flask || p.towel) bunnyRecess.hand(ctx,p,angle,targets,s,PAD);
+      if (p.flask || p.towel || p.fan) bunnyRecess.hand(ctx,p,angle,targets,s,PAD);
       wrist(ctx,184,279,-36,rabbit.cuff);
       if (suit.support) {
         before(suit.arms,-1);
@@ -889,7 +889,7 @@ const bunnyLife = (() => {
     draw(ctx, rabbit.neck);
     ctx.save();
     neck();
-    targets.mouth = point(ctx, 308, 273 - 8 * p.sip, s);
+    targets.mouth = point(ctx, 308, 273 - 8 * Math.max(p.sip,p.purse), s);
     targets.crown = point(ctx, 311, 119, s);
     ear(-1, false);
     ear(1, false);
@@ -936,6 +936,10 @@ const bunnyLife = (() => {
       ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
       bunnyDaydream.finish(ctx, id, p, targets);
     }
+    if (p.mist) {
+      ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
+      bunnyRecess.mist(ctx,p,targets);
+    }
     if (p.spark > .001) {
       ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
       souvenir(ctx, p, ...targets.hello);
@@ -950,6 +954,7 @@ const bunnyLife = (() => {
       leftStep: 0, rightStep: 0, leftToe: 0, rightToe: 0,
       recess: 0, stool: 0, seat: 0, press: 0, lap: 0, hangL: 0, hangR: 0,
       kickL: 0, kickR: 0, flask: 0, towel: 0, drink: 0, wipe: 0,
+      fan: 0, spin: 0, wind: 0, fanTilt: 0, mist: 0, purse: 0,
       day: 0, lookX: 0, lookY: 0, elbow: 0, front: 0, fist: 0, crown: 0, hem: 0,
       flap: 0, pearl: 0, dab: 0, wheel: 0, toyY: 0, heart: 0, foldWing: 0,
       glass: 0, paint: 0, lamp: 0, breath: 0,
@@ -1015,6 +1020,14 @@ const bunnyLife = (() => {
     }
     if (['daydream','scratch','crown','doze','caught'].includes(kind)) {
       bunnyDaydream.pose(kind, outfit, t, p);
+      return p;
+    }
+    if (kind === 'warm') {
+      bunnyRecess.warm(t,side,p);
+      return p;
+    }
+    if (kind === 'cool') {
+      bunnyRecess.cool(t,side,p);
       return p;
     }
     if (kind === 'warmup') {
@@ -1226,6 +1239,7 @@ const bunnyLife = (() => {
 
   // 仅在正在看的小兔上取样，不在预览和首页各建一只计时器。
   const quiet = bunnyDaydream.schedule();
+  const breaks = bunnyRecess.intervals();
   const fingers = new Set();
   let lastFrame = 0, away = false;
   const isEditing = () => document.activeElement?.matches('input,textarea,[contenteditable=true]');
@@ -1269,6 +1283,7 @@ const bunnyLife = (() => {
     });
   function pauseIdle(cause) {
     // 长帧之后可能已经收到了新的触点。只在确实离开画面时清空手势。
+    breaks.clear();
     if(cause!=='gap')nuzzle.reset();
     postpone();
     lastFrame = 0;
@@ -1284,6 +1299,7 @@ const bunnyLife = (() => {
     if (event.type === 'pointerdown') fingers.add(event.pointerId);
     if (event.type === 'pointerup' || event.type === 'pointercancel') fingers.delete(event.pointerId);
     postpone();
+    if(training?.open&&trainerLink.dataset.step==='rest')breaks.clear();
     // 摸到小兔时留给 perform 处理。滚动、写备注或操作其他控件时只安静收势。
     if (event.target?.closest?.('#mascot-wrap,#preview-bunny,#coach-bunny,#home-friend')) return;
     const actor = currentActor();
@@ -1324,6 +1340,8 @@ const bunnyLife = (() => {
         for (const key of Object.keys(delta)) {
           if (key !== 'time') delta[key] = from[key] * (1 - mix) + delta[key] * mix;
         }
+        // 收势时继续吹散余下的白气，不能让它倒飞回嘴边。
+        if (from.mist) delta.mist=Math.min(1,from.mist+elapsed*1.7);
       }
       if (seated) bunnyRecess.leave(from,delta,elapsed);
       if (elapsed >= (seated ? 1.55 : settle)) actor.cue.from = null;
@@ -1412,7 +1430,7 @@ const bunnyLife = (() => {
     if (boutique.open && (boutique.dataset.panel === 'gacha' || boutique.classList.contains('drawing'))) return;
     // 前台偶尔掉帧时延续之前的支撑姿势。熄屏、切后台仍走 pauseIdle。
     const gap = lastFrame ? now - lastFrame : 0;
-    if (gap > 165 && gap < 3600 && actor.cue?.kind === 'recess') {
+    if (gap > 165 && gap < 3600 && actor.cue?.kind === 'recess' && !actor.cue.interval) {
       const skipped = gap - 32;
       actor.cue.start += skipped;
       if (actor.cue.noticed !== undefined) actor.cue.noticed += Math.min(skipped, now - actor.cue.noticed);
@@ -1420,8 +1438,23 @@ const bunnyLife = (() => {
     } else if (gap > 1600) pauseIdle('gap');
     lastFrame = now;
     if (training?.open || !boutique.open && trainerLink?.dataset.phase==='running') {
+      const segment=rabbitCoach.segment;
+      if(training?.open) {
+        breaks.watch(segment,now);
+        if(!actor.cue&&!fingers.size&&!isEditing()) {
+          const pause=breaks.take(now,actor.item.id,document.documentElement.dataset.season);
+          if(pause) {
+            actor.cue=pause;
+            actor.nextPractice=now+(pause.kind==='recess'?bunnyRecess.duration*1000:3300)+27000;
+          }
+        }
+        if(actor.cue?.interval&&segment?.step!=='rest') {
+          actor.cue={kind:'settle',start:now,from:motion(actor,now),side:1,outfit:actor.item.id};
+        }
+      }
       // 收起计时面板后仍可在公园看它偶尔踏步。暂停或结束后再回到平时的待机动作。
-      if (!actor.cue && now>=actor.nextPractice && trainerLink?.dataset.phase==='running' && trainerLink.dataset.step!=='rest' && !fingers.size && !isEditing()) {
+      if (!actor.cue && now>=actor.nextPractice && trainerLink?.dataset.phase==='running' && trainerLink.dataset.step!=='rest' &&
+          (!segment||segment.left>5400) && !fingers.size && !isEditing()) {
         const i=actor.practiceCount++;
         const kind=['step','warmup','reach'][i%3];
         actor.cue={kind,side:i%2?1:-1,start:now,outfit:actor.item.id,idle:true};
@@ -1433,7 +1466,7 @@ const bunnyLife = (() => {
       } else {
         const onHome = !boutique.open;
         const done = onHome && actor.root.closest('#mascot-wrap')?.classList.contains('is-done');
-        actor.cue = quiet.take(now, actor.item.id, new Date().getHours(), onHome, done);
+        actor.cue = quiet.take(now, actor.item.id, new Date().getHours(), onHome, done, document.documentElement.dataset.season);
       }
     }
     const time = (now - actor.start) / 1000;
@@ -1455,6 +1488,7 @@ const bunnyLife = (() => {
       if (actor.visible !== visible) {
         actor.visible = visible;
         if(!visible&&actor.root.id==='home-bunny')nuzzle.reset();
+        if(!visible&&actor.root.id==='coach-bunny')breaks.clear();
         if (actor.cue?.idle) actor.cue = null;
         postpone();
       }

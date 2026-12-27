@@ -1,0 +1,103 @@
+/* 月光下的手帐。只在公园入夜且系统使用深色外观时，把界面上的纸换成蓝莓色。
+   变量放在 body 上，天空仍由公园画师随时间调色。相纸、花笺、印章和导出的图片保留原画。 */
+@media (prefers-color-scheme:dark) {
+  html[data-sky=dark] body {
+    color-scheme:dark;
+    --paper:#303250;
+    --porcelain:#37395c;
+    --mild:#3e4062;
+    --rim:#49496d;
+    --line:#5c5f84;
+    --rose-wash:#543b5d;
+    --ink-main:#fbf6ff;
+    --ink-sub:#d5d4ef;
+    --pink-main:#ff8fae;
+    --pink-deep:#ffb3c9;
+    --mint:#9fe9ce;
+    --honey:#ffdc99;
+    --strawberry:#c03b61;
+    --button-top:#dd4c74;
+    --button-ink:#b12a56;
+    --button-base:#b8315a;
+    --button-edge:#952946;
+    --card-shadow:#0d102c;
+    --page:#20223e;
+    --page-edge:#191c33;
+    --tip-ink:#c7c9ed;
+    --light-haze:#685987;
+  }
+
+  [data-sky=dark] .app-shell { box-shadow:none; }
+  [data-sky=dark] .stats div+div strong { color:var(--honey); }
+  [data-sky=dark] :is(.bunny-tool,.stats,.memo-btn,.today-done-area) {
+    border-color:var(--line);
+  }
+  [data-sky=dark] .speech-bubble { color:#ffecf4; background:#46436b; }
+  [data-sky=dark] .bunny-tool.ready {
+    background:#564158;
+    border-color:#b88089;
+  }
+  [data-sky=dark] .bunny-tool.ready span { background:#b82f57; }
+  [data-sky=dark] .memo-btn[aria-expanded=true] { background:var(--rose-wash); }
+  [data-sky=dark] .calendar-card {
+    background:linear-gradient(162deg,#383a61,var(--paper) 58%);
+    border-color:#56587e;
+  }
+  [data-sky=dark] .cal-weekdays span:nth-last-child(-n+2) { color:var(--pink-deep); }
+  [data-sky=dark] .cal-cell.future { color:#a5a6c5; }
+  [data-sky=dark] .cal-cell.selected::before { background:var(--rose-wash); border-color:var(--pink-main); }
+  [data-sky=dark] .checked.selected::before { background:#fde0e2; }
+  [data-sky=dark] .cal-cell.today:not(.checked)::after { background:var(--pink-main); }
+  [data-sky=dark] .selected-day-tag.done { color:var(--mint); }
+  [data-sky=dark] :is(.day-toggle-btn,.link-pill) { background:var(--rose-wash); color:var(--pink-deep); }
+  [data-sky=dark] .day-toggle-btn.is-undo { background:var(--mild); color:var(--ink-sub); }
+  [data-sky=dark] .cute-modal { border-color:var(--line); }
+  [data-sky=dark] .cute-input { background:var(--paper); border-color:var(--line); }
+  [data-sky=dark] input::placeholder { opacity:1; color:#c2c0de; }
+  [data-sky=dark] .soft-pink-btn { background:#b92e59; }
+  [data-sky=dark] .soft-gray-btn { background:var(--rim); color:var(--ink-main); }
+  [data-sky=dark] dialog:not(#lightbox)::backdrop { background:#11112d99; }
+
+  /* 计时的运动和休息仍然用草莓粉和薄荷绿区分。 */
+  [data-sky=dark] #open-coach[data-phase=running],
+  [data-sky=dark] #open-coach[data-phase=running][data-step=rest] {
+    background:#284c4e; color:var(--mint); border-color:#4b837a;
+  }
+  [data-sky=dark] #open-coach[data-phase=running][data-step=work] {
+    background:var(--rose-wash); color:var(--pink-deep);
+  }
+  [data-sky=dark] #open-coach[data-phase=review] { background:#524057; color:var(--honey); }
+  [data-sky=dark] #coach-awake svg { color:var(--honey); }
+  [data-sky=dark] #more-coach[data-phase=running][data-step=rest],
+  [data-sky=dark] #coach[data-step=rest] #coach-line svg,
+  [data-sky=dark] #coach[data-step=rest]:not(.distance) :is(#coach-time,#coach-state) {
+    color:var(--mint);
+  }
+  [data-sky=dark] #coach.distance[data-step=rest]:not([data-phase=paused]) { --clock-tint:var(--mint); }
+  [data-sky=dark] #coach[data-step=rest] #coach-line { background:#305755; }
+  [data-sky=dark] #coach[data-step=rest] #coach-main { background:linear-gradient(#31856f,#1e675b); }
+  [data-sky=dark] #coach-pin[aria-pressed=true] { color:var(--honey); }
+  [data-sky=dark] #coach-pin[aria-pressed=true]::before { background:#3a2a47db; }
+  [data-sky=dark] #coach-pin[aria-pressed=true] svg { stroke:#ffe695; }
+
+  /* 试衣和桌上的小物保留自身颜色，包括选中与锁住状态。 */
+  [data-sky=dark] #garden-friend { color:#a32d53; }
+  [data-sky=dark] #week-days button:disabled { color:#907773; }
+  [data-sky=dark] #memory-play { background:linear-gradient(#cf4467,#ae254f); }
+  [data-sky=dark] #name-bunny { background:var(--porcelain); }
+  [data-sky=dark] :is(.filter-group,.pouch-tabs,.print-types,.coach-modes,.week-units,#coach-days,#journal-turn)
+    button[aria-pressed=true] {
+    color:#ffd6e5; background:#603e5d;
+    box-shadow:inset 0 0 0 1px #e693b0;
+  }
+  [data-sky=dark] #album-progress, [data-sky=dark] #album-progress::-webkit-progress-bar {
+    background:var(--line);
+  }
+  [data-sky=dark] #friends-preview { background-color:var(--mild); }
+  [data-sky=dark] #stamp-grid .locked i { background:#b3a9d7; }
+  [data-sky=dark] #stamp-grid .locked i::before { border-color:#b3a9d7; }
+  [data-sky=dark] #stamp-grid .locked i::after { background:var(--paper); }
+  [data-sky=dark] #open-memory { color:var(--pink-deep); }
+  [data-sky=dark] #open-memory::before { background:var(--rose-wash); }
+  [data-sky=dark] .shoot-tools svg { stroke:currentColor; }
+}

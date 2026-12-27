@@ -1,4 +1,4 @@
-/* 小兔照相馆 · 两张 1179 × 2556 壁纸与两种 4:5 卡片。画面只接收造型、日期和姿势。 */
+/* 小兔照相馆 · 两张 1179 × 2556 壁纸与三种 4:5 卡片。画面只接收造型、日期和姿势。 */
 const rabbitPrint = (() => {
   'use strict';
   const tau=Math.PI*2;
@@ -362,13 +362,18 @@ const rabbitPrint = (() => {
     g.fillRect(0,0,width,height);
     free(film);
   }
-  async function draw(out,{item,date,pose,style,friend='bird',scene='season'},width) {
-    const card=style==='room'||style==='calendar';
+  async function draw(out,{item,date,pose,style,friend='bird',scene='season',bouquet=0},width,alive=()=>true) {
+    const card=style==='room'||style==='calendar'||style==='seasons';
     const w=width || (card?1440:1179);
     out.width=w;out.height=Math.round(w*(card?1.25:paperHeight/1000));
     const g=out.getContext('2d',{alpha:false});
     g.setTransform(w/1000,0,0,w/1000,0,0);
     g.imageSmoothingQuality='high';
+    if(style==='seasons'){
+      await rabbitSeasonsArt.draw(g,{item,pose,friend,scene,bouquet},{sheet,free,figure,companion,ribbon,alive});
+      if(alive())grain(g,w,out.height,52+bouquet);
+      return;
+    }
     const photo=sheet(Math.max(646,Math.min(1254,Math.round(w*.93))));
     try {
       await bunnyLife.portrait(photo,item,pose);
