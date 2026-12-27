@@ -1,0 +1,165 @@
+/* 大字计时与普通陪练共用同一块表、同一组按钮。 */
+#coach-wide,#coach-pin {
+  margin-left:auto; padding:0 10px; border-radius:17px; flex:none;
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  font-size:14px; font-weight:700; height:44px; position:relative; isolation:isolate;
+}
+#coach-wide::before,#coach-pin::before { position:absolute; content:""; inset:6px 0; z-index:-1; background:#fff8; border-radius:19px; }
+[data-sky="dark"] #coach-wide::before,[data-sky="dark"] #coach-pin::before { background:#30284f61; }
+#coach-wide svg { width:16px; height:16px; }
+#coach-wide[aria-pressed="false"] .shrink,#coach-wide[aria-pressed="true"] .grow { display:none; }
+#coach-light { margin:10px auto 0; }
+#coach-awake {
+  display:inline-flex; justify-content:center; align-items:center; font-size:15px; font-weight:650;
+  min-height:44px; border-radius:24px; padding:0 14px; gap:6px; color:var(--ink-sub);
+}
+#coach-awake svg { width:22px; height:22px; color:#b47143; }
+#coach-awake i { display:block; width:36px; height:22px; border-radius:14px; background:#cbbfc4; margin-left:4px; padding:3px; }
+#coach-awake i::before {
+  content:""; display:block; width:16px; height:16px; border-radius:50%; background:#fff;
+  box-shadow:0 1px 3px #44343832; transition:transform .18s ease;
+}
+#coach-awake[aria-pressed=true] i { background:#358568; }
+#coach-awake[aria-pressed=true] i::before { transform:translateX(14px); }
+#coach-awake[aria-busy=true] i { background:#e6bb71; }
+#coach-awake[aria-busy=true] i::before { transform:translateX(7px); }
+#coach-light-note { font-size:13px; line-height:1.5; color:var(--ink-sub); }
+#coach-light-note:empty { display:none; }
+#coach.distance {
+  --coach-art:clamp(132px,calc(var(--coach-room)*.305),265px);
+  --clock-tint:var(--pink-deep);
+  width:min(552px,100vw - 14px); margin:auto;
+  max-height:calc(var(--coach-room) - 10px); border-radius:25px;
+}
+#coach.distance[data-step=rest] { --clock-tint:#236a54; }
+#coach.distance[data-phase=paused] { --clock-tint:var(--ink-sub); }
+#coach.distance .coach-body { container-type:inline-size; padding:10px 17px 13px; }
+#coach.distance #coach-state {
+  color:var(--clock-tint); font-size:clamp(18px,5.6vw,23px); font-weight:800; margin:0;
+  line-height:1.35; text-wrap:balance;
+}
+#coach.distance #coach-time {
+  font-size:clamp(68px,26vw,142px);
+  font-size:min(32cqw,148px);
+  line-height:1.08; margin:6px auto 8px; letter-spacing:-.03em;
+  white-space:nowrap; color:var(--clock-tint); font-weight:800;
+}
+#coach.distance #coach-time[data-length="7"] { font-size:min(22vw,119px); font-size:min(24cqw,119px); }
+#coach.distance #coach-time[data-length="8"] { font-size:min(18vw,104px); font-size:min(21cqw,104px); }
+#coach.distance #coach-line { margin:14px 13px 21px; height:9px; }
+#coach.distance #coach-line svg { width:24px; height:23px; }
+#coach.distance #interval-detail { font-size:clamp(13px,3.7vw,17px); font-weight:600; }
+#coach.distance #coach-actions { gap:12px; margin-top:17px; }
+#coach.distance #coach-main,#coach.distance #coach-stop { min-height:58px; font-size:21px; }
+#coach.distance #coach-stop { flex-basis:33%; font-size:18px; }
+#coach.distance #coach-hint { display:none; }
+#coach.distance #coach-links { margin-bottom:0; }
+@media(max-height:750px),(max-width:355px){
+  #coach.distance { --coach-art:clamp(88px,calc(var(--coach-room)*.25),186px); }
+  #coach.distance .coach-body { padding:3px 13px 8px; }
+  #coach.distance #coach-actions { margin-top:10px; }
+  #coach.distance #coach-time { margin-block:4px; }
+  #coach.distance #coach-main,#coach.distance #coach-stop { min-height:50px; font-size:18px; }
+  #coach.distance #coach-light { margin-top:6px; }
+  #coach.distance #coach-line { margin-block:12px 15px; }
+  #coach.distance #coach-state { font-size:17px; }
+}
+@media (max-height:690px),(max-width:356px) {
+  #coach:is([data-phase=running],[data-phase=paused]) .coach-stage { min-height:calc(var(--coach-art) + 59px); }
+}
+@media(orientation:landscape) and (min-width:550px){
+  #coach.distance[open] {
+    width:min(1024px,100vw - 18px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));
+    display:grid; grid-template-columns:minmax(192px,34%) minmax(0,1fr); align-items:center;
+    --coach-art:clamp(115px,min(29vw,calc(var(--coach-room) - 124px)),298px);
+  }
+  /* 横屏左栏收住画布透明的预留边，避免它撑高对话框。 */
+  #coach.distance .coach-stage { height:100%; overflow:clip; min-height:calc(var(--coach-art) + 72px); justify-content:center; padding-top:52px; }
+  #coach.distance .coach-perch { max-width:92%; height:auto; aspect-ratio:1; margin:0 0 18px; }
+  #coach.distance #coach-park { mask-image:none; -webkit-mask-image:none; object-position:50% 85%; }
+  #coach.distance .coach-bar { padding:4px 6px; }
+  #coach.distance .coach-bar h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  #coach.distance #coach-wide { margin-left:0; }
+  #coach.distance #coach-state { font-size:clamp(17px,5.8dvh,24px); }
+  #coach.distance .coach-body { width:100%; padding:12px 21px; }
+  #coach.distance #coach-time { font-size:min(31cqw,29dvh,172px); }
+  #coach.distance #coach-time[data-length="7"] { font-size:min(24cqw,26dvh,143px); }
+  #coach.distance #coach-time[data-length="8"] { font-size:min(21cqw,24dvh,128px); }
+  #coach.distance #interval-detail { font-size:clamp(13px,3.9dvh,17px); }
+  #coach.distance #coach-light,#coach.distance #coach-links { margin-top:5px; }
+}
+@media(orientation:landscape) and (max-height:385px) and (min-width:550px) {
+  #coach.distance .coach-body { padding:8px 15px; }
+  #coach.distance #coach-time { margin:2px auto; font-size:min(31cqw,25dvh); }
+  #coach.distance #coach-line { margin-block:9px 12px; }
+  #coach.distance #coach-actions { margin-top:7px; }
+  #coach.distance #coach-light,#coach.distance #coach-links { margin-top:2px; }
+}
+
+/* 常用参数在准备时显示，计时开始后给放大按钮让位。 */
+#coach-pin svg,#coach-recall svg {
+  width:18px; height:18px; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round;
+  fill:none; stroke-width:1.9;
+}
+#coach-pin[aria-pressed=true] svg { fill:#ffdb79; stroke:#ad5a30; }
+#coach-pin[aria-pressed=true]::before { background:#fff8e4eb; }
+#coach-pin[aria-pressed=true] { color:#8a4725; text-shadow:none; }
+#coach-recall {
+  display:inline-flex; justify-content:center; align-items:center; gap:6px;
+  min-height:44px; margin:5px auto -5px; padding-inline:6px; border-radius:19px;
+  font-size:13px; font-weight:650; color:var(--pink-deep); font-variant-numeric:tabular-nums;
+}
+#coach-recall svg { flex:none; width:16px; height:16px; }
+@media(max-width:356px),(max-height:690px) {
+  #coach-pin { padding-inline:8px; }
+  #coach[data-phase=idle]:has(#coach-pin:not([hidden])) .coach-stage { min-height:calc(var(--coach-art) + 59px); }
+}
+@media(max-height:560px){
+  #coach[data-phase=idle][data-step=setup]:has(#coach-pin:not([hidden])) .coach-stage { min-height:52px; }
+}
+
+/* 跨夜分组在运动结果下面还要选日期。让公园先让出空间，保留输入和操作区域。 */
+#coach[data-phase=review][open] {
+  display:flex; flex-direction:column;
+}
+#coach[data-phase=review] .coach-body { flex:none; }
+@media(min-height:601px){
+  #coach[data-phase=review] .coach-stage {
+    min-height:148px; padding-top:50px; flex-shrink:1;
+  }
+  #coach[data-phase=review] .coach-perch {
+    flex:0 1 var(--coach-art); width:auto; height:auto; min-height:0; aspect-ratio:1; margin-bottom:8px;
+  }
+}
+@media(max-height:600px){
+  #coach[data-phase=review] .coach-stage { flex:none; }
+}
+@media(max-height:860px) {
+  #coach[data-phase=review] .coach-body { padding:1px 18px 13px; }
+  #coach[data-phase=review] #coach-summary { padding:2px 0 6px; }
+  #coach[data-phase=review] #coach-actions { margin-top:10px; }
+  #coach[data-phase=review] #coach-links { margin-top:5px; }
+  #coach[data-phase=review] #coach-note { margin-top:6px; }
+  #coach[data-phase=review] #interval-detail { margin-bottom:6px; }
+}
+@media(max-height:700px),(max-width:356px){
+  #coach[data-phase=review] .coach-body { padding-inline:12px; padding-bottom:10px; }
+}
+@media(max-height:700px) {
+  #coach[data-phase=review]:has(#coach-days:not([hidden])) .coach-stage {
+    height:52px; min-height:52px; padding:0; flex:none;
+  }
+  #coach[data-phase=review]:has(#coach-days:not([hidden])) #coach-park { object-position:50% 10%; }
+  #coach[data-phase=review]:has(#coach-days:not([hidden])) .coach-perch { display:none; }
+}
+@media(max-height:600px) {
+  #coach[data-phase=review] { max-height:calc(var(--coach-room) - 6px); }
+}
+@media(min-height:691px) and (min-width:357px) {
+  #coach:is([data-phase=idle],[data-phase=running],[data-phase=paused]):not(.distance) .coach-perch {
+    margin-bottom:7px;
+  }
+}
+@media(orientation:portrait) and (min-height:691px) and (min-width:357px) {
+  #coach.distance .coach-stage { min-height:calc(var(--coach-art) + 63px); }
+}

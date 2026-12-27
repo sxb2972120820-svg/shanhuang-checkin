@@ -19,6 +19,7 @@ const rabbitCoach=(()=>{
   let app,session=null,raw=null,blocked='',timer=0,mode='up',selected=10;
   let review,carried,resetting=false;
   const drafts=new Map();
+  const distance=rabbitDistance(()=>({id:session?.id,phase:state().phase}));
   function forgetReview(){
     review=carried=null;
     drafts.clear();
@@ -120,7 +121,40 @@ const rabbitCoach=(()=>{
       if (caption.textContent!==label) caption.textContent=label;
     }
   }
+  function configuration(report){
+    if(mode==='down'){
+      if(Number.isInteger(selected)&&selected>=1&&selected<=1440)return selected;
+      if(report){
+        error('请填 1 到 1440 的整分钟数。');
+        custom.setAttribute('aria-invalid','true');
+        custom.focus();
+      }
+      return null;
+    }
+    if(mode==='interval')return intervals.read(report?(message,field)=>{
+      error(message);
+      field.setAttribute('aria-invalid','true');
+      field.focus();
+    }:null);
+    return null;
+  }
+  const routines=rabbitRoutines({
+    read:configuration,error,redraw:focusSetup,
+    ready:()=>dialog.open&&state().phase==='idle'&&check(),
+    fill(type,value){
+      if(type==='down'){
+        selected=value;
+        custom.value=goals.some(el=>+el.dataset.goal===value)?'':String(value);
+        custom.removeAttribute('aria-invalid');
+      }else{
+        for(const k of ['work','rest','rounds'])$('interval-'+k).value=String(value[k]);
+        intervals.clearError();
+      }
+    }
+  });
   function focusSetup(){
+    $('coach-hint').hidden=false;
+    routines.prepare(mode);
     const down=mode==='down',grouped=mode==='interval';
     $('count-up').setAttribute('aria-pressed',String(mode==='up'));
     $('count-interval').setAttribute('aria-pressed',String(grouped));
@@ -138,30 +172,20 @@ const rabbitCoach=(()=>{
       set('coach-time',plan?display(total/1000):'--:--');
       set('interval-detail',plan?'运动 '+display(plan.work*plan.rounds)+' · 休息 '+display(plan.rest*(plan.rounds-1)):'请填好运动、休息时间和组数');
     } else set('coach-time',digits(state()));
+    routines.show();
   }
 
   function begin(){
-    const goal=mode==='down'?selected:0;
-    if(mode==='down'&&!(Number.isInteger(goal)&&goal>=1&&goal<=1440)){
-      error('请填 1 到 1440 的整分钟数。');
-      custom.setAttribute('aria-invalid','true');
-      custom.focus();
-      return;
-    }
-    let group=null;
-    if(mode==='interval'){
-      group=intervals.read((message,field)=>{
-        error(message);
-        field.setAttribute('aria-invalid','true');
-        field.focus();
-      });
-      if(!group)return;
-    }
+    const setup=configuration(true);
+    if(mode!=='up'&&!setup)return;
+    const goal=mode==='down'?setup:0;
+    const group=mode==='interval'?setup:null;
     const t=now();
     const next={v:1,id:t.toString(36)+'_'+Math.random().toString(36).slice(2,11),
       day:app.getTodayKey(),start:t,since:t,base:0,goal:goal*minute,end:0};
     if(group)Object.assign(next,{v:2,interval:group,goal:intervals.total(group)});
     if(!store(next))return;
+    routines.started();
     forgetReview();
     paint();
     app.move('warmup');
@@ -288,6 +312,7 @@ const rabbitCoach=(()=>{
 
   function renderTimer(info){
     set('coach-time',digits(info));
+    distance.width();
     if(info.group){
       const {round,rounds,step,moving,completed}=info.group;
       const title=step==='rest'?'组间休息 · 下一组 '+(round+1)+' / '+rounds:'运动 · 第 '+round+' / '+rounds+' 组';
@@ -336,7 +361,9 @@ const rabbitCoach=(()=>{
       dialog.scrollTop=0;
       resetting=false;
     }
+    distance.sync(info,session?.id,resetting);
     const failed=!!blocked;
+    if(!idle)routines.hide();
     $('coach-modes').hidden=!idle;
     $('coach-presets').hidden=!idle||mode!=='down';
     $('coach-state').hidden=idle;

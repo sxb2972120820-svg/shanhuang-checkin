@@ -1233,10 +1233,46 @@ const bunnyLife = (() => {
   function postpone() {
     quiet.postpone(performance.now());
   }
-  function pauseIdle() {
+  // 用本帧实际的皇冠和嘴角定位。小兔坐下、歪头和站着时都摸得到额头。
+  function canNuzzle(starting=false){
+    const actor=actors.get('home-bunny');
+    if(!actor?.ready||!actor.visible||away||still||document.hidden||boutique.open||training?.open||
+      covers.some(dialog=>dialog.open)||isEditing())return null;
+    const kind=actor.cue?.kind;
+    if(starting&&['done','special','weight','duet'].includes(kind))return null;
+    return actor;
+  }
+  const nuzzle=bunnyNuzzle.bind(document.getElementById('mascot-wrap'),document.getElementById('home-bunny'),
+    (x,y)=>{
+      const actor=canNuzzle();
+      if(!actor)return null;
+      const {crown,mouth,weight,hello}=actor.targets;
+      if(!crown||!mouth)return null;
+      const u=x*SIZE,v=y*SIZE;
+      if([weight,hello].some(at=>at&&Math.hypot(at[0]-u,at[1]-v)<51))return null;
+      const a=(crown[0]+mouth[0])*.5,b=(crown[1]+mouth[1])*.5;
+      if(Math.hypot((u-a)/111,(v-b)/86)>1)return null;
+      return {x:a/SIZE,y:b/SIZE};
+    },
+    now=>{
+      const actor=canNuzzle(true);
+      if(!actor)return false;
+      const cue=actor.cue;
+      if(cue&&cue.kind!=='recess'&&cue.kind!=='settle'){
+        const from=motion(actor,now);
+        actor.cue={kind:'settle',start:now,from,side:1,outfit:actor.item.id};
+      }
+      postpone();
+      actor.nextPractice=now+26000+Math.random()*13000;
+      wake();
+      return true;
+    });
+  function pauseIdle(cause) {
+    // 长帧之后可能已经收到了新的触点。只在确实离开画面时清空手势。
+    if(cause!=='gap')nuzzle.reset();
     postpone();
     lastFrame = 0;
-    fingers.clear();
+    if(cause!=='gap')fingers.clear();
     for (const actor of actors.values()) {
       if (actor.cue?.idle || actor.cue?.kind==='duet') actor.cue = null;
       actor.nextPractice=performance.now()+26000+Math.random()*13000;
@@ -1260,6 +1296,7 @@ const bunnyLife = (() => {
     document.addEventListener(name, onActivity, { capture: true, passive: true });
   }
   window.addEventListener('pagehide', pauseIdle);
+  window.addEventListener('resize',()=>nuzzle.reset(),{passive:true});
   window.addEventListener('blur', () => { away = true; pauseIdle(); });
   window.addEventListener('focus', () => { away = false; postpone(); wake(); });
 
@@ -1298,6 +1335,7 @@ const bunnyLife = (() => {
   function perform(id, kind, side = 1, activity, at) {
     const actor = actors.get(id);
     if (!actor || still) return;
+    if(id==='home-bunny')nuzzle.reset();
     const now = at??performance.now();
     const outfit = actor.root.dataset.wearing;
     actor.nextPractice=now+26000+Math.random()*13000;
@@ -1355,6 +1393,7 @@ const bunnyLife = (() => {
         else p[key] += delta[key];
       }
     }
+    if(!still&&actor.root.id==='home-bunny'&&nuzzle.moving)nuzzle.frame(p,now);
     paint(actor.ctx, actor.rabbit, actor.suit, actor.item.id, p, actor.targets);
     const shadow = p.stool ? Math.round((1-.55*p.stool)*20)/20 : p.lift < 0 ? Math.round(100 + p.lift * 1.8) / 100 : 1;
     if (actor.shadow !== shadow) {
@@ -1378,7 +1417,7 @@ const bunnyLife = (() => {
       actor.cue.start += skipped;
       if (actor.cue.noticed !== undefined) actor.cue.noticed += Math.min(skipped, now - actor.cue.noticed);
       quiet.defer(skipped);
-    } else if (gap > 1600) pauseIdle();
+    } else if (gap > 1600) pauseIdle('gap');
     lastFrame = now;
     if (training?.open || !boutique.open && trainerLink?.dataset.phase==='running') {
       // 收起计时面板后仍可在公园看它偶尔踏步。暂停或结束后再回到平时的待机动作。
@@ -1399,7 +1438,7 @@ const bunnyLife = (() => {
     }
     const time = (now - actor.start) / 1000;
     const blink = time - actor.rhythm.blink;
-    const fast = actor.cue || (blink > -.04 && blink < .61);
+    const fast = actor.cue || nuzzle.moving || (blink > -.04 && blink < .61);
     if (now - actor.last >= (fast ? 15 : 32)) display(actor, now);
     wake();
   }
@@ -1415,6 +1454,7 @@ const bunnyLife = (() => {
       const visible = entry.isIntersecting && entry.intersectionRatio >= .52;
       if (actor.visible !== visible) {
         actor.visible = visible;
+        if(!visible&&actor.root.id==='home-bunny')nuzzle.reset();
         if (actor.cue?.idle) actor.cue = null;
         postpone();
       }
@@ -1474,6 +1514,7 @@ const bunnyLife = (() => {
     if (!actor) return;
     postpone();
     if (actor.item?.id !== item.id) actor.cue = null;
+    if(id==='home-bunny'&&actor.item&&rabbitPalette.key(actor.item)!==rabbitPalette.key(item))nuzzle.reset();
     actor.ready=false;
     const ticket=actor.ticket={start:performance.now(),outfit:item.id,fabric:rabbitPalette.key(item)};
     try {

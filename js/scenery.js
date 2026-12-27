@@ -8,6 +8,7 @@ const rabbitScenes=(()=>{
   const names=['四季原景','彩虹细雨','云朵热气球','星星灯'];
   const media=matchMedia('(prefers-reduced-motion: reduce)');
   const changes=new EventTarget();
+  let reported=media.matches;
   const modal=$('scenery');
   const pictures=[...modal.querySelectorAll('button[data-scene]')];
   const choices={calm:$('still-mode'),silent:$('hide-hello')};
@@ -56,9 +57,17 @@ const rabbitScenes=(()=>{
     }catch{memoryOnly=true;}
     change(next);
   }
+  function checkMotion(){
+    const next=media.matches;
+    if(next===reported)return;
+    reported=next;
+    render();
+    changes.dispatchEvent(new Event('change'));
+  }
   function sync(){
-    if(document.hidden||memoryOnly)return;
-    change(read());
+    if(document.hidden)return;
+    checkMotion();
+    if(!memoryOnly)change(read());
   }
   async function previews(){
     if(!modal.open)return;
@@ -110,7 +119,16 @@ const rabbitScenes=(()=>{
   }).observe(modal,{attributes:true,attributeFilter:['open']});
   for(const el of pictures)el.onclick=()=>save({scene:el.dataset.scene});
   for(const [flag,el] of Object.entries(choices))el.onclick=()=>save({[flag]:!prefs[flag]});
-  media.addEventListener('change',()=>{render();changes.dispatchEvent(new Event('change'));});
+  media.addEventListener('change',checkMotion);
+  // 浏览器偶尔会更新媒体查询却漏掉 change。让 CSS 的尺寸变化也通知我们，无需轮询。
+  if('ResizeObserver' in window){
+    const mark=document.createElement('i');
+    mark.id='motion-watch';
+    mark.setAttribute('aria-hidden','true');
+    document.body.append(mark);
+    new ResizeObserver(checkMotion).observe(mark);
+  }
+  window.addEventListener('focus',checkMotion);
   window.addEventListener('storage',event=>{
     if(event.key!==storeKey&&event.key!==null)return;
     memoryOnly=false;

@@ -19,23 +19,24 @@
   <link rel="manifest" href="./manifest.json">
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
-  <script src="./js/park.js?v=34"></script>
-  <link rel="stylesheet" href="./css/style.css?v=34">
-  <link rel="stylesheet" href="./css/park.css?v=34">
-  <link rel="stylesheet" href="./css/journal.css?v=34">
-  <link rel="stylesheet" href="./css/closet.css?v=34">
-  <link rel="stylesheet" href="./css/garden.css?v=34">
-  <link rel="stylesheet" href="./css/coach.css?v=34">
-  <link rel="stylesheet" href="./css/backup.css?v=34">
-  <link rel="stylesheet" href="./css/studio.css?v=34">
-  <link rel="stylesheet" href="./css/friends.css?v=34">
-  <link rel="stylesheet" href="./css/offline.css?v=34">
-  <link rel="stylesheet" href="./css/lookup.css?v=34">
-  <link rel="stylesheet" href="./css/week.css?v=34">
-  <link rel="stylesheet" href="./css/interval.css?v=34">
-  <link rel="stylesheet" href="./css/scenery.css?v=34">
-  <link rel="stylesheet" href="./css/stamps.css?v=34">
-  <link rel="stylesheet" href="./css/memory.css?v=34">
+  <script src="./js/park.js?v=36"></script>
+  <link rel="stylesheet" href="./css/style.css?v=36">
+  <link rel="stylesheet" href="./css/park.css?v=36">
+  <link rel="stylesheet" href="./css/journal.css?v=36">
+  <link rel="stylesheet" href="./css/closet.css?v=36">
+  <link rel="stylesheet" href="./css/garden.css?v=36">
+  <link rel="stylesheet" href="./css/coach.css?v=36">
+  <link rel="stylesheet" href="./css/backup.css?v=36">
+  <link rel="stylesheet" href="./css/studio.css?v=36">
+  <link rel="stylesheet" href="./css/friends.css?v=36">
+  <link rel="stylesheet" href="./css/offline.css?v=36">
+  <link rel="stylesheet" href="./css/lookup.css?v=36">
+  <link rel="stylesheet" href="./css/week.css?v=36">
+  <link rel="stylesheet" href="./css/interval.css?v=36">
+  <link rel="stylesheet" href="./css/scenery.css?v=36">
+  <link rel="stylesheet" href="./css/stamps.css?v=36">
+  <link rel="stylesheet" href="./css/memory.css?v=36">
+  <link rel="stylesheet" href="./css/distance.css?v=36">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -146,7 +147,7 @@
               <strong>扭蛋</strong>
               <span id="gacha-count"></span>
             </button>
-            <button type="button" class="mascot-wrap" id="mascot-wrap" aria-label="摸摸小兔" aria-description="轻点手里的小物，看这套衣服的专属动作。也可以摸耳朵、脸颊，或和小兔击掌。">
+            <button type="button" class="mascot-wrap" id="mascot-wrap" aria-keyshortcuts="ArrowLeft ArrowRight" aria-label="摸摸小兔" aria-description="轻点手里的小物，看这套衣服的专属动作。轻轻横摸额头、点耳朵，或和小兔击掌。">
               <svg class="glint one" aria-hidden="true"><use href="#shine"/></svg>
               <svg class="glint two" aria-hidden="true"><use href="#shine"/></svg>
               <svg class="glint three" aria-hidden="true"><use href="#heart"/></svg>
@@ -304,6 +305,16 @@
       <canvas id="coach-park" width="1" height="1" aria-hidden="true"></canvas>
       <div class="coach-bar">
         <h2 tabindex="-1" autofocus id="coach-title"><svg aria-hidden="true"><use href="#bunny-time"/></svg>小兔陪练</h2>
+        <button id="coach-pin" type="button" hidden aria-pressed="false" aria-label="记住这次设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3.3Q12 .7 13.5 3.3L16 8l5 .8Q23.7 9.4 21.6 11.6l-3.7 3.6.8 5Q19 23 16.4 21.7L12 19.4l-4.4 2.3Q5 23 5.3 20.2l.8-5-3.7-3.6Q.3 9.4 3 8.8L8 8Z"/></svg>
+          <span>记住</span>
+        </button>
+        <button id="coach-wide" type="button" hidden aria-pressed="false" aria-label="放大计时">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path class="grow" d="M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15"/>
+            <path class="shrink" d="M9 3V9H3M21 9H15V3M3 15H9V21M15 21V15H21"/>
+          </svg><span>放大</span>
+        </button>
         <button type="button" id="coach-close" aria-label="收起陪练">×</button>
       </div>
       <div class="coach-perch">
@@ -356,7 +367,18 @@
         <button type="button" id="coach-again" hidden>继续计时</button>
         <button type="button" id="coach-discard" hidden>重新计时</button>
       </div>
-      <p id="coach-hint">收起后继续计时，结束时再确认打卡。</p>
+      <div id="coach-light" hidden>
+        <button id="coach-awake" type="button" aria-pressed="false" aria-label="本次计时保持亮屏">
+          <svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4.6" fill="#ffdb78"/>
+            <path d="M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6.4 6.4M17.6 17.6L19 19M5 19L6.4 17.6M17.6 6.4L19 5"/>
+          </svg>
+          <span>保持亮屏</span><i aria-hidden="true"></i>
+        </button>
+        <p id="coach-light-note" role="status"></p>
+      </div>
+      <button id="coach-recall" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8.1 8.1 0 1 1 1.3 7M4 4v6h6"/></svg><span></span></button>
+      <p id="coach-hint" role="status">收起后继续计时，结束时再确认打卡。</p>
     </div>
   </dialog>
 
@@ -822,38 +844,40 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=34"></script>
-  <script src="./js/palette.js?v=34"></script>
-  <script src="./js/outfits.js?v=34"></script>
-  <script src="./js/props.js?v=34"></script>
+  <script src="./js/tailor.js?v=36"></script>
+  <script src="./js/palette.js?v=36"></script>
+  <script src="./js/outfits.js?v=36"></script>
+  <script src="./js/props.js?v=36"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=34"></script>
-  <script src="./js/daydream.js?v=34"></script>
-  <script src="./js/tricks.js?v=34"></script>
-  <script src="./js/sky-art.js?v=34"></script>
-  <script src="./js/scenery.js?v=34"></script>
-  <script src="./js/duet.js?v=34"></script>
-  <script src="./js/bunny.js?v=34"></script>
-  <script src="./js/diary.js?v=34"></script>
-  <script src="./js/botany.js?v=34"></script>
-  <script src="./js/fauna.js?v=34"></script>
-  <script src="./js/friends.js?v=34"></script>
-  <script src="./js/garden.js?v=34"></script>
-  <script src="./js/calendar-art.js?v=34"></script>
-  <script src="./js/prints.js?v=34"></script>
-  <script src="./js/studio.js?v=34"></script>
-  <script src="./js/lookup.js?v=34"></script>
-  <script src="./js/week-art.js?v=34"></script>
-  <script src="./js/week.js?v=34"></script>
-  <script src="./js/memory.js?v=34"></script>
-  <script src="./js/journal.js?v=34"></script>
-  <script src="./js/interval.js?v=34"></script>
-  <script src="./js/coach.js?v=34"></script>
-  <script src="./js/stamps.js?v=34"></script>
-  <script src="./js/archive.js?v=34"></script>
-  <script src="./js/backup.js?v=34"></script>
-  <script src="./js/offline.js?v=34"></script>
-  <script src="./js/drafts.js?v=34"></script>
-  <script src="./js/app.js?v=34"></script>
+  <script src="./js/recess.js?v=36"></script>
+  <script src="./js/daydream.js?v=36"></script>
+  <script src="./js/tricks.js?v=36"></script>
+  <script src="./js/sky-art.js?v=36"></script>
+  <script src="./js/scenery.js?v=36"></script>
+  <script src="./js/duet.js?v=36"></script>
+  <script src="./js/nuzzle.js?v=36"></script>
+  <script src="./js/bunny.js?v=36"></script>
+  <script src="./js/diary.js?v=36"></script>
+  <script src="./js/botany.js?v=36"></script>
+  <script src="./js/fauna.js?v=36"></script>
+  <script src="./js/friends.js?v=36"></script>
+  <script src="./js/garden.js?v=36"></script>
+  <script src="./js/calendar-art.js?v=36"></script>
+  <script src="./js/prints.js?v=36"></script>
+  <script src="./js/studio.js?v=36"></script>
+  <script src="./js/lookup.js?v=36"></script>
+  <script src="./js/week-art.js?v=36"></script>
+  <script src="./js/week.js?v=36"></script>
+  <script src="./js/memory.js?v=36"></script>
+  <script src="./js/journal.js?v=36"></script>
+  <script src="./js/interval.js?v=36"></script>
+  <script src="./js/distance.js?v=36"></script>
+  <script src="./js/coach.js?v=36"></script>
+  <script src="./js/stamps.js?v=36"></script>
+  <script src="./js/archive.js?v=36"></script>
+  <script src="./js/backup.js?v=36"></script>
+  <script src="./js/offline.js?v=36"></script>
+  <script src="./js/drafts.js?v=36"></script>
+  <script src="./js/app.js?v=36"></script>
 </body>
 </html>

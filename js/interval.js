@@ -63,3 +63,105 @@ const rabbitIntervals=(()=>{
   }
   return {total,describe,read,clearError,bind};
 })();
+
+/* 两种常用设置分别保存，只在准备计时时读取。未点星标的输入仅留在当前页面。 */
+function rabbitRoutines(controls) {
+  'use strict';
+  const {read,fill,ready,redraw,error}=controls;
+  const $=id=>document.getElementById(id);
+  const pin=$('coach-pin'), recall=$('coach-recall'), hint=$('coach-hint');
+  const keys={down:'shanhuang_down_v1',interval:'shanhuang_interval_v1'};
+  const names={down:'倒计时',interval:'分组'};
+  const visited=new Set();
+  const asText=(type,v)=>type==='down'?v+' 分钟':v.work+' 秒 / '+v.rest+' 秒 × '+v.rounds+' 组';
+  let mode,shown,pressed;
+  function get(type){
+    try{
+      const raw=localStorage.getItem(keys[type]);
+      if(raw===null)return {raw,value:null};
+      const value=JSON.parse(raw);
+      if(type==='down' ? Number.isInteger(value)&&value>=1&&value<=1440 :
+        rabbitIntervals.total(value)&&Object.keys(value).length===3)return {raw,value};
+    }catch{/* 读不到常用设置时仍可按通常方式计时。 */}
+    return {invalid:true};
+  }
+  function hide(){
+    mode=shown=pressed=null;
+    pin.hidden=recall.hidden=true;
+  }
+  function prepare(type){
+    if(!keys[type]){hide();return;}
+    mode=type;
+    shown=get(type);
+    if(!visited.has(type)){
+      if(shown.value)fill(type,shown.value);
+      visited.add(type);
+    }
+  }
+  function show(){
+    if(!mode)return;
+    const value=read(false);
+    const saved=shown.value;
+    const match=!!(saved&&value&&asText(mode,value)===asText(mode,saved));
+    const different=saved&&!match;
+    pin.hidden=false;
+    pin.setAttribute('aria-pressed',String(match));
+    pin.setAttribute('aria-label',(match?'取消记住':saved?'更新常用':'记住这组')+names[mode]+(value?'，'+asText(mode,value):''));
+    pin.querySelector('span').textContent=match?'已记住':saved?'更新':'记住';
+    recall.hidden=!different;
+    hint.hidden=!!different;
+    if(different){
+      recall.querySelector('span').textContent='用回 '+asText(mode,saved);
+      recall.setAttribute('aria-label',mode==='interval'?
+        '用回运动 '+saved.work+' 秒、休息 '+saved.rest+' 秒、共 '+saved.rounds+' 组':'用回 '+asText(mode,saved));
+    }
+  }
+  function refresh(message){
+    if(!mode)return;
+    redraw();
+    if(message)error(message);
+  }
+  function change(event){
+    const down=pressed;
+    pressed=null;
+    if(event.currentTarget.hidden||!mode||!ready())return;
+    const type=mode;
+    const current=get(type);
+    if(current.invalid){
+      error('暂时读不到常用设置，仍可直接开始计时。');
+      return;
+    }
+    if(current.raw!==shown.raw||event.detail&&down&&(down.type!==type||down.raw!==current.raw||down.action!==event.currentTarget)){
+      refresh('常用设置有变化，请核对后再点一次。');
+      return;
+    }
+    if(event.currentTarget===recall){
+      if(current.value)fill(type,current.value);
+      error('');
+      redraw();
+      return;
+    }
+    const value=read(true);
+    if(!value)return;
+    const clear=current.value&&asText(type,current.value)===asText(type,value);
+    try{
+      if(clear)localStorage.removeItem(keys[type]);
+      else localStorage.setItem(keys[type],JSON.stringify(value));
+    }catch{
+      error('常用设置未能保存，仍可直接开始计时。');
+      return;
+    }
+    error('');
+    refresh();
+    hint.textContent=clear?'已取消记住，本次设置不变。':'下次选「'+names[type]+'」时会用这组设置。';
+  }
+  for(const action of [pin,recall]){
+    action.addEventListener('pointerdown',()=>{pressed={type:mode,raw:shown?.raw,action};});
+    action.addEventListener('pointercancel',()=>{pressed=null;});
+    action.addEventListener('click',change);
+  }
+  window.addEventListener('storage',event=>{
+    if(mode&&(event.key===keys[mode]||event.key===null))refresh();
+  });
+  return {prepare,show,hide,started(){visited.clear();hide();}};
+}

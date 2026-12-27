@@ -111,3 +111,10 @@ html:not([data-scenery=season]) #coach-park {
   mask-image:linear-gradient(transparent,#0002 31px,black 66px,black 84%,transparent);
 }
 html[data-scenery=balloon] .boutique .glint.one,html[data-scenery=stars] .boutique .glint.one { display:none; }
+
+/* 仅用作系统动态偏好的被动通知，不参与排版、点击或读屏。 */
+#motion-watch {
+  position:fixed; top:0; left:0; pointer-events:none; visibility:hidden;
+  contain:strict; width:1px; height:1px;
+}
+@media(prefers-reduced-motion:reduce){ #motion-watch { width:2px; } }

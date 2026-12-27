@@ -124,6 +124,7 @@ svg { display: block; }
   height: var(--scene-height);
 }
 .mascot-wrap {
+  touch-action:pan-y pinch-zoom;
   width: 100%; height: 100%; position: relative; border-radius: 45%;
   overflow: visible; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
