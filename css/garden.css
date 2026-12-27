@@ -1,0 +1,45 @@
+/* 草地沿小兔两侧铺开，保留中间的手势和脚边的投影。 */
+.bunny-row {
+  --flower-width:clamp(78px,min(26vw,(var(--scene-height) - 101px)*.92),112px);
+  position:relative;
+}
+#home-flowers,#flower-reflection {
+  position:absolute; width:var(--flower-width); height:max(42px,calc(var(--flower-width) * .457));
+  bottom:0; overflow:visible; z-index:1; cursor:pointer; touch-action:manipulation;
+}
+#home-flowers { left:0; }
+#flower-reflection { right:0; object-fit:contain; object-position:center bottom; }
+#home-flowers:active:enabled { transform:none; }
+.flowerbed { filter:var(--fur-light,none); opacity:.94; touch-action:manipulation; }
+#home-flowers .flowerbed { position:absolute; width:100%; height:auto; left:0; bottom:0; }
+[data-sky="dark"] .flowerbed { filter:brightness(.8) saturate(.73) hue-rotate(-6deg); }
+.bunny-row .bunny-tool { position:relative; z-index:1; }
+#home-flowers:focus-visible { outline:none; }
+#home-flowers:focus-visible .flowerbed, #home-flowers:focus-visible + .flowerbed { border-radius:18px; outline:2px solid var(--pink-deep); }
+
+#garden-page { margin-inline:auto; }
+#garden-portrait { position:relative; display:block; overflow:hidden; border-radius:12px; width:100%; touch-action:pan-y pinch-zoom; }
+#garden-portrait:active { transform:none; }
+#garden-vase { display:block; width:100%; height:auto; }
+#garden-bird { position:absolute; width:50%; height:50%; right:0; bottom:0; }
+.vase-label { display:flex; gap:4px; align-items:center; justify-content:space-between; color:#91635e; font-size:12px; padding:9px 5px 6px; }
+.vase-label strong { font-size:14px; color:#704753; }
+#garden-year { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+#garden-year button {
+  display:flex; position:relative; flex-direction:column; align-items:center; justify-content:center;
+  background:var(--porcelain); border:1px solid var(--line); border-radius:17px; color:var(--ink-main);
+  min-height:62px; font-size:12px; font-weight:700; padding:4px 0 6px;
+}
+#garden-year button[aria-pressed=true] { color:var(--pink-deep); background:var(--rose-wash); border-color:var(--pink-main); }
+#garden-year canvas { width:40px; height:40px; }
+#garden-year button:not(.in-bloom):not([aria-pressed=true]) canvas { opacity:.58; filter:saturate(.55); }
+#garden-year span { white-space:nowrap; }
+#garden-year button:disabled { opacity:.52; }
+#garden-year small { font-size:10px; font-weight:600; }
+@media(max-width:355px) {
+  #garden-year { gap:4px; }
+  #garden-year button { font-size:11px; }
+  #garden-year canvas { width:34px; height:34px; }
+  .vase-label { font-size:11px; }
+  .vase-label strong { font-size:13px; }
+}

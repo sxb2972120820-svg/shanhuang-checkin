@@ -762,11 +762,12 @@
     }
   }
 
-  function renderAll() {
+  function renderAll(bloomDate) {
     renderHeader();
     renderTodayCard();
     renderRewards();
     renderCalendar();
+    rabbitGarden.refresh(getTodayKey(),checkinDays(),bloomDate);
     rabbitJournal.refresh();
   }
 
@@ -785,7 +786,7 @@
     if (!saveData({ ...state.records, [key]: record })) return;
     if (key === today) selectToday();
     else state.selectedDate = key;
-    renderAll();
+    renderAll(key);
     if (key === today) companion?.perform('home-bunny', 'done');
     launchCuteConfetti();
     showToast(rewards().available > before ? '打卡成功！获得 1 次扭蛋机会 💗' : message);

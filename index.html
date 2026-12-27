@@ -20,10 +20,11 @@
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
   <script src="./js/park.js"></script>
-  <link rel="stylesheet" href="./css/style.css?v=18">
-  <link rel="stylesheet" href="./css/park.css?v=18">
-  <link rel="stylesheet" href="./css/journal.css?v=18">
-  <link rel="stylesheet" href="./css/closet.css?v=18">
+  <link rel="stylesheet" href="./css/style.css?v=19">
+  <link rel="stylesheet" href="./css/park.css?v=19">
+  <link rel="stylesheet" href="./css/journal.css?v=19">
+  <link rel="stylesheet" href="./css/closet.css?v=19">
+  <link rel="stylesheet" href="./css/garden.css?v=19">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -97,6 +98,10 @@
         <div class="mascot-stage" id="mascot-stage">
           <div class="speech-bubble" aria-live="polite"><span id="mascot-speech"></span></div>
           <div class="bunny-row">
+            <button type="button" id="home-flowers" aria-haspopup="dialog" aria-label="打开小兔的花园">
+              <canvas class="flowerbed" width="342" height="156" aria-hidden="true"></canvas>
+            </button>
+            <canvas id="flower-reflection" class="flowerbed" width="342" height="156" aria-hidden="true"></canvas>
             <button class="bunny-tool" id="open-gacha" type="button" aria-haspopup="dialog">
               <img src="./icons/gacha.svg" width="58" height="58" alt="">
               <strong>扭蛋</strong>
@@ -218,6 +223,7 @@
       <button type="button" data-span="day">日记</button>
       <button type="button" data-span="month">月记</button>
       <button type="button" data-span="year">年记</button>
+      <button type="button" data-span="garden">花园</button>
     </div>
     <div class="journal-body" id="journal-body">
       <div class="book-nav">
@@ -240,6 +246,19 @@
         </div>
         <div id="journal-caption"></div>
       </div>
+      <section id="garden-page" aria-label="每月花园" hidden>
+        <div class="journal-paper" id="garden-card">
+          <button type="button" id="garden-portrait" aria-label="逗一逗花瓶旁的小团雀">
+            <canvas id="garden-vase" width="960" height="780" aria-hidden="true"></canvas>
+            <canvas id="garden-bird" width="480" height="390" aria-hidden="true"></canvas>
+          </button>
+          <p class="vase-label">
+            <strong id="bouquet-title"></strong>
+            <span>打卡一天，添一枝花</span>
+          </p>
+        </div>
+        <div id="garden-year" role="group" aria-label="十二个月的花"></div>
+      </section>
       <div id="journal-content"></div>
       <p id="journal-error" role="alert"></p>
     </div>
@@ -348,17 +367,19 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=18"></script>
-  <script src="./js/palette.js?v=18"></script>
-  <script src="./js/outfits.js?v=18"></script>
-  <script src="./js/props.js?v=18"></script>
+  <script src="./js/tailor.js?v=19"></script>
+  <script src="./js/palette.js?v=19"></script>
+  <script src="./js/outfits.js?v=19"></script>
+  <script src="./js/props.js?v=19"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=18"></script>
-  <script src="./js/daydream.js?v=18"></script>
-  <script src="./js/tricks.js?v=18"></script>
-  <script src="./js/bunny.js?v=18"></script>
-  <script src="./js/diary.js?v=18"></script>
-  <script src="./js/journal.js?v=18"></script>
-  <script src="./js/app.js?v=18"></script>
+  <script src="./js/recess.js?v=19"></script>
+  <script src="./js/daydream.js?v=19"></script>
+  <script src="./js/tricks.js?v=19"></script>
+  <script src="./js/bunny.js?v=19"></script>
+  <script src="./js/diary.js?v=19"></script>
+  <script src="./js/botany.js?v=19"></script>
+  <script src="./js/garden.js?v=19"></script>
+  <script src="./js/journal.js?v=19"></script>
+  <script src="./js/app.js?v=19"></script>
 </body>
 </html>

@@ -30,7 +30,7 @@ const rabbitJournal = (() => {
   function pageDate(delta) {
     const d = app.parseDateKey(cursor);
     if (scope==='year') return (d.getFullYear()+delta)+'-01-01';
-    if (scope==='month') return app.formatDateKey(new Date(d.getFullYear(),d.getMonth()+delta,1));
+    if (scope==='month'||scope==='garden') return app.formatDateKey(new Date(d.getFullYear(),d.getMonth()+delta,1));
     const entries = app.checkinDays().sort();
     if (delta<0) return entries.filter(n=>n<cursor).pop();
     return entries.find(n=>n>cursor);
@@ -261,10 +261,24 @@ const rabbitJournal = (() => {
     const header=cursor.slice(0,4)+' 年';
     const rank=day ? app.checkinDays().filter(d=>d<=cursor).length : 0;
     $('journal-time').textContent=year?header:day && keys.length ? '第 '+rank+' 次打卡' : header+' '+(+cursor.slice(5,7))+' 月';
-    present(cursor,keys,info);
+    const garden=scope==='garden';
+    $('journal-paper').hidden=garden;
+    $('garden-page').hidden=!garden;
+    if (garden) {
+      ++revision;
+      queued=null;
+      rabbitGarden.open(cursor,app.checkinDays(),today);
+    } else {
+      rabbitGarden.close();
+      present(cursor,keys,info);
+    }
     $('journal-error').textContent='';
     const panel=$('journal-content');
     panel.replaceChildren();
+    if (garden) {
+      if (reset) $('journal-body').scrollTop=0;
+      return;
+    }
     if (day) dayView(panel,cursor);
     else {
       stats(panel,info);
@@ -294,6 +308,7 @@ const rabbitJournal = (() => {
 
   function bind(options) {
     app=options;
+    rabbitGarden.bind({show:key=>open('garden',key||app.getTodayKey()),page});
     $('open-journal').onclick=()=>open('month',app.getTodayKey());
     $('month-summary').onclick=()=>{
       const {calYear,calMonth}=app.state;
@@ -309,6 +324,7 @@ const rabbitJournal = (() => {
       if (dialog.open) return;
       revision++;
       queued=null;
+      rabbitGarden.close();
       $('journal-content').replaceChildren();
       $('journal-photo').getContext('2d').clearRect(0,0,960,800);
     });
