@@ -115,3 +115,45 @@
   #studio-guide { display:none; }
 }
 @media (prefers-reduced-motion:reduce) { #studio[open] { animation:none; } }
+/* 月历卡和小景试拍沿用同一排拍照工具。 */
+#studio[data-print=calendar] #studio-zoom { aspect-ratio:4/5; width:auto; }
+#studio[data-print=calendar] :is(#studio-photo,#studio-zoom canvas) { border-radius:10px; }
+#studio-scene svg { stroke:none; }
+#studio :is(.print-types,.shoot-tools) button { min-width:0; }
+#studio:is([data-print=park],[data-print=calendar]) .shoot-tools { gap:4px; }
+#studio:is([data-print=park],[data-print=calendar]) .shoot-tools button { font-size:12px; gap:2px; }
+#studio:is([data-print=park],[data-print=calendar]) .shoot-tools svg { width:17px; }
+#choose-month {
+  width:min(356px,calc(100vw - 28px)); max-width:none; margin:auto; padding:0 14px 16px;
+  top:var(--safe-top); bottom:var(--safe-bottom); max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px);
+  background:var(--paper); color:var(--ink-main); border:2px solid var(--rim); border-radius:28px;
+  box-shadow:0 13px 35px #372c4640; overscroll-behavior:contain; font-size:14px;
+}
+#choose-month[open] { animation:modalPop .2s ease-out; }
+#choose-month .journal-head { padding:7px 0 0 3px; margin-right:-5px; }
+#choose-title { font-size:18px; font-weight:750; outline:0; margin-right:auto; }
+#choose-now { color:var(--pink-deep); font-size:14px; font-weight:650; min-height:44px; padding:0 8px; }
+#choose-year { display:flex; align-items:center; justify-content:center; gap:15px; margin:2px auto 9px; }
+#choose-year strong { font-size:18px; font-variant-numeric:tabular-nums; }
+#choose-year button { width:43px; height:43px; border-radius:15px; display:grid; place-items:center; color:var(--ink-sub); }
+#choose-year svg { width:22px; height:22px; }
+#choose-later svg { transform:rotate(180deg); }
+#choose-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+#choose-grid button { background:var(--porcelain); border:1px solid var(--line); border-radius:17px; padding:7px 0 8px; font-weight:650; }
+#choose-grid button[aria-pressed=true] { border-color:var(--button-base); background:var(--rose-wash); color:var(--pink-deep); }
+#choose-grid canvas { width:36px; height:36px; display:block; margin:0 auto 1px; }
+@media(max-width:368px),(max-height:480px) {
+  #studio .print-types button { font-size:12px; }
+  #studio:is([data-print=park],[data-print=calendar]) :is(#studio-tone,#studio-pose) svg {display:none;}
+}
+@media(max-width:322px){
+  #studio .shoot-tools button { gap:1px; }
+  #studio:is([data-print=park],[data-print=calendar]) #studio-month svg { display:none; }
+}
+@media(max-height:428px) and (min-width:556px){
+  #choose-month { width:min(490px,calc(100vw - 100px)); padding:0 12px 10px; }
+  #choose-grid { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  #choose-grid button { padding:3px 0; }
+  #choose-month .journal-head { padding-top:1px; }
+  #choose-year { margin:0 0 4px; }
+}

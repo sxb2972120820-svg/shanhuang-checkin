@@ -40,7 +40,7 @@ const rabbitSky=(()=>{
     c.restore();
   }
   // 两层很淡的拱形，夜间让出右侧的月亮。
-  function rainbow(c,{night}){
+  function rainbow(c,{night},ground){
     c.save();
     const veil=ramp(c,0,50,0,285,['#95aad102','#8facca28','#94bbbd11','#accaca03']);
     c.fillStyle=veil;c.fillRect(0,0,400,335);
@@ -63,6 +63,7 @@ const rabbitSky=(()=>{
       glow(c,x,y,9,'#fff7bc',.55);
       glint(c,x,y,s,'#fffef2');
     }
+    if(!ground)return;
     c.save();c.globalAlpha=.74;
     for(const [x,y,s] of [[104,296,.59],[293,300,.62],[139,327,.77],[322,316,.41],[68,307,.35]]){
       c.beginPath();c.ellipse(x,y,10*s,2*s,0,0,tau);
@@ -187,10 +188,10 @@ const rabbitSky=(()=>{
     }
     c.restore();
   }
-  function paint(c,scene,light,floating=false){
+  function paint(c,scene,light,floating=false,ground=true){
     c.save();
     c.lineCap=c.lineJoin='round';
-    if(scene==='rain')rainbow(c,light);
+    if(scene==='rain')rainbow(c,light,ground);
     if(scene==='balloon')clouds(c,light,floating);
     if(scene==='stars')wishes(c,light);
     c.restore();

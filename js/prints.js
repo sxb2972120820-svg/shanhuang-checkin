@@ -1,4 +1,4 @@
-/* 小兔照相馆 · 两张 1179 × 2556 壁纸与一张 4:5 相片。画面只接收造型、日期和姿势。 */
+/* 小兔照相馆 · 两张 1179 × 2556 壁纸与两种 4:5 卡片。画面只接收造型、日期和姿势。 */
 const rabbitPrint = (() => {
   'use strict';
   const tau=Math.PI*2;
@@ -38,6 +38,23 @@ const rabbitPrint = (() => {
     const t=[1.16,1.48,0,1.33,.51,.21][pose%6];
     rabbitFauna.draw(g,friend,month,t,x,y,size,flip);
   }
+  // 伙伴的耳尖、团雀的尾巴和长裙都留在同一画面里，分开安排左右边界。
+  const layouts={
+    park: {x:445,y:1660,size:883,guestX:755,guestY:1661,guestSize:146},
+    cream:{x:458,y:1541,size:766,guestX:731,guestY:1541,guestSize:129},
+    room: {x:665,y:1085,size:817,guestX:287,guestY:1088,guestSize:168,flip:true}
+  };
+  function layout(id,friend='bird'){
+    const spec={...layouts[id]};
+    if(friend==='none'&&id!=='room')spec.x=500;
+    if(friend!=='none'&&friend!=='bird')spec.guestSize*=1.16;
+    return spec;
+  }
+  function together(g,photo,id,month,pose,friend,night){
+    const s=layout(id,friend);
+    figure(g,photo,s.x,s.y,s.size,night);
+    companion(g,friend,month,pose,s.guestX,s.guestY,s.guestSize,s.flip);
+  }
   function sprig(g,m,x,y,s,a) {
     const {place,leaf,pen}=flowers.brush(g);
     place(x,y,a,s,s,()=>{
@@ -49,7 +66,7 @@ const rabbitPrint = (() => {
     });
   }
 
-  async function park(g,photo,date,pose,friend) {
+  async function park(g,photo,date,pose,friend,scene) {
     const {line,oval,shape,place,disk,twinkle,wash}=flowers.brush(g);
     const light=parkPainting.lightAt(date);
     const month=date.getMonth()+1;
@@ -82,6 +99,10 @@ const rabbitPrint = (() => {
       c.fillRect(0,0,view.width,view.height);
       g.drawImage(view,-180,540,1360,1360);
     } finally { free(view); }
+    if(scene!=='season'){
+      g.save();g.translate(0,510);g.scale(2.5,2.5);
+      rabbitSky.paint(g,scene,light,false,false);g.restore();
+    }
     for(let i=0;i<75;i++){
       const x=rand()*1000,y=45+rand()*885;
       const dim=y<560&&x>110&&x<890;
@@ -97,7 +118,8 @@ const rabbitPrint = (() => {
     for (let i=0;i<2;i++) {
       const bed=sheet(912,416);
       flowers.meadow(bed,month,10,i);
-      g.drawImage(bed,i?718:-105,i?1506:1483,380,174);
+      if(friend==='none')g.drawImage(bed,i?767:-107,i?1512:1495,335,153);
+      else g.drawImage(bed,i?870:-133,i?1525:1509,312,143);
       free(bed);
     }
     g.restore();
@@ -105,14 +127,20 @@ const rabbitPrint = (() => {
       g.fillStyle=wash(480,1380,506,'#ffd9bd40','#ffe3ae17','#fce4c400');
       g.fillRect(0,815,1000,1090);
     }
-    figure(g,photo,485,1660,883,night);
-    companion(g,friend,month,pose,773,1661,157);
+    together(g,photo,'park',month,pose,friend,night);
     g.save();
     g.globalAlpha=1-night*.46;
     for (const [x,y,s,a] of [[44,1807,1.0,16],[187,1837,.6,-9],[907,1769,.65,-18],[976,1812,1.2,-3],[864,1831,.61,10]]) sprig(g,month,x,y,s,a);
     g.restore();
     g.fillStyle=line(0,1710,0,2048,floor.replace('rgb(','rgba(').replace(')',',0)'),floor);
     g.fillRect(0,1710,1000,460);
+    // 长壁纸的草地低于正方形公园。将涟漪移到脚下的小路。
+    if(scene==='rain'){
+      for(const [x,y,r] of [[301,1723,18],[561,1759,14],[688,1716,24],[407,1864,13],[118,1701,10]]){
+        oval(x,y,r,r*.19,null,'#fffaf6be',1.6);
+        oval(x+2,y-r*.42,r*.073,r*.12,'#fffdf5dd');
+      }
+    }
     const tone=night>.6?'#fff1b38c':'#fffff7ae';
     for(let i=0;i<28;i++){
       const x=rand()*1000, y=1620+rand()*420;
@@ -205,15 +233,14 @@ const rabbitPrint = (() => {
     for(const [x,y,r] of [[112,782,18],[223,954,11],[734,1017,19],[250,1686,16],[865,1596,22],[728,1850,10],[883,711,16],[315,634,12]])twinkle(x,y,r,'#f9d075');
     // 柔软绗缝坐垫，压线只在小兔脚下露出。
     shadow(g,501,1587,316,48,rim+'59');
-    oval(499,1542,273,59,line(0,1486,0,1602,'#fff5e5',milk,pink),rim,3);
-    oval(500,1528,271,53,line(0,1471,0,1581,'#fff6ee',milk,pink),rim,2.5);
-    g.save();g.setLineDash([9,9]);oval(500,1537,267,51,null,'#fff9e9',4);g.restore();
+    oval(500,1542,299,59,line(0,1486,0,1602,'#fff5e5',milk,pink),rim,3);
+    oval(500,1528,296,53,line(0,1471,0,1581,'#fff6ee',milk,pink),rim,2.5);
+    g.save();g.setLineDash([9,9]);oval(500,1537,293,51,null,'#fff9e9',4);g.restore();
     ribbon(g,500,699,.82,-5,month);
-    figure(g,photo,503,1541,784);
-    companion(g,friend,month,pose,701,1555,142);
+    together(g,photo,'cream',month,pose,friend);
     for(const side of [-1,1]) {
       place(500,1680,0,side,1,()=>{
-        for(const [x,y,r,t] of [[98,38,.70,56],[198,-18,.89,59],[246,-67,.77,28]])sprig(g,month,x,y,r,t);
+        for(const [x,y,r,t] of [[98,38,.70,56],[198,-18,.89,59],[248,14,.77,28]])sprig(g,month,x,y,r,t);
       });
     }
     for(const [x,y,m,a] of [[205,1649,1,0],[342,1722,.87,8],[521,1750,1.12,-7],[682,1725,.8,6],[764,1630,.91,16]]) {
@@ -227,7 +254,6 @@ const rabbitPrint = (() => {
     const m=date.getMonth()+1,rand=rng(483+m);
     const [milk,pink,rim]=accents[m-1];
     const {shape,pen,place,line,wash,oval,disk,twinkle,leaf}=flowers.brush(g);
-    const floor=1085;
     g.fillStyle='#fffaf0';g.fillRect(0,0,1000,1250);
     g.save();
     g.beginPath();g.roundRect(39,50,922,1099,20);g.clip();
@@ -302,9 +328,8 @@ const rabbitPrint = (() => {
     g.drawImage(vase,236-249,521,498,405);
     free(vase);
     g.restore();
-    figure(g,photo,652,floor,845);
-    companion(g,friend,m,pose,320,1088,190,true);
     for(const [x,y,r] of [[208,352,14],[171,182,9],[778,293,13],[103,697,8],[903,851,14],[438,459,8]])twinkle(x,y,r);
+    together(g,photo,'room',m,pose,friend);
     g.restore();
     const frame=new Path2D();
     frame.roundRect(38,49,924,1100,21);
@@ -337,9 +362,10 @@ const rabbitPrint = (() => {
     g.fillRect(0,0,width,height);
     free(film);
   }
-  async function draw(out,{item,date,pose,style,friend='bird'},width) {
-    const w=width || (style==='room'?1440:1179);
-    out.width=w;out.height=Math.round(w*(style==='room'?1.25:paperHeight/1000));
+  async function draw(out,{item,date,pose,style,friend='bird',scene='season'},width) {
+    const card=style==='room'||style==='calendar';
+    const w=width || (card?1440:1179);
+    out.width=w;out.height=Math.round(w*(card?1.25:paperHeight/1000));
     const g=out.getContext('2d',{alpha:false});
     g.setTransform(w/1000,0,0,w/1000,0,0);
     g.imageSmoothingQuality='high';
@@ -348,9 +374,12 @@ const rabbitPrint = (() => {
       await bunnyLife.portrait(photo,item,pose);
       if(style==='room')room(g,photo,date,pose,friend);
       else if(style==='cream')cream(g,photo,date,pose,friend);
-      else await park(g,photo,date,pose,friend);
+      else if(style==='calendar')await rabbitCalendarArt.draw(g,photo,date,pose,friend,scene,{
+        accent:accents[date.getMonth()],sheet,free,figure,companion,ribbon,heart
+      });
+      else await park(g,photo,date,pose,friend,scene);
       grain(g,w,out.height,date.getMonth()+1);
     } finally { free(photo); }
   }
-  return {draw};
+  return {draw,layout};
 })();

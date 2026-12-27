@@ -19,21 +19,21 @@
   <link rel="manifest" href="./manifest.json">
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
-  <script src="./js/park.js?v=29"></script>
-  <link rel="stylesheet" href="./css/style.css?v=29">
-  <link rel="stylesheet" href="./css/park.css?v=29">
-  <link rel="stylesheet" href="./css/journal.css?v=29">
-  <link rel="stylesheet" href="./css/closet.css?v=29">
-  <link rel="stylesheet" href="./css/garden.css?v=29">
-  <link rel="stylesheet" href="./css/coach.css?v=29">
-  <link rel="stylesheet" href="./css/backup.css?v=29">
-  <link rel="stylesheet" href="./css/studio.css?v=29">
-  <link rel="stylesheet" href="./css/friends.css?v=29">
-  <link rel="stylesheet" href="./css/offline.css?v=29">
-  <link rel="stylesheet" href="./css/lookup.css?v=29">
-  <link rel="stylesheet" href="./css/week.css?v=29">
-  <link rel="stylesheet" href="./css/interval.css?v=29">
-  <link rel="stylesheet" href="./css/scenery.css?v=29">
+  <script src="./js/park.js?v=30"></script>
+  <link rel="stylesheet" href="./css/style.css?v=30">
+  <link rel="stylesheet" href="./css/park.css?v=30">
+  <link rel="stylesheet" href="./css/journal.css?v=30">
+  <link rel="stylesheet" href="./css/closet.css?v=30">
+  <link rel="stylesheet" href="./css/garden.css?v=30">
+  <link rel="stylesheet" href="./css/coach.css?v=30">
+  <link rel="stylesheet" href="./css/backup.css?v=30">
+  <link rel="stylesheet" href="./css/studio.css?v=30">
+  <link rel="stylesheet" href="./css/friends.css?v=30">
+  <link rel="stylesheet" href="./css/offline.css?v=30">
+  <link rel="stylesheet" href="./css/lookup.css?v=30">
+  <link rel="stylesheet" href="./css/week.css?v=30">
+  <link rel="stylesheet" href="./css/interval.css?v=30">
+  <link rel="stylesheet" href="./css/scenery.css?v=30">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -521,6 +521,7 @@
         <button type="button" data-print="park">公园壁纸</button>
         <button type="button" data-print="cream">奶油壁纸</button>
         <button type="button" data-print="room">花房合照</button>
+        <button type="button" data-print="calendar">月历卡</button>
       </div>
       <div id="studio-frame">
         <button type="button" id="studio-zoom" aria-label="放大看原图">
@@ -538,6 +539,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.8" fill="#ffdf8b"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></svg>
           <span></span>
         </button>
+        <button type="button" id="studio-scene"><svg width="20" height="20" aria-hidden="true"><use href="#weather-badge"/></svg><span>原景</span></button>
         <button type="button" id="studio-pose">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 1C9 9 9 10 2 11q7 1 8 10 2-9 9-10-8-1-9-10Z" fill="#ffce76"/><path d="M19 2v5m-2.5-2.5h5M19 16v6m-3-3h6"/></svg>
           换姿势
@@ -560,6 +562,20 @@
       </div>
     </div>
   </dialog>
+  <dialog id="choose-month" aria-labelledby="choose-title">
+    <div class="journal-head">
+      <h2 tabindex="-1" id="choose-title" autofocus>月历卡</h2>
+      <button type="button" id="choose-now">回到本月</button>
+      <button type="button" class="book-close" id="choose-close" aria-label="收起年月选择">×</button>
+    </div>
+    <div id="choose-year">
+      <button type="button" id="choose-earlier" aria-label="上一年"><svg aria-hidden="true"><use href="#book-back"/></svg></button>
+      <strong id="choose-label" aria-live="polite"></strong>
+      <button type="button" id="choose-later" aria-label="下一年"><svg aria-hidden="true"><use href="#book-back"/></svg></button>
+    </div>
+    <div id="choose-grid" role="group" aria-label="选择月份"></div>
+  </dialog>
+
   <dialog id="lightbox" aria-label="小兔照片原图">
     <img alt="小兔照片" draggable="false" id="lightbox-photo">
     <button type="button" class="book-close" id="lightbox-close" aria-label="关闭原图" autofocus>×</button>
@@ -743,34 +759,35 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=29"></script>
-  <script src="./js/palette.js?v=29"></script>
-  <script src="./js/outfits.js?v=29"></script>
-  <script src="./js/props.js?v=29"></script>
+  <script src="./js/tailor.js?v=30"></script>
+  <script src="./js/palette.js?v=30"></script>
+  <script src="./js/outfits.js?v=30"></script>
+  <script src="./js/props.js?v=30"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=29"></script>
-  <script src="./js/daydream.js?v=29"></script>
-  <script src="./js/tricks.js?v=29"></script>
-  <script src="./js/sky-art.js?v=29"></script>
-  <script src="./js/scenery.js?v=29"></script>
-  <script src="./js/bunny.js?v=29"></script>
-  <script src="./js/diary.js?v=29"></script>
-  <script src="./js/botany.js?v=29"></script>
-  <script src="./js/fauna.js?v=29"></script>
-  <script src="./js/friends.js?v=29"></script>
-  <script src="./js/garden.js?v=29"></script>
-  <script src="./js/prints.js?v=29"></script>
-  <script src="./js/studio.js?v=29"></script>
-  <script src="./js/lookup.js?v=29"></script>
-  <script src="./js/week-art.js?v=29"></script>
-  <script src="./js/week.js?v=29"></script>
-  <script src="./js/journal.js?v=29"></script>
-  <script src="./js/interval.js?v=29"></script>
-  <script src="./js/coach.js?v=29"></script>
-  <script src="./js/archive.js?v=29"></script>
-  <script src="./js/backup.js?v=29"></script>
-  <script src="./js/offline.js?v=29"></script>
-  <script src="./js/drafts.js?v=29"></script>
-  <script src="./js/app.js?v=29"></script>
+  <script src="./js/recess.js?v=30"></script>
+  <script src="./js/daydream.js?v=30"></script>
+  <script src="./js/tricks.js?v=30"></script>
+  <script src="./js/sky-art.js?v=30"></script>
+  <script src="./js/scenery.js?v=30"></script>
+  <script src="./js/bunny.js?v=30"></script>
+  <script src="./js/diary.js?v=30"></script>
+  <script src="./js/botany.js?v=30"></script>
+  <script src="./js/fauna.js?v=30"></script>
+  <script src="./js/friends.js?v=30"></script>
+  <script src="./js/garden.js?v=30"></script>
+  <script src="./js/calendar-art.js?v=30"></script>
+  <script src="./js/prints.js?v=30"></script>
+  <script src="./js/studio.js?v=30"></script>
+  <script src="./js/lookup.js?v=30"></script>
+  <script src="./js/week-art.js?v=30"></script>
+  <script src="./js/week.js?v=30"></script>
+  <script src="./js/journal.js?v=30"></script>
+  <script src="./js/interval.js?v=30"></script>
+  <script src="./js/coach.js?v=30"></script>
+  <script src="./js/archive.js?v=30"></script>
+  <script src="./js/backup.js?v=30"></script>
+  <script src="./js/offline.js?v=30"></script>
+  <script src="./js/drafts.js?v=30"></script>
+  <script src="./js/app.js?v=30"></script>
 </body>
 </html>

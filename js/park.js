@@ -360,7 +360,7 @@ const parkPainting = (() => {
       if (image === currentImage) lamps = reflected ||= highlights(image);
       else lamps = highlights(image);
     }
-    paintPark(c,light,image,lamps);
+    paintPark(c,light,image,lamps,options.rain?'rain':undefined);
     if (lamps && lamps !== reflected) lamps.width = lamps.height = 0;
     c.restore();
     return { season: light.season, night: light.night, gold:light.gold };

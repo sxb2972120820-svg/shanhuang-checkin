@@ -349,8 +349,8 @@ const rabbitJournal = (() => {
       if (scope==='day' && app.state.records[cursor]) return currentPhoto;
       if (scope==='garden'||scope==='month'||scope==='week') {
         const date=new Date();
-        date.setDate(15);
-        date.setMonth(app.parseDateKey(cursor).getMonth());
+        const target=app.parseDateKey(cursor);
+        date.setFullYear(target.getFullYear(),target.getMonth(),15);
         return {date,garden:scope==='garden'};
       }
     }});
