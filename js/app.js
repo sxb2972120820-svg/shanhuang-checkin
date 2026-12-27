@@ -135,7 +135,8 @@
   }
 
   function reportFailure(msg) {
-    if ($('coach').open) $('coach-error').textContent=msg;
+    if ($('backup')?.open) $('backup-error').textContent=msg;
+    else if ($('coach').open) $('coach-error').textContent=msg;
     else if ($('day-modal').open) $('day-modal-desc').textContent = msg;
     else if ($('boutique').open) $('boutique-error').textContent = msg;
     else if ($('journal').open) $('journal-error').textContent = msg;
@@ -339,6 +340,53 @@
   }
   function closetTitle() {
     return bunnyName ? bunnyName + '的衣橱' : '小兔衣橱';
+  }
+
+  // 预览留住当时的原始版本，确认时再比对记录与昵称，两者都未变才合入。
+  function backupSource() {
+    try {
+      if (unreadable || localStorage.getItem(STORAGE_KEY)!==storedRaw)
+        return {error:'本机记录刚有变化，请重新打开页面再试。'};
+      const rawName=localStorage.getItem(NAME_KEY);
+      const name=(rawName||'').trim().slice(0,6);
+      return {raw:storedRaw,rawName,records:state.records,wardrobe:state.wardrobe,name};
+    } catch {
+      return {error:'暂时无法读取本机数据，请检查浏览器存储设置。'};
+    }
+  }
+  function restoreBackup(next,source) {
+    const check=backupSource();
+    if (check.error || check.raw!==source.raw || check.rawName!==source.rawName) {
+      reportFailure('本机记录或名字有更新，请重新选择文件并核对。');
+      return false;
+    }
+    const today=getTodayKey();
+    if (JSON.stringify(next.records[today])!==JSON.stringify(state.records[today]) &&
+        (inlineRecord || pending.hasValue() || $('today-note-input').value.trim())) {
+      reportFailure('今天还有正在编辑的内容，请先保存或收起编辑，再来恢复。');
+      return false;
+    }
+    const rename=next.name!==check.name;
+    if (rename) {
+      try { localStorage.setItem(NAME_KEY,next.name); }
+      catch { reportFailure('暂时无法保存小兔名字，请检查存储空间。'); return false; }
+    }
+    if (!saveData(next.records,next.wardrobe)) {
+      if (rename) {
+        try {
+          if (localStorage.getItem(NAME_KEY)===next.name) {
+            if (check.rawName===null) localStorage.removeItem(NAME_KEY);
+            else localStorage.setItem(NAME_KEY,check.rawName);
+          }
+        } catch { reportFailure('本次记录未写入，请到衣橱核对小兔名字。'); }
+      }
+      readName();
+      return false;
+    }
+    readName();
+    hideToast();
+    renderAll();
+    return true;
   }
 
   function bindNameEditor() {
@@ -1242,6 +1290,7 @@
     rabbitJournal.bind({ state, collection, getTodayKey, checkinDays, formatDateKey, parseDateKey,
       shiftDateKey, isDay, edit:openBackfillModal, remove:undoCheckin, toDate, toToday });
     bindEvents();
+    rabbitBackup.bind({isDay,formatDateKey,source:backupSource,save:restoreBackup});
     rabbitCoach.bind({isDay,getTodayKey,formatDateKey,formatShortDate,source:practiceSource,save:savePractice,alreadySaved:savedPractice,
       paint:()=>dressBunny('coach-bunny'),move:kind=>companion?.perform('coach-bunny',kind),
       pet,hideToast});

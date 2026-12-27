@@ -1,0 +1,66 @@
+/* 珊皇炼体阁 · 手帐里的随身小包 */
+#open-backup {
+  display:flex; align-items:center; gap:4px; min-height:42px; font-size:13px;
+  font-weight:650; color:var(--ink-sub); padding:0 6px; border-radius:16px;
+}
+#open-backup svg { width:19px; height:19px; fill:var(--rose-wash); stroke:currentColor;
+  stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+#backup {
+  width:min(355px,calc(100vw - 24px)); margin:auto; padding:0; overflow:hidden;
+  max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px);
+  background:linear-gradient(168deg,var(--mild),var(--porcelain) 55%,var(--paper) 100%);
+  color:var(--ink-main); border:2px solid var(--rim); border-radius:28px;
+  box-shadow:0 14px 46px #4a2f5333; font-size:14px;
+}
+#backup[open] { display:flex; flex-direction:column; animation:modalPop .2s ease-out; }
+#backup [hidden] { display:none !important; }
+#backup::backdrop { background:#34203a57; -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
+#backup-title { font-size:18px; outline:none; margin-right:auto; padding-left:3px; }
+.backup-body {
+  min-height:0; overflow-y:auto; padding:0 18px 19px; overscroll-behavior:contain; text-align:center;
+  scrollbar-width:none; overflow-wrap:anywhere;
+}
+.backup-body::-webkit-scrollbar { display:none; }
+.pouch-tabs { display:flex; background:color-mix(in srgb,var(--line) 48%,var(--porcelain)); padding:3px; border-radius:17px; }
+.pouch-tabs button { flex:1; min-height:38px; font-weight:650; color:var(--ink-sub); border-radius:14px; }
+.pouch-tabs [aria-pressed=true] { color:var(--pink-deep); background:var(--rim); box-shadow:0 2px 5px #9b52721f; }
+.satchel { width:102px; max-height:80px; margin:12px auto 6px; }
+#backup-summary { font-size:17px; font-weight:750; outline:none; }
+#backup-detail,#backup-diff,#backup-guide { font-size:13px; line-height:1.63; color:var(--ink-sub); margin:5px 0 10px; }
+#backup-diff { white-space:pre-line; color:var(--pink-deep); font-weight:650; }
+#backup-inputs label { display:block; text-align:left; font-size:13px; font-weight:650; margin:9px 0; }
+#backup-inputs .cute-input {
+  margin-top:5px; border:1px solid var(--line); background:var(--rim); color:var(--ink-main); font-weight:400;
+}
+#backup-guide { text-align:left; margin:13px 0; padding:10px 12px; border-radius:14px; background:var(--mild); }
+#backup-error:not(:empty) { color:var(--pink-deep); font-size:14px; margin:10px 0; text-align:left; }
+#backup button:disabled { opacity:.62; }
+#backup-go, #backup-download {
+  min-height:46px; width:100%; font-size:16px; display:flex; align-items:center; justify-content:center; text-decoration:none;
+}
+#backup-pick,#backup-next,#backup-reset,#backup-system {
+  min-height:44px; width:100%; font-size:14px; font-weight:650; color:var(--pink-deep);
+  margin-top:5px; border-radius:14px;
+}
+#backup-pick { border:1px dashed var(--pink-main); padding:0 12px; text-overflow:ellipsis; overflow:hidden;
+  white-space:nowrap; background:var(--rose-wash); }
+#backup-conflicts { padding:0 10px; border:1px solid var(--line); border-radius:16px; text-align:left; }
+#backup-count { cursor:pointer; padding:12px 2px; color:var(--pink-deep); font-weight:650; }
+#backup-days fieldset { border:0; padding:4px 0 10px; min-width:0; }
+#backup-days legend { font-weight:700; font-size:13px; }
+#backup-days label {
+  display:flex; gap:9px; align-items:flex-start; width:100%; padding:9px 10px; border-radius:13px;
+  margin:2px auto; font-size:13px; line-height:1.55; white-space:pre-wrap; border:1px solid var(--line);
+  background:var(--rim); min-height:44px;
+}
+#backup-days label:has(:checked) { background:var(--rose-wash); border-color:var(--pink-main); }
+#backup-days input { flex-shrink:0; width:18px; height:18px; margin-top:2px; accent-color:var(--pink-deep); }
+#backup-days strong { font-weight:650; margin-right:6px; color:var(--pink-deep); }
+#backup[data-stage="plan"] .satchel { display:none; }
+#backup[data-stage="plan"] h3 { margin-top:13px; }
+@media (max-height:670px) {
+  .satchel { width:68px; }
+  #backup-guide { padding:6px 10px; }
+}
+@media (max-height:500px) { .satchel { display:none; } #backup-summary { margin-top:10px; } }
+@media (prefers-reduced-motion:reduce) { #backup[open] { animation:none; } }

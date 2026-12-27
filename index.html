@@ -20,12 +20,13 @@
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
   <script src="./js/park.js"></script>
-  <link rel="stylesheet" href="./css/style.css?v=20">
-  <link rel="stylesheet" href="./css/park.css?v=20">
-  <link rel="stylesheet" href="./css/journal.css?v=20">
-  <link rel="stylesheet" href="./css/closet.css?v=20">
-  <link rel="stylesheet" href="./css/garden.css?v=20">
-  <link rel="stylesheet" href="./css/coach.css?v=20">
+  <link rel="stylesheet" href="./css/style.css?v=21">
+  <link rel="stylesheet" href="./css/park.css?v=21">
+  <link rel="stylesheet" href="./css/journal.css?v=21">
+  <link rel="stylesheet" href="./css/closet.css?v=21">
+  <link rel="stylesheet" href="./css/garden.css?v=21">
+  <link rel="stylesheet" href="./css/coach.css?v=21">
+  <link rel="stylesheet" href="./css/backup.css?v=21">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -289,6 +290,10 @@
   <dialog class="journal" id="journal" aria-labelledby="journal-title">
     <div class="journal-head">
       <h2 id="journal-title" tabindex="-1" autofocus><svg aria-hidden="true"><use href="#icon-notebook"/></svg>运动手帐</h2>
+      <button id="open-backup" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 1-4q.4-1 2-1h8q1.7 0 2 1l1 4m-11 3h8M5 9h14q2 0 2 2v7q0 2-2 2H5q-2 0-2-2v-7q0-2 2-2Z"/><path d="M10 15h4"/></svg>
+        备份
+      </button>
       <button class="book-close" type="button" id="close-journal" aria-label="合上手帐">×</button>
     </div>
     <div id="journal-turn" role="group" aria-label="手帐范围">
@@ -333,6 +338,63 @@
       </section>
       <div id="journal-content"></div>
       <p id="journal-error" role="alert"></p>
+    </div>
+  </dialog>
+
+  <dialog id="backup" aria-labelledby="backup-title">
+    <div class="journal-head">
+      <h2 id="backup-title" tabindex="-1" autofocus>随身备份</h2>
+      <button class="book-close" type="button" id="backup-close" aria-label="关闭备份">×</button>
+    </div>
+    <div class="backup-body">
+      <div class="pouch-tabs" role="group" aria-label="备份与恢复">
+        <button type="button" id="backup-export" aria-pressed="true">存一份</button>
+        <button type="button" id="backup-import" aria-pressed="false">从文件恢复</button>
+      </div>
+      <svg class="satchel" viewBox="0 0 118 86" aria-hidden="true">
+        <ellipse cx="59" cy="79" rx="42" ry="4" fill="#bc7457" opacity=".16"/>
+        <g stroke-linecap="round" stroke-linejoin="round">
+          <path d="M46 31C29-1 52-6 56 28H62C67-9 90 2 72 31" fill="#fffdf7" stroke="#99504d" stroke-width="2.4"/>
+          <path d="M47 14l4 11m20-11-4 11" stroke="#f4b3ac" stroke-width="4"/>
+          <rect x="23" y="24" width="72" height="53" rx="13" fill="#ffadb1" stroke="#97534d" stroke-width="2.6"/>
+          <rect x="28" y="29" width="62" height="43" rx="9" fill="none" stroke="#fff6dc" stroke-dasharray="2 4" stroke-width="1.8"/>
+          <path d="M23 37Q23 24 36 24H82Q95 24 95 37L91 47Q89 53 81 53H37Q29 53 27 47Z" fill="#ffe1d7" stroke="#97534d" stroke-width="2.4"/>
+          <path d="M30 35q1-5 8-5h12" fill="none" stroke="white" stroke-width="3.4"/>
+          <path d="M53 52v-5a6 6 0 0 1 12 0v5" fill="none" stroke="#97534d" stroke-width="2.6"/>
+          <rect x="49" y="50" width="20" height="15" rx="5" fill="#ffd877" stroke="#97534d" stroke-width="2.1"/>
+          <path d="M59 56v3" stroke="#97534d" stroke-width="3.1"/>
+          <path d="M14 22v10m-5-5h10m87 23v7m-3.5-3.5h7" stroke="#ffbf55" stroke-width="3"/>
+          <path d="M98 19C85 13 95 6 98 12c4-7 13 0 0 7Z" fill="#ff93a2"/>
+        </g>
+      </svg>
+      <h3 id="backup-summary" aria-live="polite"></h3>
+      <p id="backup-detail"></p>
+      <div id="backup-inputs">
+        <div id="choose-archive" hidden>
+          <button type="button" id="backup-pick">选择 .bunny 文件</button>
+          <input type="file" id="backup-file" hidden>
+        </div>
+        <label><span id="backup-pass-label">设置备份密码</span>
+          <input type="password" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="256" id="backup-pass" class="cute-input" placeholder="至少 10 个字符" enterkeyhint="next">
+        </label>
+        <label id="backup-repeat">再输一次
+          <input type="password" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="256" id="backup-again" class="cute-input" placeholder="确认备份密码" enterkeyhint="done">
+        </label>
+      </div>
+      <div id="backup-preview" hidden>
+        <p id="backup-diff"></p>
+        <details id="backup-conflicts">
+          <summary id="backup-count"></summary>
+          <div id="backup-days"></div>
+          <button type="button" id="backup-next">再看几天</button>
+        </details>
+      </div>
+      <p id="backup-guide"></p>
+      <p id="backup-error" role="alert"></p>
+      <button type="button" class="soft-pink-btn" id="backup-go">生成加密备份</button>
+      <a class="soft-pink-btn" id="backup-download" hidden>下载加密文件</a>
+      <button type="button" id="backup-system" hidden>用系统菜单保存</button>
+      <button type="button" id="backup-reset" hidden>重新选择</button>
     </div>
   </dialog>
 
@@ -439,20 +501,22 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=20"></script>
-  <script src="./js/palette.js?v=20"></script>
-  <script src="./js/outfits.js?v=20"></script>
-  <script src="./js/props.js?v=20"></script>
+  <script src="./js/tailor.js?v=21"></script>
+  <script src="./js/palette.js?v=21"></script>
+  <script src="./js/outfits.js?v=21"></script>
+  <script src="./js/props.js?v=21"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=20"></script>
-  <script src="./js/daydream.js?v=20"></script>
-  <script src="./js/tricks.js?v=20"></script>
-  <script src="./js/bunny.js?v=20"></script>
-  <script src="./js/diary.js?v=20"></script>
-  <script src="./js/botany.js?v=20"></script>
-  <script src="./js/garden.js?v=20"></script>
-  <script src="./js/journal.js?v=20"></script>
-  <script src="./js/coach.js?v=20"></script>
-  <script src="./js/app.js?v=20"></script>
+  <script src="./js/recess.js?v=21"></script>
+  <script src="./js/daydream.js?v=21"></script>
+  <script src="./js/tricks.js?v=21"></script>
+  <script src="./js/bunny.js?v=21"></script>
+  <script src="./js/diary.js?v=21"></script>
+  <script src="./js/botany.js?v=21"></script>
+  <script src="./js/garden.js?v=21"></script>
+  <script src="./js/journal.js?v=21"></script>
+  <script src="./js/coach.js?v=21"></script>
+  <script src="./js/archive.js?v=21"></script>
+  <script src="./js/backup.js?v=21"></script>
+  <script src="./js/app.js?v=21"></script>
 </body>
 </html>
