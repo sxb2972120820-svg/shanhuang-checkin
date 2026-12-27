@@ -1,0 +1,79 @@
+/* 手帐内的查找页。输入、月份和运动条件只在打开本次手帐时使用。 */
+#journal[data-span=find] :is(.book-nav,#journal-paper,#journal-content,#garden-page),
+#find-page [hidden],#back-results[hidden] { display:none; }
+#find-page { padding-top:12px; }
+.find-line {
+  display:flex; align-items:center; padding:0 4px 0 12px; gap:7px;
+  color:var(--ink-sub); border:1px solid var(--line); background:var(--rim);
+  border-radius:15px;
+}
+.find-line:focus-within { border-color:var(--pink-main); box-shadow:0 0 0 2px var(--rose-wash); }
+.find-line > svg { flex:none; }
+#find-text {
+  appearance:none; -webkit-appearance:none; flex:1; min-width:0; width:100%; min-height:44px;
+  font-size:16px; padding:4px 0; color:var(--ink-main); background:none; border:none; outline:none;
+}
+#find-text::placeholder { color:var(--ink-sub); font-size:14px; opacity:.95; }
+#find-text::-webkit-search-cancel-button { display:none; }
+#find-clear { flex:none; width:38px; height:41px; font-size:21px; border-radius:12px; }
+.find-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:9px; }
+.find-filters label { position:relative; }
+.find-filters select {
+  appearance:none; -webkit-appearance:none; width:100%; height:42px;
+  color:var(--ink-sub); background:var(--paper); border:1px solid var(--line);
+  font:inherit; font-size:13px; padding:0 20px 0 7px; border-radius:13px;
+  text-align:center; text-align-last:center;
+}
+.find-filters select[data-on] { color:var(--pink-deep); background:var(--rose-wash); border-color:var(--pink-main); font-weight:700; }
+.find-filters label::after {
+  content:""; width:6px; height:6px; position:absolute; top:16px; right:10px;
+  border-right:1.6px solid var(--ink-sub); border-bottom:1.6px solid var(--ink-sub);
+  transform:rotate(45deg); pointer-events:none;
+}
+.find-overview { display:flex; align-items:center; min-height:44px; color:var(--ink-sub); margin-top:2px; }
+#find-summary { flex:1; padding-left:3px; font-size:13px; line-height:1.45; font-variant-numeric:tabular-nums; }
+#find-reset,#find-order { flex:none; color:var(--pink-deep); min-height:42px; min-width:44px; font-size:13px; font-weight:650; border-radius:11px; padding:0 3px; }
+#find-order { display:flex; align-items:center; gap:3px; color:var(--ink-sub); }
+#find-order[data-early] svg { transform:scaleY(-1); }
+#find-results {
+  padding:0 12px; background:var(--paper); border:1px solid var(--line);
+  border-radius:19px; margin-bottom:3px;
+}
+#find-results h4 { font-size:13px; font-weight:700; padding:11px 2px 7px; color:var(--ink-sub); }
+#find-results h4:not(:first-child) { border-top:1px dashed var(--line); }
+#find-results .entry { gap:8px; }
+#find-results .entry-look {
+  flex:none; width:50px; height:44px; margin-inline:-6px -3px;
+  background:url('../icons/rabbit-looks.webp') no-repeat;
+  background-size:600% 500%;
+}
+#find-results .entry-look[data-tone="1"] { background-image:url('../icons/rabbit-tones.webp'); }
+#find-results .entry-look.original { background:url('../icons/stand.webp') center/contain no-repeat; }
+#find-results .entry-facts { display:flex; align-items:baseline; flex-wrap:wrap; column-gap:5px; line-height:1.38; }
+#find-results .entry-facts span:last-child { flex:none; color:var(--ink-sub); font-size:13px; font-weight:600; }
+#find-results mark { background:var(--rose-wash); color:var(--pink-deep); font-weight:700; border-radius:4px; }
+#find-more:not([hidden]),#find-jump:not([hidden]),.find-again {
+  display:block; padding:4px 16px; font-size:14px; font-weight:700; min-height:44px;
+  color:var(--pink-deep); background:var(--rose-wash); margin:12px auto; border-radius:20px;
+}
+#find-jump:not([hidden]) { width:100%; margin:0 auto 9px; min-height:40px; font-size:13px; border-radius:14px; }
+#back-results:not([hidden]) {
+  display:block; width:auto; padding:0 11px; color:var(--pink-deep); font-size:14px; font-weight:700;
+  border-radius:14px;
+}
+.find-empty { text-align:center; padding:28px 4px 14px; }
+.find-empty > svg { display:block; width:91px; height:74px; margin:0 auto 9px; }
+.find-empty p { font-size:15px; color:var(--ink-main); font-weight:700; }
+.find-empty small { font-size:13px; color:var(--ink-sub); display:block; margin:7px 0 16px; }
+@media(max-width:360px){
+  #journal-turn { margin-inline:11px; }
+  .find-filters { gap:4px; }
+  .find-filters select { font-size:12px; padding:0 14px 0 3px; }
+  .find-filters label::after { right:7px; width:5px; height:5px; }
+  #find-results { padding-inline:7px; }
+  #find-results .entry { gap:5px; }
+  #find-results .entry-facts { font-size:13px; }
+  #find-summary { font-size:12px; }
+  #find-order { font-size:12px; }
+  #find-text::placeholder { font-size:13px; }
+}

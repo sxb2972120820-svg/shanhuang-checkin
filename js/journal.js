@@ -7,7 +7,7 @@ const rabbitJournal = (() => {
   const dialog = $('journal');
   const pad = n => String(n).padStart(2,'0');
   const seasons = ['初雪','春樱','盛夏','红枫','初雪'];
-  let currentPhoto;
+  let currentPhoto,lookup;
   let app, scope = 'month', cursor, revision = 0, pose = 0, rendering = false, queued;
   const el = (tag, cls, text='') => {
     const node = document.createElement(tag);
@@ -29,6 +29,8 @@ const rabbitJournal = (() => {
     return normal > today ? today : normal;
   }
   function pageDate(delta) {
+    if (scope==='find')return;
+    if (scope==='day'&&lookup.selected())return lookup.move(cursor,delta);
     const d = app.parseDateKey(cursor);
     if (scope==='year') return (d.getFullYear()+delta)+'-01-01';
     if (scope==='month'||scope==='garden') return app.formatDateKey(new Date(d.getFullYear(),d.getMonth()+delta,1));
@@ -208,26 +210,27 @@ const rabbitJournal = (() => {
     }
     parent.append(line);
   }
+  function entry(key,activate) {
+    const row=control('entry','',activate);
+    row.dataset.day=key;
+    const rec=app.state.records[key];
+    const d=app.parseDateKey(key);
+    const title = el('span','entry-day');
+    title.append(el('strong','',pad(d.getDate())),el('small','','周'+'日一二三四五六'[d.getDay()]));
+    const words = el('span','entry-words');
+    const note = typeof rec.note==='string' && rec.note.trim() ? rec.note.trim() : '';
+    const details=diary.describe(rec,2);
+    words.append(el('strong','',details || note || '运动打卡'));
+    if (note && details) words.append(el('small','',note));
+    const icon=el('span','entry-icon');
+    const sport=diary.tags(rec)[0];
+    icon.innerHTML=sport ? diary.glyph(sport) : '<svg aria-hidden="true"><use href="#heart"/></svg>';
+    row.append(title,icon,words,el('span','entry-more','›'));
+    return row;
+  }
   function monthView(parent, keys) {
     const timeline=el('div','entries');
-    for (const key of keys.slice().reverse()) {
-      const row = control('entry','',()=>go('day',key));
-      row.dataset.day=key;
-      const rec=app.state.records[key];
-      const d=app.parseDateKey(key);
-      const title = el('span','entry-day');
-      title.append(el('strong','',pad(d.getDate())),el('small','','周'+'日一二三四五六'[d.getDay()]));
-      const words = el('span','entry-words');
-      const note = typeof rec.note==='string' && rec.note.trim() ? rec.note.trim() : '';
-      const details=diary.describe(rec,2);
-      words.append(el('strong','',details || note || '运动打卡'));
-      if (note && details) words.append(el('small','',note));
-      const icon=el('span','entry-icon');
-      const sport=diary.tags(rec)[0];
-      icon.innerHTML=sport ? diary.glyph(sport) : '<svg aria-hidden="true"><use href="#heart"/></svg>';
-      row.append(title,icon,words,el('span','entry-more','›'));
-      timeline.append(row);
-    }
+    for (const key of keys.slice().reverse())timeline.append(entry(key,()=>go('day',key)));
     parent.append(timeline);
   }
   function yearView(parent, year, keys) {
@@ -253,11 +256,19 @@ const rabbitJournal = (() => {
     const day=scope==='day',year=scope==='year';
     const today=app.getTodayKey();
     if (cursor>today) cursor=today;
+    dialog.dataset.span=scope;
+    $('journal-turn').querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.span===scope)));
+    if (lookup.route(scope,cursor,reset)){
+      ++revision;
+      queued=null;
+      rabbitGarden.close();
+      $('journal-content').replaceChildren();
+      $('journal-error').textContent='';
+      return;
+    }
     const prefix=cursor.slice(0,year?4:day?10:7);
     const keys=app.checkinDays().filter(key=>key.startsWith(prefix)).sort();
     const info=diary.summary(keys,app.state.records,app.shiftDateKey);
-    dialog.dataset.span=scope;
-    $('journal-turn').querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.span===scope)));
     $('journal-prev').disabled=!available(pageDate(-1));
     $('journal-next').disabled=!available(pageDate(1));
     const header=cursor.slice(0,4)+' 年';
@@ -304,12 +315,13 @@ const rabbitJournal = (() => {
   }
 
   function open(span,key) {
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {lookup.clear();dialog.showModal();}
     go(span,key);
   }
 
   function bind(options) {
     app=options;
+    lookup=rabbitLookup({...app,go,entry});
     rabbitStudio.bind({state:app.state,collection:app.collection,scene:()=>{
       if (scope==='day' && app.state.records[cursor]) return currentPhoto;
       if (scope==='garden'||scope==='month') {
@@ -337,6 +349,7 @@ const rabbitJournal = (() => {
       queued=null;
       rabbitGarden.close();
       currentPhoto=null;
+      lookup.clear();
       $('journal-content').replaceChildren();
       $('journal-photo').getContext('2d').clearRect(0,0,960,800);
     });
@@ -348,6 +361,7 @@ const rabbitJournal = (() => {
     $('journal-next').onclick=()=>page(1);
     diary.swipe($('journal-paper'),page);
     dialog.addEventListener('keydown',e=>{
+      if(scope==='find'||e.target.closest('input,select,textarea')||e.isComposing)return;
       if (e.key==='ArrowLeft'||e.key==='ArrowRight') {
         e.preventDefault();
         page(e.key==='ArrowLeft'?-1:1);

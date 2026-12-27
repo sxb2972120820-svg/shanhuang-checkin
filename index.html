@@ -20,16 +20,17 @@
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
   <script src="./js/park.js"></script>
-  <link rel="stylesheet" href="./css/style.css?v=25">
-  <link rel="stylesheet" href="./css/park.css?v=25">
-  <link rel="stylesheet" href="./css/journal.css?v=25">
-  <link rel="stylesheet" href="./css/closet.css?v=25">
-  <link rel="stylesheet" href="./css/garden.css?v=25">
-  <link rel="stylesheet" href="./css/coach.css?v=25">
-  <link rel="stylesheet" href="./css/backup.css?v=25">
-  <link rel="stylesheet" href="./css/studio.css?v=25">
-  <link rel="stylesheet" href="./css/friends.css?v=25">
-  <link rel="stylesheet" href="./css/offline.css?v=25">
+  <link rel="stylesheet" href="./css/style.css?v=26">
+  <link rel="stylesheet" href="./css/park.css?v=26">
+  <link rel="stylesheet" href="./css/journal.css?v=26">
+  <link rel="stylesheet" href="./css/closet.css?v=26">
+  <link rel="stylesheet" href="./css/garden.css?v=26">
+  <link rel="stylesheet" href="./css/coach.css?v=26">
+  <link rel="stylesheet" href="./css/backup.css?v=26">
+  <link rel="stylesheet" href="./css/studio.css?v=26">
+  <link rel="stylesheet" href="./css/friends.css?v=26">
+  <link rel="stylesheet" href="./css/offline.css?v=26">
+  <link rel="stylesheet" href="./css/lookup.css?v=26">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -321,11 +322,39 @@
       <button type="button" data-span="month">月记</button>
       <button type="button" data-span="year">年记</button>
       <button type="button" data-span="garden">花园</button>
+      <button type="button" data-span="find">查找</button>
     </div>
     <div class="journal-body" id="journal-body">
+      <section id="find-page" hidden aria-label="查找过去的打卡">
+        <div class="find-line">
+          <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+            </g>
+            <path fill="var(--pink-main)" d="M10 14C2 9 8 6 10 9c2-3 8 0 0 5Z"/>
+          </svg>
+          <input type="search" id="find-text" maxlength="80" autocomplete="off" enterkeyhint="search"
+            autocapitalize="off" spellcheck="false" aria-label="搜备注、运动、日期或穿搭" placeholder="搜备注、运动、日期或穿搭">
+          <button type="button" id="find-clear" aria-label="清空搜索文字" hidden>×</button>
+        </div>
+        <div class="find-filters">
+          <label><select id="find-year" aria-label="按年份筛选"><option value="">全部年份</option></select></label>
+          <label><select id="find-month" aria-label="按月份筛选"><option value="">全部月份</option></select></label>
+          <label><select id="find-sport" aria-label="按运动筛选"><option value="">全部运动</option></select></label>
+        </div>
+        <div class="find-overview">
+          <p id="find-summary" role="status" aria-live="polite" aria-atomic="true"></p>
+          <button type="button" id="find-reset" hidden>重置</button>
+          <button type="button" id="find-order"><svg width="14" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12M2 8h8M2 13h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>最新</span></button>
+        </div>
+        <button type="button" id="find-jump" hidden></button>
+        <div id="find-results"></div>
+        <button type="button" id="find-more" hidden>查看更多</button>
+      </section>
       <div class="book-nav">
         <button type="button" id="journal-prev" aria-label="上一篇"><svg aria-hidden="true"><use href="#book-back"/></svg></button>
         <h3 id="journal-time" aria-live="polite"></h3>
+        <button type="button" id="back-results" hidden></button>
         <button type="button" id="journal-next" aria-label="下一篇"><svg aria-hidden="true"><use href="#book-back"/></svg></button>
       </div>
       <div id="journal-paper" class="journal-paper">
@@ -616,28 +645,29 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=25"></script>
-  <script src="./js/palette.js?v=25"></script>
-  <script src="./js/outfits.js?v=25"></script>
-  <script src="./js/props.js?v=25"></script>
+  <script src="./js/tailor.js?v=26"></script>
+  <script src="./js/palette.js?v=26"></script>
+  <script src="./js/outfits.js?v=26"></script>
+  <script src="./js/props.js?v=26"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=25"></script>
-  <script src="./js/daydream.js?v=25"></script>
-  <script src="./js/tricks.js?v=25"></script>
-  <script src="./js/bunny.js?v=25"></script>
-  <script src="./js/diary.js?v=25"></script>
-  <script src="./js/botany.js?v=25"></script>
-  <script src="./js/fauna.js?v=25"></script>
-  <script src="./js/friends.js?v=25"></script>
-  <script src="./js/garden.js?v=25"></script>
-  <script src="./js/prints.js?v=25"></script>
-  <script src="./js/studio.js?v=25"></script>
-  <script src="./js/journal.js?v=25"></script>
-  <script src="./js/coach.js?v=25"></script>
-  <script src="./js/archive.js?v=25"></script>
-  <script src="./js/backup.js?v=25"></script>
-  <script src="./js/offline.js?v=25"></script>
-  <script src="./js/drafts.js?v=25"></script>
-  <script src="./js/app.js?v=25"></script>
+  <script src="./js/recess.js?v=26"></script>
+  <script src="./js/daydream.js?v=26"></script>
+  <script src="./js/tricks.js?v=26"></script>
+  <script src="./js/bunny.js?v=26"></script>
+  <script src="./js/diary.js?v=26"></script>
+  <script src="./js/botany.js?v=26"></script>
+  <script src="./js/fauna.js?v=26"></script>
+  <script src="./js/friends.js?v=26"></script>
+  <script src="./js/garden.js?v=26"></script>
+  <script src="./js/prints.js?v=26"></script>
+  <script src="./js/studio.js?v=26"></script>
+  <script src="./js/lookup.js?v=26"></script>
+  <script src="./js/journal.js?v=26"></script>
+  <script src="./js/coach.js?v=26"></script>
+  <script src="./js/archive.js?v=26"></script>
+  <script src="./js/backup.js?v=26"></script>
+  <script src="./js/offline.js?v=26"></script>
+  <script src="./js/drafts.js?v=26"></script>
+  <script src="./js/app.js?v=26"></script>
 </body>
 </html>

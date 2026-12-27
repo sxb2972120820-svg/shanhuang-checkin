@@ -241,11 +241,15 @@
     'teddy', 'rose', 'violet', 'honey', 'lagoon', 'moon',
     'soda', 'rock', 'cloud', 'holly', 'spell', 'lily'
   ];
+  function portraitPosition(id,tone) {
+    const i=previewIds.indexOf(id);
+    if(i<0||!previews[tone===1?1:0].naturalWidth)return '';
+    return `${i % 6 * 20}% ${Math.floor(i / 6) * 25}%`;
+  }
   function thumbnail(item) {
-    const i = previewIds.indexOf(item.id);
     const alt=tones().includes(item.id);
-    if (i < 0 || !previews[alt?1:0].naturalWidth) return svg(alt ? {...item,tone:1} : item, 'thumbnail');
-    const pos = `${i % 6 * 20}% ${Math.floor(i / 6) * 25}%`;
+    const pos=portraitPosition(item.id,alt?1:0);
+    if (!pos) return svg(alt ? {...item,tone:1} : item, 'thumbnail');
     return `<span class="mini" aria-hidden="true" style="background-position:${pos}"></span>`;
   }
 
@@ -1411,7 +1415,7 @@
     loadData();
     readName();
     state.selectedDate = getTodayKey();
-    rabbitJournal.bind({ state, collection, getTodayKey, checkinDays, formatDateKey, parseDateKey,
+    rabbitJournal.bind({ state, collection, portraitPosition, getTodayKey, checkinDays, formatDateKey, parseDateKey,
       shiftDateKey, isDay, edit:openBackfillModal, remove:undoCheckin, toDate, toToday });
     bindEvents();
     rabbitFriends.bind({state,pick:guest=>{
