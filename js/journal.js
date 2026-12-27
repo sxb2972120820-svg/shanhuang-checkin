@@ -7,6 +7,7 @@ const rabbitJournal = (() => {
   const dialog = $('journal');
   const pad = n => String(n).padStart(2,'0');
   const seasons = ['初雪','春樱','盛夏','红枫','初雪'];
+  let currentPhoto;
   let app, scope = 'month', cursor, revision = 0, pose = 0, rendering = false, queued;
   const el = (tag, cls, text='') => {
     const node = document.createElement(tag);
@@ -156,7 +157,8 @@ const rabbitJournal = (() => {
       (day ? '打卡穿搭' : m+'月'+dayNumber+'日')+' · '+(rabbitPalette.title(item.id,item.tone)||item.name) : '公园插画 · 原装小兔';
     const start = rec ? (date.getHours()>=21||date.getHours()<5 ? 5 : (dayNumber+m)%5) : 0;
     const position=(start+pose)%6;
-    photo({date,item,position});
+    currentPhoto={date,item,position};
+    photo(currentPhoto);
     $('journal-pose').onclick=() => {pose=(pose+1)%6;present(key,keys,summary)};
   }
 
@@ -308,6 +310,15 @@ const rabbitJournal = (() => {
 
   function bind(options) {
     app=options;
+    rabbitStudio.bind({state:app.state,collection:app.collection,scene:()=>{
+      if (scope==='day' && app.state.records[cursor]) return currentPhoto;
+      if (scope==='garden'||scope==='month') {
+        const date=new Date();
+        date.setDate(15);
+        date.setMonth(app.parseDateKey(cursor).getMonth());
+        return {date,garden:scope==='garden'};
+      }
+    }});
     rabbitGarden.bind({show:key=>open('garden',key||app.getTodayKey()),page});
     $('open-journal').onclick=()=>open('month',app.getTodayKey());
     $('month-summary').onclick=()=>{
@@ -325,6 +336,7 @@ const rabbitJournal = (() => {
       revision++;
       queued=null;
       rabbitGarden.close();
+      currentPhoto=null;
       $('journal-content').replaceChildren();
       $('journal-photo').getContext('2d').clearRect(0,0,960,800);
     });

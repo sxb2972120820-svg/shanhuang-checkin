@@ -20,13 +20,14 @@
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
   <script src="./js/park.js"></script>
-  <link rel="stylesheet" href="./css/style.css?v=21">
-  <link rel="stylesheet" href="./css/park.css?v=21">
-  <link rel="stylesheet" href="./css/journal.css?v=21">
-  <link rel="stylesheet" href="./css/closet.css?v=21">
-  <link rel="stylesheet" href="./css/garden.css?v=21">
-  <link rel="stylesheet" href="./css/coach.css?v=21">
-  <link rel="stylesheet" href="./css/backup.css?v=21">
+  <link rel="stylesheet" href="./css/style.css?v=22">
+  <link rel="stylesheet" href="./css/park.css?v=22">
+  <link rel="stylesheet" href="./css/journal.css?v=22">
+  <link rel="stylesheet" href="./css/closet.css?v=22">
+  <link rel="stylesheet" href="./css/garden.css?v=22">
+  <link rel="stylesheet" href="./css/coach.css?v=22">
+  <link rel="stylesheet" href="./css/backup.css?v=22">
+  <link rel="stylesheet" href="./css/studio.css?v=22">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -290,6 +291,13 @@
   <dialog class="journal" id="journal" aria-labelledby="journal-title">
     <div class="journal-head">
       <h2 id="journal-title" tabindex="-1" autofocus><svg aria-hidden="true"><use href="#icon-notebook"/></svg>运动手帐</h2>
+      <button type="button" id="open-studio" aria-haspopup="dialog" aria-label="小兔照相馆">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 6h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2Z" fill="#ffc0c7"/>
+          <circle cx="12" cy="13" r="4.2" fill="#fff9ec"/><path d="M17.8 9.3h1"/>
+        </svg>
+        拍照
+      </button>
       <button id="open-backup" type="button" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 1-4q.4-1 2-1h8q1.7 0 2 1l1 4m-11 3h8M5 9h14q2 0 2 2v7q0 2-2 2H5q-2 0-2-2v-7q0-2 2-2Z"/><path d="M10 15h4"/></svg>
         备份
@@ -318,7 +326,7 @@
           </div>
           <div id="photo-seal" aria-hidden="true"></div>
           <button id="journal-pose" type="button" aria-label="换个拍照姿势">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h3L9 4h6l2 2.5h3q2 0 2 2V18q0 2-2 2H4q-2 0-2-2V8.5q0-2 2-2Z"/><circle cx="12" cy="13" r="4.1"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round"><path d="M4 8a9 9 0 0 1 16-1l.4-4m0 4-4.3-.1M20 16A9 9 0 0 1 4 17l-.4 4m0-4 4.3.1"/><path d="M12 16C2 10 9 6 12 10c3-4 10 0 0 6Z" fill="#ff93a1" stroke-width="1.3"/></svg>
           </button>
         </div>
         <div id="journal-caption"></div>
@@ -339,6 +347,61 @@
       <div id="journal-content"></div>
       <p id="journal-error" role="alert"></p>
     </div>
+  </dialog>
+
+  <dialog id="studio" aria-labelledby="studio-title">
+    <div class="journal-head">
+      <h2 id="studio-title" tabindex="-1" autofocus>小兔照相馆</h2>
+      <button class="book-close" type="button" id="studio-close" aria-label="离开照相馆">×</button>
+    </div>
+    <div class="studio-body">
+      <div class="print-types" role="group" aria-label="选画面">
+        <button type="button" data-print="park">公园壁纸</button>
+        <button type="button" data-print="cream">奶油壁纸</button>
+        <button type="button" data-print="room">花房合照</button>
+      </div>
+      <div id="studio-frame">
+        <button type="button" id="studio-zoom" aria-label="放大看原图">
+          <img id="studio-photo" alt="小兔照片" draggable="false">
+        </button>
+        <span id="studio-loading" role="status">正在画…</span>
+        <button id="studio-retry" type="button" hidden>再试一次</button>
+      </div>
+      <div class="shoot-tools" role="group" aria-label="拍摄选项">
+        <button type="button" id="studio-month">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6C5-4 0 8 6 10c-9 2-1 12 4 6-2 11 12 6 7 0 8 3 10-11 0-7 6-9-5-9-6-3Z" fill="#ffb6bf"/><circle cx="12" cy="11.7" r="3.5" fill="#ffdc73"/></svg>
+          <span></span>
+        </button>
+        <button type="button" id="studio-light">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.8" fill="#ffdf8b"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></svg>
+          <span></span>
+        </button>
+        <button type="button" id="studio-pose">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 1C9 9 9 10 2 11q7 1 8 10 2-9 9-10-8-1-9-10Z" fill="#ffce76"/><path d="M19 2v5m-2.5-2.5h5M19 16v6m-3-3h6"/></svg>
+          换姿势
+        </button>
+        <button type="button" id="studio-tone">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3C2 1-2 17 8 21q7 2 6-3-2-5 3-5c7 1 6-9-4-10Z" fill="#ffdfcf"/><circle cx="8" cy="9" r="2" fill="#f78ca6"/><circle cx="14" cy="7.5" r="1.5" fill="#8cc5b4"/><circle cx="7.5" cy="15" r="1.5" fill="#b6b0fc"/></svg>
+          换色
+        </button>
+      </div>
+      <div class="print-look">
+        <button type="button" id="studio-prev" aria-label="试穿上一套"><svg aria-hidden="true"><use href="#book-back"/></svg></button>
+        <p id="studio-caption" aria-live="polite"></p>
+        <button type="button" id="studio-next" aria-label="试穿下一套"><svg aria-hidden="true"><use href="#book-back"/></svg></button>
+      </div>
+      <p id="studio-guide">点图放大，长按也能存图。试穿只在这里生效。</p>
+      <p id="studio-error" role="alert"></p>
+      <div id="studio-save">
+        <a class="soft-pink-btn" id="studio-file" aria-disabled="true" download>下载原图</a>
+        <button type="button" class="soft-gray-btn" id="studio-system" hidden>系统菜单</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="lightbox" aria-label="小兔照片原图">
+    <img alt="小兔照片" draggable="false" id="lightbox-photo">
+    <button type="button" class="book-close" id="lightbox-close" aria-label="关闭原图" autofocus>×</button>
+    <p>长按图片保存</p>
   </dialog>
 
   <dialog id="backup" aria-labelledby="backup-title">
@@ -501,22 +564,24 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=21"></script>
-  <script src="./js/palette.js?v=21"></script>
-  <script src="./js/outfits.js?v=21"></script>
-  <script src="./js/props.js?v=21"></script>
+  <script src="./js/tailor.js?v=22"></script>
+  <script src="./js/palette.js?v=22"></script>
+  <script src="./js/outfits.js?v=22"></script>
+  <script src="./js/props.js?v=22"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=21"></script>
-  <script src="./js/daydream.js?v=21"></script>
-  <script src="./js/tricks.js?v=21"></script>
-  <script src="./js/bunny.js?v=21"></script>
-  <script src="./js/diary.js?v=21"></script>
-  <script src="./js/botany.js?v=21"></script>
-  <script src="./js/garden.js?v=21"></script>
-  <script src="./js/journal.js?v=21"></script>
-  <script src="./js/coach.js?v=21"></script>
-  <script src="./js/archive.js?v=21"></script>
-  <script src="./js/backup.js?v=21"></script>
-  <script src="./js/app.js?v=21"></script>
+  <script src="./js/recess.js?v=22"></script>
+  <script src="./js/daydream.js?v=22"></script>
+  <script src="./js/tricks.js?v=22"></script>
+  <script src="./js/bunny.js?v=22"></script>
+  <script src="./js/diary.js?v=22"></script>
+  <script src="./js/botany.js?v=22"></script>
+  <script src="./js/garden.js?v=22"></script>
+  <script src="./js/prints.js?v=22"></script>
+  <script src="./js/studio.js?v=22"></script>
+  <script src="./js/journal.js?v=22"></script>
+  <script src="./js/coach.js?v=22"></script>
+  <script src="./js/archive.js?v=22"></script>
+  <script src="./js/backup.js?v=22"></script>
+  <script src="./js/app.js?v=22"></script>
 </body>
 </html>

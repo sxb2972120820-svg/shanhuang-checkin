@@ -1,0 +1,238 @@
+/* 小兔照相馆 · 本次试穿用独立的临时状态。只有本人点下载或系统保存时才交出图片。 */
+const rabbitStudio = (() => {
+  'use strict';
+  const get=id=>document.getElementById(id);
+  const $=key=>get('studio-'+key);
+  const dialog=get('studio'), large=get('lightbox');
+  const labels={park:'公园壁纸',cream:'奶油壁纸',room:'花房合照'};
+  const hours=['晨光','白天','夕阳','夜晚'];
+  let app, preset, list=[], tones, style, pose, index, date, light;
+  let photoUrl, file, pending, timer, revision=0, drawing=false;
+
+  function outfit() {
+    const item=list[index];
+    return tones.has(item.id)?{...item,tone:1}:item;
+  }
+  function timePreset(d) {
+    const sky=parkPainting.lightAt(d);
+    if (sky.night>.55) return 3;
+    if (sky.altitude<1.65) return sky.morning?0:2;
+    return 1;
+  }
+  function timeOfDay() {
+    const midday=new Date(date);
+    midday.setHours(12,0,0,0);
+    const radius=parkPainting.lightAt(midday).altitude;
+    const h=[12-radius+.65,14,12.3+radius-.07,21.5][light];
+    date.setHours(0,Math.round(h*60),0,0);
+  }
+
+  function disableSave() {
+    $('file').removeAttribute('href');
+    $('file').setAttribute('aria-disabled','true');
+    $('file').textContent='准备原图…';
+    $('system').disabled=$('zoom').disabled=true;
+    file=null;
+  }
+  function release() {
+    if (large.open) large.close();
+    get('lightbox-photo').removeAttribute('src');
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl=null;
+  }
+  function reset() {
+    clearTimeout(timer);
+    revision++;
+    pending=null;
+    disableSave();
+    release();
+    $('photo').removeAttribute('src');
+    $('zoom').querySelector('canvas')?.remove();
+    $('photo').hidden=false;
+    $('system').hidden=true;
+    list=[];
+    preset=tones=null;
+  }
+
+  // 快速换姿势时合并请求，始终只解码最后一张，离开即释放预览图。
+  async function next() {
+    if (drawing) return;
+    drawing=true;
+    while (pending && dialog.open) {
+      const task=pending;
+      pending=null;
+      const alive=()=>task.rev===revision && dialog.open;
+      const canvas=document.createElement('canvas');
+      let temp;
+      try {
+        await rabbitPrint.draw(canvas,task);
+        if (!alive()) continue;
+        // 不必等编码完成就能看到新造型。预览画布即将编码的原图。
+        canvas.setAttribute('aria-hidden','true');
+        $('photo').hidden=true;
+        $('zoom').append(canvas);
+        $('loading').hidden=true;
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+        if (!blob) throw new Error('没有生成照片');
+        if (!alive()) continue;
+        temp=URL.createObjectURL(blob);
+        const image=new Image();
+        image.src=temp;
+        await image.decode();
+        if (!alive()) continue;
+        image.id='studio-photo';
+        image.alt=labels[task.style]+' · '+task.caption;
+        image.draggable=false;
+        image.dataset.outfit=task.item.id;
+        image.dataset.tone=String(task.item.tone||0);
+        image.dataset.pose=String(task.pose);
+        image.dataset.month=String(task.date.getMonth()+1);
+        image.dataset.print=task.style;
+        $('photo').replaceWith(image);
+        release();
+        photoUrl=temp;
+        temp=null;
+        const name='小兔'+labels[task.style]+'.png';
+        $('file').href=photoUrl;
+        $('file').textContent='下载原图';
+        $('file').download=name;
+        $('file').setAttribute('aria-disabled','false');
+        $('zoom').disabled=false;
+        $('system').hidden=true;
+        try {
+          const output=new File([blob],name,{type:'image/png'});
+          if (navigator.share && navigator.canShare?.({files:[output]})) {
+            $('system').hidden=$('system').disabled=false;
+            file=output;
+          }
+        } catch { /* 下载和原图预览仍然可用。 */ }
+      } catch {
+        if (alive()) {
+          release();
+          $('photo').removeAttribute('src');
+          $('file').textContent='下载原图';
+          $('retry').hidden=false;
+          $('error').textContent='照片暂时没画好，稍后再试一次。';
+        }
+      } finally {
+        if (temp) URL.revokeObjectURL(temp);
+        canvas.remove();
+        $('photo').hidden=false;
+        canvas.width=canvas.height=0;
+        if (alive()) {
+          $('loading').hidden=true;
+          $('frame').setAttribute('aria-busy','false');
+        }
+      }
+    }
+    drawing=false;
+  }
+
+  function compose() {
+    if (!dialog.open || !list.length) return;
+    disableSave();
+    const item=outfit();
+    const caption=rabbitPalette.title(item.id,item.tone)||item.name;
+    const month=date.getMonth()+1;
+    dialog.dataset.print=style;
+    for (const btn of dialog.querySelectorAll('[data-print]')) {
+      btn.setAttribute('aria-pressed',String(btn.dataset.print===style));
+    }
+    $('month').querySelector('span').textContent=month+' 月';
+    $('month').setAttribute('aria-label',month+' 月'+rabbitFlowers.names[month-1]+'，切换到下个月');
+    $('light').hidden=style!=='park';
+    $('light').querySelector('span').textContent=hours[light];
+    $('light').setAttribute('aria-label',hours[light]+'，切换到'+hours[(light+1)%4]);
+    $('tone').hidden=item.id==='original';
+    $('tone').setAttribute('aria-pressed',String(item.tone===1));
+    $('prev').hidden=$('next').hidden=list.length<2;
+    $('caption').textContent=caption;
+    $('guide').textContent=list.length<2?'点图放大，长按可以保存原图。':'点图放大，长按存图。试穿只在这里生效。';
+    $('loading').hidden=!!photoUrl;
+    $('retry').hidden=true;
+    $('error').textContent='';
+    $('frame').setAttribute('aria-busy','true');
+    pending={item,date:new Date(date),pose,style,caption,rev:++revision};
+    clearTimeout(timer);
+    timer=setTimeout(next,56);
+  }
+  function turn(delta) {
+    if (list.length<2||!dialog.open)return;
+    index=(index+delta+list.length)%list.length;
+    compose();
+  }
+
+  function open() {
+    reset();
+    preset=app.scene();
+    const closet=app.state.wardrobe;
+    const remembered=preset?.item;
+    list=app.collection.filter(s=>s.id==='original'||closet.owned.includes(s.id));
+    tones=new Set(closet.tones||[]);
+    if (remembered) {
+      if (remembered.tone===1) tones.add(remembered.id);
+      else tones.delete(remembered.id);
+    }
+    index=Math.max(0,list.findIndex(s=>s.id===(remembered?.id||closet.wearing)));
+    date=new Date(preset?.date||Date.now());
+    light=timePreset(date);
+    pose=preset?.position??0;
+    style=preset?.garden?'room':'park';
+    dialog.showModal();
+    dialog.querySelector('.studio-body').scrollTop=0;
+    compose();
+  }
+  function bind(options) {
+    app=options;
+    get('open-studio').onclick=open;
+    $('close').onclick=()=>dialog.close();
+    $('prev').onclick=()=>turn(-1);
+    $('next').onclick=()=>turn(1);
+    $('retry').onclick=compose;
+    $('month').onclick=()=>{
+      date.setDate(15);
+      date.setMonth((date.getMonth()+1)%12);
+      timeOfDay();
+      compose();
+    };
+    $('light').onclick=()=>{ light=(light+1)%4;timeOfDay();compose(); };
+    $('pose').onclick=()=>{ pose=(pose+1)%6;compose(); };
+    $('tone').onclick=()=>{
+      const id=list[index].id;
+      if (id==='original')return;
+      if(tones.has(id))tones.delete(id); else tones.add(id);
+      compose();
+    };
+    for (const b of dialog.querySelectorAll('[data-print]')) b.onclick=()=>{
+      if (style===b.dataset.print) return;
+      style=b.dataset.print;
+      compose();
+    };
+    $('zoom').onclick=()=>{
+      if (!photoUrl || $('zoom').disabled)return;
+      get('lightbox-photo').src=photoUrl;
+      get('lightbox-photo').alt=$('photo').alt;
+      large.showModal();
+    };
+    get('lightbox-close').onclick=()=>large.close();
+    large.onclick=e=>{if(e.target===large)large.close();};
+    large.addEventListener('close',()=>{if(!large.open)get('lightbox-photo').removeAttribute('src');});
+    $('system').onclick=async()=>{
+      if(!file) return;
+      const current=revision;
+      try {await navigator.share({files:[file]});}
+      catch (err) {
+        if (current===revision && err.name!=='AbortError') $('error').textContent='请点照片放大，长按保存原图。';
+      }
+    };
+    rabbitDiary.swipe($('frame'),turn);
+    dialog.addEventListener('keydown',e=>{
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight') {
+        e.preventDefault();turn(e.key==='ArrowLeft'?-1:1);
+      }
+    });
+    dialog.addEventListener('close',()=>{ if(!dialog.open)reset(); });
+    window.addEventListener('pagehide',()=>{ if(dialog.open){dialog.close();reset();} });
+  }
+  return {bind};
+})();

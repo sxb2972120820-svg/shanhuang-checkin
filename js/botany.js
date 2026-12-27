@@ -403,7 +403,7 @@ const rabbitFlowers = (() => {
     });
   }
 
-  function postcard(canvas,month,n) {
+  function postcard(canvas,month,n,cutout=false) {
     const g=canvas.getContext('2d');
     if(!g) return;
     const scale=canvas.width/640;
@@ -413,22 +413,26 @@ const rabbitFlowers = (() => {
     const tint='#'+paper[month-1];
     const stem=month===12||month===1?'spruce':month>8?'fern':month<6?'lilypad':'green';
     const tones=colors[stem];
-    // 若隐若现的窗格、微尘和桌面划痕。
-    g.fillStyle=line(0,0,0,520,tint,'#fff8e8','#fff6ef');
-    g.fillRect(-320,0,640,520);
-    g.fillStyle=wash(-174,126,315,'#fffef5cf','#fffaf20a');
-    g.fillRect(-320,0,640,460);
-    pen('M-245 0V415M260 0V411M-320 155H320','#ffffff91',12);
-    for(let i=0;i<36;i++){
-      const x=rand()*640-320, y=rand()*424;
-      disk(x,y,3+rand()*10,i%3?'#fffef37a':tint+'69');
-    }
-    shape('M-320 418Q0 402 320 418L320 520H-320Z',
-      line(0,418,0,520,'#fff7ec','#ffe9d4','#f9d8c5'));
-    pen('M-320 418Q0 402 320 418','#fffcfa',7);
-    for(let i=0;i<9;i++){
-      const y=425+10*i;
-      pen('M-320 '+y+'Q0 '+(y-6)+' 320 '+y,i%2?'#fffcef65':'#bd846812',2);
+    if (cutout) {
+      for(let i=0;i<108;i++) rand();
+    } else {
+      // 若隐若现的窗格、微尘和桌面划痕。
+      g.fillStyle=line(0,0,0,520,tint,'#fff8e8','#fff6ef');
+      g.fillRect(-320,0,640,520);
+      g.fillStyle=wash(-174,126,315,'#fffef5cf','#fffaf20a');
+      g.fillRect(-320,0,640,460);
+      pen('M-245 0V415M260 0V411M-320 155H320','#ffffff91',12);
+      for(let i=0;i<36;i++){
+        const x=rand()*640-320, y=rand()*424;
+        disk(x,y,3+rand()*10,i%3?'#fffef37a':tint+'69');
+      }
+      shape('M-320 418Q0 402 320 418L320 520H-320Z',
+        line(0,418,0,520,'#fff7ec','#ffe9d4','#f9d8c5'));
+      pen('M-320 418Q0 402 320 418','#fffcfa',7);
+      for(let i=0;i<9;i++){
+        const y=425+10*i;
+        pen('M-320 '+y+'Q0 '+(y-6)+' 320 '+y,i%2?'#fffcef65':'#bd846812',2);
+      }
     }
     pot(g,true,month);
     const cluster=[];
@@ -566,5 +570,5 @@ const rabbitFlowers = (() => {
     }
   }
 
-  return { names, meadow, stamp, postcard, visitor };
+  return { names, meadow, stamp, postcard, visitor, brush, drawHead };
 })();
