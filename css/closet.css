@@ -1,0 +1,56 @@
+/* 双配色与收藏只在换装时出现。 */
+.boutique[data-panel="closet"] .look-caption {
+  min-height:42px; display:flex; align-items:center; justify-content:center; gap:2px;
+}
+.boutique:not(.closer)[data-panel="closet"] .look-caption {
+  display:grid; grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr);
+  width:100%; margin:0 auto;
+}
+.boutique:not(.closer) #boutique-message { grid-column:2; }
+.boutique[data-panel="closet"].has-style .tone-tool {
+  display:flex; color:var(--ink-main); align-items:center; justify-content:center;
+  gap:5px; width:max-content; min-width:42px; height:42px; font-size:12px;
+  border-radius:21px; font-weight:650; position:relative; padding:0 8px;
+}
+.boutique:not(.closer) .tone-tool::before {
+  content:""; position:absolute; inset:4px 0; background:var(--porcelain); border:1px solid var(--line);
+  border-radius:inherit; pointer-events:none;
+}
+.tone-tool > * { position:relative; pointer-events:none; }
+.boutique #pin-look { justify-self:end; }
+.boutique.has-style #pin-look svg { width:22px; height:22px; fill:none; stroke:var(--pink-deep); stroke-width:1.7; stroke-linecap:round; }
+.boutique #pin-look[aria-pressed=true] path:first-child { fill:#fa6481; stroke:#b53150; }
+.boutique #pin-look path+path { display:none; }
+.boutique #pin-look[aria-pressed=true] path+path { display:block; stroke:white; }
+.paint-pair { width:31px; height:25px; display:inline-flex; align-items:center; justify-content:center; }
+.paint-pair i { width:18px; height:18px; flex:none; border:1.5px solid white; background:var(--base-color); border-radius:50%; box-shadow:0 0 0 1px #92526338; }
+.paint-pair i+i { background:var(--alt-color); margin-left:-4px; }
+#switch-color[aria-pressed=false] i:first-child,#switch-color[aria-pressed=true] i+i {
+  transform:scale(1.07); box-shadow:0 0 0 1.5px var(--pink-deep); z-index:1;
+}
+.boutique[data-panel="closet"].closer .look-caption { min-height:48px; padding:0 2px; }
+.boutique.closer #switch-color span+span,.boutique:not(.has-style) .look-caption .tone-tool { display:none; }
+.boutique.closer #boutique-message { padding-inline:1px; font-size:14px; }
+.boutique.closer .look-caption.can-switch #look-prev,
+.boutique.closer .look-caption.can-switch #look-next { width:40px; }
+.boutique.closer .look-caption .tone-tool { padding-inline:4px; }
+.outfit .pin-mark { position:absolute; width:16px; height:16px; top:5px; left:5px; color:var(--pink-main); filter:drop-shadow(0 1px 1px #fff); }
+.outfit[data-tone="1"] .mini { background-image:url('../icons/rabbit-tones.webp'); }
+.filter-group button { padding-inline:7px; }
+@media(max-width:375px) {
+  .filter-group,.reset-outfit { font-size:12px; }
+  .filter-group button { padding-inline:6px; }
+  .reset-outfit { padding-inline:0 6px; }
+  .boutique[data-panel="closet"].has-style .tone-tool { padding:0 4px; }
+}
+@media(max-width:350px) {
+  .filter-group button { padding-inline:4px; }
+  .reset-outfit { padding-inline:6px; }
+  .reset-outfit svg { display:none; }
+  .boutique:not(.closer) #boutique-message { font-size:13px; }
+  .boutique.closer .look-caption { gap:0; }
+  .boutique.closer #boutique-message { font-size:13px; }
+  .boutique.closer .look-caption.can-switch #look-prev,.boutique.closer .look-caption.can-switch #look-next { width:35px; }
+  .boutique:not(.closer) .paint-pair { width:27px; }
+  .paint-pair i { width:16px; height:16px; }
+}

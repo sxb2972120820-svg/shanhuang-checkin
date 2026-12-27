@@ -542,7 +542,14 @@ dialog::backdrop {
   flex-direction: column;
   min-height: 0;
 }
-.boutique[data-panel="closet"] .showcase { width: var(--fit-height); margin: 5px auto; }
+/* 明确两轴，在 WebKit 从大图切回列表或改变屏幕方向时立即撤掉原有高度。 */
+.boutique[data-panel="closet"] .showcase {
+  width: var(--fit-height);
+  height: var(--fit-height);
+  min-height: 0;
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+  margin: 5px auto;
+}
 .boutique[data-panel="closet"] #boutique-message { color: #814b51; }
 .boutique[data-panel="closet"] #switch-panel { margin-top: 10px; align-self: center; }
 .closet-toolbar, .filter-group, .reset-outfit { display: flex; align-items: center; }

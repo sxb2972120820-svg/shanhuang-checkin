@@ -269,8 +269,8 @@ const bunnyLife = (() => {
     if (clothes.size <= 2) return;
     const inUse = new Set(portraitUsers.keys());
     for (const actor of actors.values()) {
-      inUse.add(actor.item?.id);
-      inUse.add(actor.ticket?.outfit);
+      inUse.add(rabbitPalette.key(actor.item));
+      inUse.add(actor.ticket?.fabric);
     }
     for (const [id, pending] of clothes) {
       if (clothes.size <= 2) break;
@@ -284,8 +284,9 @@ const bunnyLife = (() => {
   }
   async function buildClothes(item) {
     if (!item.draw) return {};
-    const { parts, defs } = outfits.layers(item);
+    const { parts, defs: baseDefs } = outfits.layers(item);
     Object.assign(parts, bunnyProps.layers(item.id));
+    const defs = rabbitPalette.apply(item,parts,baseDefs);
     if (!parts.prop) delete parts.forearm;
     const names = Object.keys(boxes).filter(name => parts[name])
       .sort((a, b) => boxes[b][3] - boxes[a][3]);
@@ -312,13 +313,15 @@ const bunnyLife = (() => {
     } finally {
       URL.revokeObjectURL(url);
     }
+    Object.defineProperty(sprites,'pantsColor',{value:rabbitPalette.knee(item)});
     return sprites;
   }
 
   function costume(item) {
-    const pending = clothes.get(item.id) || buildClothes(item);
-    clothes.delete(item.id);
-    clothes.set(item.id, pending);
+    const fabric = rabbitPalette.key(item);
+    const pending = clothes.get(fabric) || buildClothes(item);
+    clothes.delete(fabric);
+    clothes.set(fabric, pending);
     trimClothes();
     return pending;
   }
@@ -1399,7 +1402,7 @@ const bunnyLife = (() => {
     postpone();
     if (actor.item?.id !== item.id) actor.cue = null;
     actor.ready=false;
-    const ticket=actor.ticket={start:performance.now(),outfit:item.id};
+    const ticket=actor.ticket={start:performance.now(),outfit:item.id,fabric:rabbitPalette.key(item)};
     try {
       // 合并同一帧的多次试穿。较早的异步任务不能覆盖最后一次选择。
       await Promise.resolve();
@@ -1416,12 +1419,13 @@ const bunnyLife = (() => {
       if (actor.cue && actor.cue.start >= ticket.start) actor.cue.start = now;
       display(actor,now);
       actor.ctx.canvas.dataset.wearing=item.id;
+      actor.ctx.canvas.dataset.tone=String(item.tone||0);
       actor.ready=true;
       show(actor);
       wake();
     } catch(err) {
       if (actor.ticket!==ticket) return;
-      clothes.delete(item.id);
+      clothes.delete(ticket.fabric);
       actor.root.classList.remove('is-alive','is-still');
       actor.root.parentElement.style.removeProperty('--ground');
       console.warn('小兔载入中，暂用原画',err);
@@ -1474,7 +1478,8 @@ const bunnyLife = (() => {
   // 按当时的衣服和姿势绘制一张独立的手帐配图，不改变首页或衣橱的穿搭。
   async function portrait(canvas,item,pose=0) {
     const id=item.id;
-    portraitUsers.set(id,(portraitUsers.get(id)||0)+1);
+    const fabric=rabbitPalette.key(item);
+    portraitUsers.set(fabric,(portraitUsers.get(fabric)||0)+1);
     try {
       const original = document.getElementById('rabbit-art');
       base ||= loadPortrait(original).catch(err=>{base=null;throw err;});
@@ -1490,9 +1495,9 @@ const bunnyLife = (() => {
       if (pose === 0) { p.tilt -= 3.8; p.blush += .4; }
       paint(canvas.getContext('2d'),rabbit,suit,id,p);
     } finally {
-      const users=portraitUsers.get(id)-1;
-      if (users) portraitUsers.set(id,users);
-      else portraitUsers.delete(id);
+      const users=portraitUsers.get(fabric)-1;
+      if (users) portraitUsers.set(fabric,users);
+      else portraitUsers.delete(fabric);
       trimClothes();
     }
   }

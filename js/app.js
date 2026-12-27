@@ -179,7 +179,11 @@
       owned,
       wearing: owned.includes(data?.wearing) ? data.wearing : original.id,
       spent: Math.max(spent, redeemed.length),
-      redeemed
+      redeemed,
+      ...Object.fromEntries(['favorites','tones'].flatMap(key=>{
+        const clean=Array.isArray(data?.[key]) ? [...new Set(data[key].filter(id=>owned.includes(id)))] : [];
+        return clean.length?[[key,clean]]:[];
+      }))
     };
   }
 
@@ -192,10 +196,11 @@
 
   function dressBunny(id) {
     const bunny = $(id);
-    const item = collection.find(item => item.id === state.wardrobe.wearing);
-    if (bunny.dataset.wearing === item.id) return;
+    const item = wearingItem();
+    if (bunny.dataset.wearing===item.id && bunny.dataset.tone===String(item.tone||0)) return;
+    bunny.dataset.tone=String(item.tone||0);
     bunny.dataset.wearing = item.id;
-    bunny.querySelector('img').alt = item === original ? '戴小皇冠的白兔' : `穿着${item.name}的小白兔`;
+    bunny.querySelector('img').alt = item === original ? '戴小皇冠的白兔' : `穿着${rabbitPalette.title(item.id,item.tone)||item.name}的小白兔`;
     companion?.wear(id, item);
   }
 
@@ -210,9 +215,12 @@
 
   // 衣橱列表共用一张三倍分辨率的缩略图，避免开门时同时渲染 30 套矢量细节。
   // 位置按固定 ID 匹配。没加载好、更新中或新增的款式仍能直接使用矢量纸样。
-  const previews = new Image();
-  previews.fetchPriority = 'low';
-  previews.src = './icons/rabbit-looks.webp';
+  const previews = ['looks', 'tones'].map(kind=>{
+    const image=new Image();
+    image.fetchPriority='low';
+    image.src='./icons/rabbit-'+kind+'.webp';
+    return image;
+  });
   const previewIds = [
     'berry', 'mint', 'daisy', 'ocean', 'lilac', 'peach',
     'cocoa', 'cherry', 'tennis', 'dance', 'snow', 'sprint',
@@ -222,33 +230,98 @@
   ];
   function thumbnail(item) {
     const i = previewIds.indexOf(item.id);
-    if (i < 0 || !previews.naturalWidth) return svg(item, 'thumbnail');
+    const alt=tones().includes(item.id);
+    if (i < 0 || !previews[alt?1:0].naturalWidth) return svg(alt ? {...item,tone:1} : item, 'thumbnail');
     const pos = `${i % 6 * 20}% ${Math.floor(i / 6) * 25}%`;
     return `<span class="mini" aria-hidden="true" style="background-position:${pos}"></span>`;
   }
 
-  let ownedOnly = false;
+  // 同一件衣服可以记住上次选择的配色。收藏对象始终是已经获得的套装。
+  let closetFilter='all';
+  function tones() { return state.wardrobe.tones || []; }
+  function favorites() { return state.wardrobe.favorites || []; }
+  function wearingItem() {
+    const item = collection.find(item=>item.id===state.wardrobe.wearing) || original;
+    return tones().includes(item.id) ? { ...item,tone:1 } : item;
+  }
+  function updateStyleTools() {
+    const item = wearingItem();
+    const {id,tone}=item;
+    const available=id!==original.id;
+    $('boutique').classList.toggle('has-style',available);
+    const toggle=$('switch-color'), pin=$('pin-look');
+    toggle.disabled=pin.disabled=!available;
+    if (!available) return;
+    const [first,second]=rabbitPalette.chips(id);
+    toggle.style.setProperty('--base-color',first);
+    toggle.style.setProperty('--alt-color',second);
+    toggle.setAttribute('aria-pressed',String(!!tone));
+    toggle.setAttribute('aria-label',tone ? '换回'+item.name+'的原色' : '换成「'+rabbitPalette.title(id,1)+'」配色');
+    const liked=favorites().includes(id);
+    pin.setAttribute('aria-pressed',String(liked));
+    pin.setAttribute('aria-label',liked?'取消收藏'+item.name:'收藏'+item.name);
+  }
+
+  function toggleFeature(key) {
+    const dialog=$('boutique');
+    if (!dialog.open || dialog.dataset.panel!=='closet' || dialog.classList.contains('drawing')) return;
+    const {wearing,owned}=state.wardrobe;
+    if (!owned.includes(wearing)) return;
+    const prior=state.wardrobe[key] || [];
+    const add=!prior.includes(wearing);
+    const next=add ? [...prior,wearing] : prior.filter(id=>id!==wearing);
+    const wardrobe={...state.wardrobe};
+    if (next.length) wardrobe[key]=next;
+    else delete wardrobe[key];
+    if (!saveData(state.records,wardrobe)) return;
+    $('boutique-error').textContent='';
+    if (key==='tones') dressBunny('home-bunny');
+    renderWearing();
+    const list=$('outfits');
+    if (key==='favorites' && closetFilter==='favorite') {
+      const top=list.scrollTop;
+      renderCloset();
+      list.scrollTop=top;
+    } else {
+      // 切配色时只替换这一格，保留其余缩略图、列表滚动位置和按钮焦点。
+      const active=list.querySelector('[aria-pressed=true]');
+      if (active) active.outerHTML=tile(wearingItem());
+      countFavorites();
+    }
+  }
+
+  function tile(item) {
+    const { wearing,owned }=state.wardrobe;
+    const liked=favorites();
+    const id=item.id, locked=!owned.includes(id), fav=liked.includes(id), alt=tones().includes(id);
+    const label=item.name+(locked?'，未解锁':'')+(fav?'，已收藏':'')+(alt?'，'+rabbitPalette.title(id,1):'');
+    return '<button type="button" class="outfit" data-id="'+id+'" data-tone="'+(alt?1:0)+'" aria-label="'+label+
+      '" aria-pressed="'+(wearing===id)+'" '+(locked?'disabled':'')+'>'+
+      thumbnail(item)+(fav?'<svg class="pin-mark" aria-hidden="true"><use href="#heart"/></svg>':'')+
+      '<span>'+item.name+'</span></button>';
+  }
+  function countFavorites() {
+    const n=favorites().length;
+    $('favorite-styles').textContent=n?'收藏 '+n:'收藏';
+  }
   function renderCloset() {
-    const { wearing, owned } = state.wardrobe;
-    $('my-styles').textContent = `已拥有 ${owned.length}`;
-    $('all-styles').textContent = `全部 ${styles.length}`;
-    $('all-styles').setAttribute('aria-pressed', String(!ownedOnly));
-    $('my-styles').setAttribute('aria-pressed', String(ownedOnly));
-    $('reset-outfit').setAttribute('aria-pressed', String(wearing === original.id));
-    $('closet-empty').classList.toggle('hidden', !ownedOnly || owned.length !== 0);
-    $('closet-hint').textContent = rewards().available
-      ? '可以扭第一件新衣了。' : '打卡可获得 1 次扭蛋机会。';
-    $('outfits').classList.toggle('hidden', ownedOnly && !owned.length);
-    const visible = ownedOnly ? styles.filter(item => owned.includes(item.id)) : styles;
-    $('outfits').innerHTML = visible.map(item => {
-      const locked = !owned.includes(item.id);
-      return `<button type="button" class="outfit" data-id="${item.id}"
-        aria-pressed="${wearing === item.id}" ${locked ? 'disabled aria-label="' + item.name + '，未解锁"' : ''}>
-        ${thumbnail(item)}<span>${item.name}</span>
-      </button>`;
-    }).join('');
-    const selected = $('outfits').querySelector('[aria-pressed=true]');
-    $('outfits').scrollTop = selected ? selected.offsetTop - $('outfits').clientHeight / 3 : 0;
+    const { wearing, owned }=state.wardrobe;
+    const liked=favorites();
+    $('my-styles').textContent='已拥有 '+owned.length;
+    $('all-styles').textContent='全部 '+styles.length;
+    countFavorites();
+    for(const key of ['all','my','favorite']) $(key+'-styles').setAttribute('aria-pressed',String(closetFilter===key));
+    $('reset-outfit').setAttribute('aria-pressed',String(wearing===original.id));
+    const visible = closetFilter==='all' ? styles : styles.filter(item=>
+      (closetFilter==='my' ? owned : liked).includes(item.id));
+    $('closet-empty').classList.toggle('hidden',!!visible.length);
+    $('closet-hint').textContent = closetFilter==='favorite' && owned.length ?
+      '穿上喜欢的衣服，点爱心收藏。' : rewards().available ?
+      '可以扭第一件新衣了。' : '打卡可获得 1 次扭蛋机会。';
+    $('outfits').classList.toggle('hidden',!visible.length);
+    $('outfits').innerHTML=visible.map(tile).join('');
+    const selected=$('outfits').querySelector('[aria-pressed=true]');
+    $('outfits').scrollTop=selected?selected.offsetTop-$('outfits').clientHeight/3:0;
   }
 
   let bunnyName = '';
@@ -304,10 +377,13 @@
 
   function renderWearing() {
     clearTimeout(previewSpeechTimer);
-    const current = collection.find(item => item.id === state.wardrobe.wearing);
+    const current = wearingItem();
+    updateStyleTools();
     const closer = $('boutique').classList.contains('closer');
-    $('boutique-message').textContent = closer ? current.name : `正在穿「${current.name}」`;
-    $('look-next')?.parentElement.classList.toggle('can-switch', state.wardrobe.owned.length>0);
+    const alternate=rabbitPalette.title(current.id,current.tone);
+    $('boutique-message').textContent=alternate || (closer ? current.name : '正在穿「'+current.name+'」');
+    const onlyFavorite=closetFilter==='favorite' && favorites().length===1 && favorites()[0]===current.id;
+    $('look-next').parentElement.classList.toggle('can-switch',state.wardrobe.owned.length>0 && !onlyFavorite);
     dressBunny('preview-bunny');
   }
 
@@ -341,8 +417,8 @@
         dressBunny('preview-bunny');
         companion?.perform('preview-bunny', 'show');
         const verb = complete && !justCompleted ? '换上了' : '扭到了';
-        const prize = collection.find(item => item.id === wearing);
-        $('boutique-message').textContent = `${verb}「${prize.name}」`;
+        const prize = wearingItem();
+        $('boutique-message').textContent = `${verb}「${rabbitPalette.title(prize.id,prize.tone)||prize.name}」`;
       } else {
         $('boutique-message').textContent = complete
           ? '衣服集齐啦！再扭会随机换一套哦' : '每天打卡送 1 次，集齐前不重复';
@@ -374,9 +450,11 @@
     const prize = pool[Math.floor(Math.random() * pool.length)];
     // 先一次性保存扣次、解锁及穿戴，动画中关掉页面也能保留结果。
     if (!saveData(state.records, {
+      ...state.wardrobe,
       owned: missing.length ? [...owned, prize.id] : owned,
       wearing: prize.id, spent: spent + 1, redeemed: [...redeemed, next]
     })) return;
+    if (closetFilter==='favorite' && !favorites().includes(prize.id)) closetFilter='all';
     renderRewards();
     dialog.classList.add('drawing');
     $('draw').disabled = $('switch-panel').disabled = true;
@@ -441,9 +519,14 @@
     function change(step) {
       if (!enlarged() || !state.wardrobe.owned.length) return;
       const {owned,wearing}=state.wardrobe;
-      const choices=collection.filter(item=>item.id===original.id||owned.includes(item.id));
+      const liked=favorites();
+      const choices=closetFilter==='favorite' && liked.length>0 ?
+        styles.filter(item=>liked.includes(item.id)) :
+        collection.filter(item=>item.id===original.id||owned.includes(item.id));
       const index=choices.findIndex(item=>item.id===wearing);
-      wearFromCloset(choices[(index+step+choices.length)%choices.length].id);
+      if (choices.length===1 && index===0) return;
+      const target=index<0 ? (step===1?0:choices.length-1) : (index+step+choices.length)%choices.length;
+      wearFromCloset(choices[target].id);
     }
     toggle.addEventListener('click',()=>setSize(!enlarged()));
     $('look-prev').addEventListener('click',()=>change(-1));
@@ -502,14 +585,14 @@
       finishDraw();
     });
     $('draw').addEventListener('click', drawOutfit);
-    $('all-styles').addEventListener('click', () => {
-      ownedOnly = false;
-      renderCloset();
-    });
-    $('my-styles').addEventListener('click', () => {
-      ownedOnly = true;
-      renderCloset();
-    });
+    for (const key of ['all','my','favorite']) {
+      $(key+'-styles').addEventListener('click',()=>{
+        closetFilter=key;
+        renderCloset();
+      });
+    }
+    $('switch-color').addEventListener('click',()=>toggleFeature('tones'));
+    $('pin-look').addEventListener('click',()=>toggleFeature('favorites'));
     $('closet-panel').addEventListener('click', e => {
       const button = e.target.closest('button[data-id]');
       if (!button || button.disabled) return;
@@ -696,6 +779,7 @@
     const record = { date:key, note, checkedAt:now.toISOString(), ...fields };
     if (key===today) {
       record.look=state.wardrobe.wearing;
+      if (tones().includes(record.look)) record.tone=1;
       record.atMinute=now.getHours()*60+now.getMinutes();
     } else record.backfilled=true;
     if (!saveData({ ...state.records, [key]: record })) return;

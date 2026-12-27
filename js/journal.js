@@ -111,6 +111,7 @@ const rabbitJournal = (() => {
         if (out.height!==art.height) out.height=art.height;
         out.getContext('2d').drawImage(art,0,0);
         out.dataset.look=item.id;
+        out.dataset.tone=String(item.tone||0);
         out.dataset.pose=String(position);
         out.setAttribute('aria-label',seasons[Math.floor((date.getMonth()+1)/3)]+'公园 · '+item.name);
         $('journal-pose').hidden=false;
@@ -133,7 +134,9 @@ const rabbitJournal = (() => {
     const sample=day ? key : (keys.at(-1)||key);
     const rec=app.state.records[sample];
     const lookId=rec?.look || (rec ? 'original' : app.state.wardrobe.wearing);
-    const item=app.collection.find(x=>x.id===lookId) || app.collection[0];
+    const outfit=app.collection.find(x=>x.id===lookId) || app.collection[0];
+    const tone=rec ? rec.tone : app.state.wardrobe.tones?.includes(outfit.id) ? 1:0;
+    const item=outfit.id!=='original' && tone===1 ? {...outfit,tone} : outfit;
     const date=pageLight(sample,rec);
     const m=date.getMonth()+1;
     const time = rec?.backfilled ? '补打记录' : rec && Number.isInteger(rec.atMinute) ?
@@ -150,7 +153,7 @@ const rabbitJournal = (() => {
     const theme=seasons[Math.floor(m/3)];
     $('photo-seal').textContent=theme;
     $('journal-caption').textContent = !rec ? '小兔的四季公园' : rec.look && item.id===rec.look ?
-      (day ? '打卡穿搭' : m+'月'+dayNumber+'日')+' · '+item.name : '公园插画 · 原装小兔';
+      (day ? '打卡穿搭' : m+'月'+dayNumber+'日')+' · '+(rabbitPalette.title(item.id,item.tone)||item.name) : '公园插画 · 原装小兔';
     const start = rec ? (date.getHours()>=21||date.getHours()<5 ? 5 : (dayNumber+m)%5) : 0;
     const position=(start+pose)%6;
     photo({date,item,position});

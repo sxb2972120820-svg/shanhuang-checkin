@@ -123,10 +123,10 @@ const tailor = (() => {
     line('M-13-1L-12 1M-1-3V0M10 0L9 3M-6 8L-5 10M4 12L3 14', '#fff2aa', 3.1);
 
   function cherries() {
-    return line('M-15 6Q-1-10 3-26Q7-10 17 4', '#507454', 4) +
+    return '<!--fixed-->' + line('M-15 6Q-1-10 3-26Q7-10 17 4', '#507454', 4) +
       at(3, -23, leaf(), .62, 77) +
       spot(-13, 9, 14.3, 'red', '#8b3748') + spot(15, 11, 13.8, 'berry', '#8b3748') +
-      spot(-17, 4, 4) + spot(11, 7, 3.5);
+      spot(-17, 4, 4) + spot(11, 7, 3.5) + '<!--fixed-->';
   }
 
   function butterfly(color = 'lilac', lower = 'blue') {
@@ -308,10 +308,22 @@ const tailor = (() => {
     const mounted = new Set();
     library.innerHTML = fabrics();
 
+    const mountedTones=new Set();
     function svg(item, view) {
-      const id = prefix + item.id;
+      const toned=view==='thumbnail' && item.tone===1;
+      const id = prefix + item.id + (toned ? '-alt' : '');
       if (!mounted.has(id)) {
-        const { body, ears, feet, back, front } = item.draw();
+        const { body, ears, feet, back, front, defs } = toned ? rabbitPalette.mini(item) : item.draw();
+        if (toned && defs) {
+          const temp = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+          temp.innerHTML=defs;
+          for (const gradient of [...temp.children]) {
+            if (!mountedTones.has(gradient.id)) {
+              mountedTones.add(gradient.id);
+              library.append(gradient);
+            }
+          }
+        }
         library.insertAdjacentHTML('beforeend', `
           <g id="${id}-back">${back || ''}</g>
           <g id="${id}-body">${body}</g>
@@ -353,7 +365,7 @@ const tailor = (() => {
   }
 
   return {
-    path, patch, line, oval, spot, at, repeat, pair, glow, edge,
+    colors, path, patch, line, oval, spot, at, repeat, pair, glow, edge,
     bow, heart, flower, star, leaf, sprig, strawberry, cherries, butterfly, ear,
     piece, sleeves, bodice, collar, sash, skirt, shorts, pants, jacket, socks, shoes, catalog
   };

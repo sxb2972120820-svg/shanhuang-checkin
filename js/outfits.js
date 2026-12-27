@@ -227,9 +227,9 @@ const outfits = (() => {
   }));
 
   function duck() {
-    return path('M-19-6Q-22-21-5-22Q12-22 8-2Q20 4 24-9Q29 16 8 20Q-24 25-19-6Z', 'sun') +
+    return '<!--fixed-->' + path('M-19-6Q-22-21-5-22Q12-22 8-2Q20 4 24-9Q29 16 8 20Q-24 25-19-6Z', 'sun') +
       path('M-17-9L-31-4L-15 0Z', 'orange') +
-      spot(-10,-11,3.8,'#5a3734') + line('M1 5Q9 14 17 4', '#fff2bd', 3.5);
+      spot(-10,-11,3.8,'#5a3734') + line('M1 5Q9 14 17 4', '#fff2bd', 3.5) + '<!--fixed-->';
   }
   function hood(color) {
     return path('M199 280Q155 203 222 167Q238 145 263 143L303 155L349 145Q432 158 423 265Q421 306 355 331H264Z', color) +

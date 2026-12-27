@@ -20,9 +20,10 @@
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
   <script src="./js/park.js"></script>
-  <link rel="stylesheet" href="./css/style.css?v=17">
-  <link rel="stylesheet" href="./css/park.css?v=17">
-  <link rel="stylesheet" href="./css/journal.css?v=17">
+  <link rel="stylesheet" href="./css/style.css?v=18">
+  <link rel="stylesheet" href="./css/park.css?v=18">
+  <link rel="stylesheet" href="./css/journal.css?v=18">
+  <link rel="stylesheet" href="./css/closet.css?v=18">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -285,7 +286,13 @@
       <button type="button" id="look-prev" aria-label="上一套已拥有的衣服">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
       </button>
+      <button type="button" class="tone-tool" id="switch-color" aria-label="切换配色" aria-pressed="false">
+        <span class="paint-pair" aria-hidden="true"><i></i><i></i></span><span>换色</span>
+      </button>
       <p id="boutique-message" role="status" aria-atomic="true"></p>
+      <button type="button" class="tone-tool" id="pin-look" aria-label="收藏这套衣服" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C9 18.5 2 14.5 2 8.8 2 3.1 9 2 12 6.5 15 2 22 3.1 22 8.8 22 14.5 15 18.5 12 21Z"/><path d="M5 9a3 3 0 0 1 2-2.6"/></svg>
+      </button>
       <button type="button" id="look-next" aria-label="下一套已拥有的衣服">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
       </button>
@@ -303,6 +310,7 @@
         <div class="filter-group" role="group" aria-label="选择要展示的衣服">
           <button type="button" id="all-styles" aria-pressed="true">全部</button>
           <button type="button" id="my-styles" aria-pressed="false">已拥有</button>
+          <button type="button" id="favorite-styles" aria-pressed="false">收藏</button>
         </div>
         <button type="button" class="reset-outfit" id="reset-outfit" data-id="original">
           <svg width="29" height="29" viewBox="0 0 40 40" aria-hidden="true">
@@ -340,16 +348,17 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=17"></script>
-  <script src="./js/outfits.js?v=17"></script>
-  <script src="./js/props.js?v=17"></script>
+  <script src="./js/tailor.js?v=18"></script>
+  <script src="./js/palette.js?v=18"></script>
+  <script src="./js/outfits.js?v=18"></script>
+  <script src="./js/props.js?v=18"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=17"></script>
-  <script src="./js/daydream.js?v=17"></script>
-  <script src="./js/tricks.js?v=17"></script>
-  <script src="./js/bunny.js?v=17"></script>
-  <script src="./js/diary.js?v=17"></script>
-  <script src="./js/journal.js?v=17"></script>
-  <script src="./js/app.js?v=17"></script>
+  <script src="./js/recess.js?v=18"></script>
+  <script src="./js/daydream.js?v=18"></script>
+  <script src="./js/tricks.js?v=18"></script>
+  <script src="./js/bunny.js?v=18"></script>
+  <script src="./js/diary.js?v=18"></script>
+  <script src="./js/journal.js?v=18"></script>
+  <script src="./js/app.js?v=18"></script>
 </body>
 </html>

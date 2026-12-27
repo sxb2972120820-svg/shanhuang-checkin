@@ -414,10 +414,10 @@ const bunnyRecess = (() => {
     sprint: ['#2a315a','#46578e','#51639a','#7a8ccc'],
     cloud:  ['#9164ad','#bf92dd','#d9b2fa','#f4ddff']
   };
-  function knee(ctx,id,side,x,amount,material) {
+  function knee(ctx,id,side,x,amount,material,color) {
     if (amount <= 0) return;
     ctx.save();
-    const cloth = trousers[id];
+    const cloth = color || trousers[id];
     ctx.globalAlpha *= ramp(amount,.09,.77);
     ctx.translate(x,496);
     ctx.scale(side < 0 ? 1 : -1,1);
@@ -465,6 +465,7 @@ const bunnyRecess = (() => {
     const pointToe = id === 'lilac';
     const heavy = id === 'skate' || id === 'snow' || id === 'rain';
     const upper = base ? rabbit.leg : suit.legs;
+    const pants = suit.pantsColor || trousers[id];
     const mid = 496 - 17*avgHang;
     if (upper) {
       // 从侧面露出的尾巴仍保持蓬松，随腰移动，触到凳面才向上翘起。
@@ -494,7 +495,7 @@ const bunnyRecess = (() => {
       if (seated > 0 && (id==='original' || !base)) {
         ctx.save();
         ctx.globalAlpha *= rounded;
-        ctx.fillStyle = base ? '#fff7f0' : trousers[id][2];
+        ctx.fillStyle = base ? '#fff7f0' : pants[2];
         ctx.fillRect(211,top+1,198,91);
         ctx.restore();
       }
@@ -511,7 +512,7 @@ const bunnyRecess = (() => {
         if (base) ctx.rect(210,top,198,100);
         else ctx.rect(281,top+6,52,100);
         ctx.clip();
-        ctx.strokeStyle = base ? '#b87962' : trousers[id][0];
+        ctx.strokeStyle = base ? '#b87962' : pants[0];
         ctx.lineWidth = base ? 1.65 : 3.4;
         ctx.stroke(d);
         ctx.restore();
@@ -553,14 +554,14 @@ const bunnyRecess = (() => {
         }
         strip(ctx,upper,494,627,side);
         ctx.restore();
-        if (!base) knee(ctx,id,side,x,amount,upper);
+        if (!base) knee(ctx,id,side,x,amount,upper,pants);
       }
       if (!base) {
         if (!trousers[id]) knee(ctx,id,side,x,amount,rabbit.leg);
         if (left && id === 'sprint') {
           ctx.save();
           ctx.globalAlpha *= ramp(amount,.1,.78);
-          ctx.fillStyle = '#2c345d';
+          ctx.fillStyle = pants[0];
           ctx.fill(new Path2D('M246 541H293L292 551H247Z'));
           ctx.restore();
         }
