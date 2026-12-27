@@ -1,54 +1,56 @@
-const CACHE_NAME = 'shanhuang-cute-v33';
+const CACHE_NAME = 'shanhuang-cute-v34';
 const ASSETS = [
   './',
   './index.html',
-  './css/style.css?v=33',
-  './css/park.css?v=33',
-  './css/journal.css?v=33',
-  './css/closet.css?v=33',
-  './css/garden.css?v=33',
-  './css/coach.css?v=33',
-  './css/backup.css?v=33',
-  './css/studio.css?v=33',
-  './css/friends.css?v=33',
-  './css/offline.css?v=33',
-  './css/lookup.css?v=33',
-  './css/week.css?v=33',
-  './css/interval.css?v=33',
-  './css/scenery.css?v=33',
-  './css/stamps.css?v=33',
-  './js/park.js?v=33',
-  './js/tailor.js?v=33',
-  './js/palette.js?v=33',
-  './js/outfits.js?v=33',
-  './js/props.js?v=33',
-  './js/recess.js?v=33',
-  './js/daydream.js?v=33',
-  './js/tricks.js?v=33',
-  './js/sky-art.js?v=33',
-  './js/scenery.js?v=33',
-  './js/duet.js?v=33',
-  './js/bunny.js?v=33',
-  './js/diary.js?v=33',
-  './js/botany.js?v=33',
-  './js/fauna.js?v=33',
-  './js/friends.js?v=33',
-  './js/garden.js?v=33',
-  './js/calendar-art.js?v=33',
-  './js/prints.js?v=33',
-  './js/studio.js?v=33',
-  './js/lookup.js?v=33',
-  './js/week-art.js?v=33',
-  './js/week.js?v=33',
-  './js/journal.js?v=33',
-  './js/interval.js?v=33',
-  './js/coach.js?v=33',
-  './js/stamps.js?v=33',
-  './js/archive.js?v=33',
-  './js/backup.js?v=33',
-  './js/offline.js?v=33',
-  './js/drafts.js?v=33',
-  './js/app.js?v=33',
+  './css/style.css?v=34',
+  './css/park.css?v=34',
+  './css/journal.css?v=34',
+  './css/closet.css?v=34',
+  './css/garden.css?v=34',
+  './css/coach.css?v=34',
+  './css/backup.css?v=34',
+  './css/studio.css?v=34',
+  './css/friends.css?v=34',
+  './css/offline.css?v=34',
+  './css/lookup.css?v=34',
+  './css/week.css?v=34',
+  './css/interval.css?v=34',
+  './css/scenery.css?v=34',
+  './css/stamps.css?v=34',
+  './css/memory.css?v=34',
+  './js/park.js?v=34',
+  './js/tailor.js?v=34',
+  './js/palette.js?v=34',
+  './js/outfits.js?v=34',
+  './js/props.js?v=34',
+  './js/recess.js?v=34',
+  './js/daydream.js?v=34',
+  './js/tricks.js?v=34',
+  './js/sky-art.js?v=34',
+  './js/scenery.js?v=34',
+  './js/duet.js?v=34',
+  './js/bunny.js?v=34',
+  './js/diary.js?v=34',
+  './js/botany.js?v=34',
+  './js/fauna.js?v=34',
+  './js/friends.js?v=34',
+  './js/garden.js?v=34',
+  './js/calendar-art.js?v=34',
+  './js/prints.js?v=34',
+  './js/studio.js?v=34',
+  './js/lookup.js?v=34',
+  './js/week-art.js?v=34',
+  './js/week.js?v=34',
+  './js/memory.js?v=34',
+  './js/journal.js?v=34',
+  './js/interval.js?v=34',
+  './js/coach.js?v=34',
+  './js/stamps.js?v=34',
+  './js/archive.js?v=34',
+  './js/backup.js?v=34',
+  './js/offline.js?v=34',
+  './js/drafts.js?v=34',
+  './js/app.js?v=34',
   './manifest.json',
   './icons/favicon.svg',
   './icons/icon-180.png',
@@ -66,7 +68,7 @@ const ASSETS = [
 
 // 发布时按文件内容更新下面的清单。文本统一按 UTF-8 和 LF 核对。
 const EXPECTED = {
-  "index.html": "57a8727d55d2971ad3c2e74d8ba06dca352996b6f4dd3535300aaedada07eafc",
+  "index.html": "c654c777fb5f95dbe0c324e85ce3ec480cac03a33f72685660aad129bef3b6ab",
   "css/style.css": "5ca4ba0293c2cb227a249d04379251231793de26e56344223a1e91072f5dcac6",
   "css/park.css": "974ec96eb4e71be4d3f7ad1fbbfad6b03fde7e0aafbbf2cd6ee1a1bc4e649506",
   "css/journal.css": "2901d137cb3ef58b48fed084c60cde1908c5857265a0afbfde81cff2d264d756",
@@ -82,6 +84,7 @@ const EXPECTED = {
   "css/interval.css": "3b9246fce0c11fe0e94ca61704adc961d96df1c65f12a507dd314c50203f6bcf",
   "css/scenery.css": "252f44af911c2b38920f3972089edce1a4a9545bb8fc0d9565ae826311ac6609",
   "css/stamps.css": "f1cb7cc68bd8ee2b1dadd82c37c8c5a844b787b4654f32d309dc4602e676d75b",
+  "css/memory.css": "d9d1bb17b757a5f201806e98da7fed003e77e9fd216be9945b98e7c69c8e53a1",
   "js/park.js": "e1080ae37dd9cb3baf2d766e61317e63fe1f60ee5b0b0ee9d085605e253b5b36",
   "js/tailor.js": "8e742cf7ff29af00f7b219bd09aba2410432d334bbc8a630b44b74a89a46af93",
   "js/palette.js": "d7c7226e556461fa737d20dbbf9e8890515e73c7754afd2c09508796fdcbadc1",
@@ -100,12 +103,13 @@ const EXPECTED = {
   "js/friends.js": "0ae14e87e801fdf53cb98fcca41a6b94ae7aea5768cf553f5549c405fe9e2843",
   "js/garden.js": "a4d6feb39c748a4d1dd646d5b48db788a06eb72b7abfe4bf0a5c9fd89c10b2a2",
   "js/calendar-art.js": "8d75ec28f2fa413d054044cb007d51a7b3e7ee09befc3555d3a90e335bb59cdf",
-  "js/prints.js": "af49ff6b9c9b16170d3c9dc94876f35c77d7637bcf73fbb26078faf76c6c68a5",
+  "js/prints.js": "d999fca2469675df069f36babdbdb3c331e36389b6abc70015dadedc301733ca",
   "js/studio.js": "f750a2bb1a5edb2e06568bd558c63e6a67c7fd1d4d8a72e8e0cbec7eb1353aac",
   "js/lookup.js": "2fd38f102fcbf1a9c31f56c2afc6917d6f319d14ed6a6ebf3e858066516727bd",
   "js/week-art.js": "e166658346a0c8ddff3130c343697140ab04d7387886875a30190515638a45c7",
   "js/week.js": "31dbc5338b9d1e45aaaea65b84ef57f2701e885a938d9b48917b8c411d81fee2",
-  "js/journal.js": "ab873fd7be0787123abcd7b4f80805d25fea152a3cc435f98cfaff2de98ee6b9",
+  "js/memory.js": "814944e220ea3b10b2e835ea0aa3238a7add5ac96a7c12f2c50d28d0eba1f0c5",
+  "js/journal.js": "48949393a20b21d099ef8881959fbf48cb2344208c31ef5e188bba649ae50d37",
   "js/interval.js": "6f3d3c30c4733f3e8de862fe6a6c1c7f0367ad7cecb22afc43694fe2ba95fc6d",
   "js/coach.js": "6642849666c724293f881260a8def168318199101adfececa013dfb63b68f8ed",
   "js/stamps.js": "05a3fac83a135df875cda83bc2d0b4199d1bda85fb9bdd7b1f88f2c91f358c97",
@@ -176,18 +180,31 @@ async function group(list,work) {
   await Promise.all(Array.from({length:Math.min(6,list.length)},run));
 }
 
+// 同一站点可能还有别的项目。只认属于本目录的小兔旧包，允许跳过中间的版本。
+async function olderBundles() {
+  const list=[];
+  for (const name of await caches.keys()){
+    if(!/^shanhuang-cute-v[1-9]\d*$/.test(name))continue;
+    const version=Number(name.split('-v').pop());
+    if(version>=VERSION)continue;
+    const cache=await caches.open(name);
+    const entries=await cache.keys();
+    if(entries.length&&entries.every(r=>r.url.startsWith(scope)))list.push({version,name,cache});
+  }
+  return list.sort((a,b)=>b.version-a.version);
+}
+
 async function installBundle() {
-  // 新文件全数到齐且版本一致才开始交接。网络或存储不足，不动原来可用的缓存。
+  // 资源新旧由本版清单核对。命中旧缓存时仍验内容，失败才单独下载。
   const ready=[];
-  const prior='shanhuang-cute-v'+(VERSION-1);
-  const old=(await caches.has(prior))?await caches.open(prior):null;
+  const previous=await olderBundles().catch(()=>[]);
+  const old=previous[0]?.cache;
   await group(ASSETS,async(path,i)=>{
-    // 沿用上一版完全相同的原画。旧图损坏或这一版重绘时才重新下载。
-    if(old&&path.startsWith('./icons/')){
+    if(old&&keyOf(path)!=='index.html'){
       try {
-        const hit=await old.match(address(path));
+        const hit=await old.match(address(path),{ignoreSearch:true});
         if(hit&&await valid(path,hit.clone())){ready[i]=hit;return;}
-      } catch { /* 旧图无法读取，改为联网获取。 */ }
+      } catch { /* 旧包或单项不可读，照常联网获取。 */ }
     }
     ready[i]=await getFile(path);
   });
@@ -203,9 +220,8 @@ async function installBundle() {
 }
 self.addEventListener('install',e=>e.waitUntil(installBundle()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
-  const keys=await caches.keys();
-  const obsolete=keys.filter(k=>/^shanhuang-cute-v\d+$/.test(k)&&Number(k.split('-v').pop())<VERSION);
-  await Promise.all(obsolete.map(k=>caches.delete(k)));
+  const obsolete=await olderBundles().catch(()=>[]);
+  await Promise.allSettled(obsolete.map(({name})=>caches.delete(name)));
   await self.clients.claim();
 })()));
 

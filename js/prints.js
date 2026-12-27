@@ -381,5 +381,48 @@ const rabbitPrint = (() => {
       grain(g,w,out.height,date.getMonth()+1);
     } finally { free(photo); }
   }
-  return {draw,layout};
+  // 放映室里的小相片。沿用手帐当天的光线和衣片，前景用当月的花。
+  async function keepsake(out,{item,date,pose}) {
+    const month=date.getMonth()+1;
+    const w=960,h=786;
+    out.width=w;
+    out.height=h;
+    const g=out.getContext('2d');
+    const light=await parkPainting.picture(out,date);
+    const photo=sheet(770);
+    try {
+      await bunnyLife.portrait(photo,item,pose);
+      g.imageSmoothingQuality='high';
+      const {place,line,oval,leaf,twinkle}=flowers.brush(g);
+      const [milk,pink,rim]=accents[month-1];
+      // 先画小兔的落影。相簿中的团雀只是公园访客，不读取现在的陪伴选择。
+      figure(g,photo,449,680,701,light.night);
+      companion(g,'bird',month,pose,705,697,125);
+      g.save();
+      if ('filter' in g && light.night>.33)g.filter='brightness(.91) saturate(.86)';
+      for(const side of [0,1]){
+        place(side?w:0,h,0,side?-1:1,1,()=>{
+          oval(60,20,191,64,line(30,-35,40,32,'#aabc84','#6c9a74'));
+          for(const [x,y,degrees] of [[16,-13,6],[129,6,-29],[167,-8,54],[184,2,27],[62,2,-24]])
+            leaf(x,y,degrees,78,34,'fern',side?1:-1);
+          sprig(g,month,65,-22,.98,side?12:-9);
+          sprig(g,month,149,15,.70,18);
+          flowers.drawHead(g,month,0,42,-41,61,side?18:-7);
+          flowers.drawHead(g,month,2,112,-31,40,14);
+          flowers.drawHead(g,month,1,218,-13,27,6);
+          for(const [x,y,r] of [[22,-104,4],[86,-66,6],[180,-35,5],[119,-15,3],[155,-94,4]])oval(x,y,r,r,'#ffefbc','#cd805867',1.8);
+        });
+      }
+      g.restore();
+      ribbon(g,108,48,.39,-12,month);
+      heart(g,108,48,16,7,pink,rim);
+      twinkle(725,167,14,'#fff8db');
+      twinkle(764,140,7,milk);
+      twinkle(207,342,10,'#fff7d0');
+      grain(g,w,h,month);
+      return light;
+    } finally { free(photo); }
+  }
+
+  return {draw,layout,keepsake};
 })();

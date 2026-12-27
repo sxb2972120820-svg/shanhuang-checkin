@@ -258,6 +258,7 @@ const rabbitJournal = (() => {
     const today=app.getTodayKey();
     if (cursor>today) cursor=today;
     dialog.dataset.span=scope;
+    if(!year&&scope!=='month')rabbitMemory.offer(scope);
     $('journal-turn').querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.span===(week?'month':scope))));
     $('week-page').hidden=!week;
     if(!week)rabbitWeek.hide();
@@ -289,6 +290,7 @@ const rabbitJournal = (() => {
     }
     const prefix=cursor.slice(0,year?4:day?10:7);
     const keys=app.checkinDays().filter(key=>key.startsWith(prefix)).sort();
+    if(year||scope==='month')rabbitMemory.offer(scope,keys);
     const info=diary.summary(keys,app.state.records,app.shiftDateKey);
     $('journal-prev').disabled=!available(pageDate(-1));
     $('journal-next').disabled=!available(pageDate(1));
@@ -344,6 +346,7 @@ const rabbitJournal = (() => {
   function bind(options) {
     app=options;
     lookup=rabbitLookup({...app,go,entry});
+    rabbitMemory.bind({...app,go,pageLight});
     rabbitWeek.bind({...app,go,page,pick:key=>{cursor=key;}});
     rabbitStudio.bind({state:app.state,collection:app.collection,scene:()=>{
       if (scope==='day' && app.state.records[cursor]) return currentPhoto;
@@ -372,6 +375,7 @@ const rabbitJournal = (() => {
       queued=null;
       rabbitGarden.close();
       currentPhoto=null;
+      rabbitMemory.offer('closed');
       lookup.clear();
       rabbitWeek.hide();
       $('journal-content').replaceChildren();
