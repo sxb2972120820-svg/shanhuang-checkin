@@ -1,0 +1,24 @@
+/* 手帐 · 本机离线状态 */
+#offline-tools {
+  margin:12px 0 -10px; padding:4px 0; text-align:left;
+  color:var(--ink-sub); font-size:12px; border-top:1px dashed var(--line);
+}
+#backup:not([data-stage=input]) #offline-tools { display:none; }
+#offline-tools > div { display:flex; align-items:center; justify-content:space-between; gap:4px; min-height:42px; }
+#offline-tools p { line-height:1.6; }
+#offline-state::before {
+  display:inline-block; content:""; width:6px; height:6px; margin:0 4px 1px 3px;
+  border-radius:50%; background:#eaa44e; vertical-align:middle;
+}
+#offline-tools[data-status=ready] #offline-state::before { background:#67b794; }
+#offline-tools[data-status=new] #offline-state::before { background:var(--pink-main); }
+#bundle-check {
+  min-height:42px; color:var(--pink-deep); flex:none; padding:0 4px 0 6px;
+  font-weight:700; border-radius:12px; font-size:13px;
+}
+#offline-explain:not(:empty) { margin:-1px 0 7px; }
+#bundle-news:not([hidden]) {
+  display:block; margin:10px auto 0; padding:3px 12px;
+  color:var(--pink-deep); background:var(--rim); border-radius:23px;
+  min-height:42px; font-size:13px; font-weight:650;
+}

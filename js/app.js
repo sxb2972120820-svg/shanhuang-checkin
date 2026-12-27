@@ -66,18 +66,24 @@
   }
 
   // ---------------- Storage ----------------
-  let storedRaw, unreadable=false, savedExtras = {};
+  let storedRaw, unreadable=false, savedExtras = {}, wardrobeExtras = {};
+  const wardrobeFields=new Set(['owned','wearing','spent','redeemed','friends','guest','favorites','tones']);
   function loadData() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       storedRaw = raw;
       unreadable = false;
       savedExtras = {};
+      wardrobeExtras = {};
       if (raw !== null) {
         const parsed = JSON.parse(raw);
         if (parsed?.records && typeof parsed.records === 'object' && !Array.isArray(parsed.records)) {
           const { records, wardrobe, ...rest } = parsed;
           savedExtras = rest;
+          // 手帐还在旧页打开时，新页添加的衣橱字段要原样带回，不能随换装被清空。
+          if (wardrobe && typeof wardrobe==='object' && !Array.isArray(wardrobe)) {
+            wardrobeExtras=Object.fromEntries(Object.entries(wardrobe).filter(([key])=>!wardrobeFields.has(key)));
+          }
           state.records = records;
           state.wardrobe = readWardrobe(wardrobe);
           return;
@@ -122,7 +128,7 @@
         reportFailure('记录刚在另一页更新，请核对后再试。');
         return false;
       }
-      const raw = JSON.stringify({ ...savedExtras, records, wardrobe });
+      const raw = JSON.stringify({ ...savedExtras, records, wardrobe:{...wardrobeExtras,...wardrobe} });
       localStorage.setItem(STORAGE_KEY,raw);
       storedRaw = raw;
       state.records = records;
@@ -1296,10 +1302,17 @@
     });
   }
 
-  function registerServiceWorker() {
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
+  function reloadGuard() {
+    const backup=$('backup');
+    if (backup.open && (backup.dataset.stage!=='input'|| $('backup-pass').value ||
+        $('backup-again').value || $('backup-file').files.length ||
+        $('backup-inputs').getAttribute('aria-busy')==='true'))return '请先保存好备份或退出这次操作。';
+    if (pending.hasValue() || $('today-note-input').value.trim() || inlineRecord ||
+        $('day-modal').open) return '还有正在编辑的小记，请先保存或收起。';
+    // 面板关闭后可能停在上次的画面，首页按钮始终同步真实计时状态。
+    if (['running','paused','review'].includes($('open-coach').dataset.phase))
+      return '还有一轮计时，请先完成，再打开新版。';
+    return '';
   }
 
   function init() {
@@ -1320,7 +1333,7 @@
       pet,hideToast});
     renderAll();
     welcome();
-    registerServiceWorker();
+    rabbitOffline.bind({locked:reloadGuard,note:showToast});
   }
 
   if (document.readyState === 'loading') {

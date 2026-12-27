@@ -20,15 +20,16 @@
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
   <script src="./js/park.js"></script>
-  <link rel="stylesheet" href="./css/style.css?v=23">
-  <link rel="stylesheet" href="./css/park.css?v=23">
-  <link rel="stylesheet" href="./css/journal.css?v=23">
-  <link rel="stylesheet" href="./css/closet.css?v=23">
-  <link rel="stylesheet" href="./css/garden.css?v=23">
-  <link rel="stylesheet" href="./css/coach.css?v=23">
-  <link rel="stylesheet" href="./css/backup.css?v=23">
-  <link rel="stylesheet" href="./css/studio.css?v=23">
-  <link rel="stylesheet" href="./css/friends.css?v=23">
+  <link rel="stylesheet" href="./css/style.css?v=24">
+  <link rel="stylesheet" href="./css/park.css?v=24">
+  <link rel="stylesheet" href="./css/journal.css?v=24">
+  <link rel="stylesheet" href="./css/closet.css?v=24">
+  <link rel="stylesheet" href="./css/garden.css?v=24">
+  <link rel="stylesheet" href="./css/coach.css?v=24">
+  <link rel="stylesheet" href="./css/backup.css?v=24">
+  <link rel="stylesheet" href="./css/studio.css?v=24">
+  <link rel="stylesheet" href="./css/friends.css?v=24">
+  <link rel="stylesheet" href="./css/offline.css?v=24">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -226,6 +227,7 @@
       </section>
 
       <!-- 苹果15添加桌面极简提示（添加到主屏幕后自动隐藏） -->
+      <button type="button" id="bundle-news" hidden></button>
       <p class="ios-tip" id="ios-tip">
         <span>提示：在 Safari 点</span>
         <svg class="inline-share-svg" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12.5V3.5"/><polyline points="6.5 6.8 10 3.3 13.5 6.8"/><path d="M4.5 9.5v6a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-6"/></svg>
@@ -485,6 +487,13 @@
       <a class="soft-pink-btn" id="backup-download" hidden>下载加密文件</a>
       <button type="button" id="backup-system" hidden>用系统菜单保存</button>
       <button type="button" id="backup-reset" hidden>重新选择</button>
+      <section id="offline-tools" aria-label="网页版本和离线状态">
+        <div>
+          <p><span id="offline-version"></span> <span id="offline-state"></span></p>
+          <button id="bundle-check" type="button">检查更新</button>
+        </div>
+        <p id="offline-explain" role="status"></p>
+      </section>
     </div>
   </dialog>
 
@@ -595,26 +604,27 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=23"></script>
-  <script src="./js/palette.js?v=23"></script>
-  <script src="./js/outfits.js?v=23"></script>
-  <script src="./js/props.js?v=23"></script>
+  <script src="./js/tailor.js?v=24"></script>
+  <script src="./js/palette.js?v=24"></script>
+  <script src="./js/outfits.js?v=24"></script>
+  <script src="./js/props.js?v=24"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=23"></script>
-  <script src="./js/daydream.js?v=23"></script>
-  <script src="./js/tricks.js?v=23"></script>
-  <script src="./js/bunny.js?v=23"></script>
-  <script src="./js/diary.js?v=23"></script>
-  <script src="./js/botany.js?v=23"></script>
-  <script src="./js/fauna.js?v=23"></script>
-  <script src="./js/friends.js?v=23"></script>
-  <script src="./js/garden.js?v=23"></script>
-  <script src="./js/prints.js?v=23"></script>
-  <script src="./js/studio.js?v=23"></script>
-  <script src="./js/journal.js?v=23"></script>
-  <script src="./js/coach.js?v=23"></script>
-  <script src="./js/archive.js?v=23"></script>
-  <script src="./js/backup.js?v=23"></script>
-  <script src="./js/app.js?v=23"></script>
+  <script src="./js/recess.js?v=24"></script>
+  <script src="./js/daydream.js?v=24"></script>
+  <script src="./js/tricks.js?v=24"></script>
+  <script src="./js/bunny.js?v=24"></script>
+  <script src="./js/diary.js?v=24"></script>
+  <script src="./js/botany.js?v=24"></script>
+  <script src="./js/fauna.js?v=24"></script>
+  <script src="./js/friends.js?v=24"></script>
+  <script src="./js/garden.js?v=24"></script>
+  <script src="./js/prints.js?v=24"></script>
+  <script src="./js/studio.js?v=24"></script>
+  <script src="./js/journal.js?v=24"></script>
+  <script src="./js/coach.js?v=24"></script>
+  <script src="./js/archive.js?v=24"></script>
+  <script src="./js/backup.js?v=24"></script>
+  <script src="./js/offline.js?v=24"></script>
+  <script src="./js/app.js?v=24"></script>
 </body>
 </html>
