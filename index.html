@@ -19,25 +19,38 @@
   <link rel="manifest" href="./manifest.json">
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
-  <script src="./js/park.js"></script>
-  <link rel="stylesheet" href="./css/style.css?v=28">
-  <link rel="stylesheet" href="./css/park.css?v=28">
-  <link rel="stylesheet" href="./css/journal.css?v=28">
-  <link rel="stylesheet" href="./css/closet.css?v=28">
-  <link rel="stylesheet" href="./css/garden.css?v=28">
-  <link rel="stylesheet" href="./css/coach.css?v=28">
-  <link rel="stylesheet" href="./css/backup.css?v=28">
-  <link rel="stylesheet" href="./css/studio.css?v=28">
-  <link rel="stylesheet" href="./css/friends.css?v=28">
-  <link rel="stylesheet" href="./css/offline.css?v=28">
-  <link rel="stylesheet" href="./css/lookup.css?v=28">
-  <link rel="stylesheet" href="./css/week.css?v=28">
-  <link rel="stylesheet" href="./css/interval.css?v=28">
+  <script src="./js/park.js?v=29"></script>
+  <link rel="stylesheet" href="./css/style.css?v=29">
+  <link rel="stylesheet" href="./css/park.css?v=29">
+  <link rel="stylesheet" href="./css/journal.css?v=29">
+  <link rel="stylesheet" href="./css/closet.css?v=29">
+  <link rel="stylesheet" href="./css/garden.css?v=29">
+  <link rel="stylesheet" href="./css/coach.css?v=29">
+  <link rel="stylesheet" href="./css/backup.css?v=29">
+  <link rel="stylesheet" href="./css/studio.css?v=29">
+  <link rel="stylesheet" href="./css/friends.css?v=29">
+  <link rel="stylesheet" href="./css/offline.css?v=29">
+  <link rel="stylesheet" href="./css/lookup.css?v=29">
+  <link rel="stylesheet" href="./css/week.css?v=29">
+  <link rel="stylesheet" href="./css/interval.css?v=29">
+  <link rel="stylesheet" href="./css/scenery.css?v=29">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
   <svg width="0" height="0" class="definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
+      <symbol id="weather-badge" viewBox="0 0 32 30">
+        <g stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
+          <path d="M11 1.6v2M3.6 4.3l1.7 1.8M1.4 12h2.2m.2 7.6 1.6-1.7M19.6 4.4l-1.8 1.7" stroke="#db863e"/>
+          <circle cx="11.4" cy="11.8" r="5.9" fill="#ffda6e" stroke="#cb793e"/>
+          <path d="M8 11q.5-2 2.3-2.5" fill="none" stroke="#fff7d6"/>
+          <path d="M10.4 25.2C2 25 3.6 15.1 10.3 16c1.7-9.1 13.8-8.6 14.9 0C32 15.8 32 25 25.4 25.2Z" fill="#fff8e9" stroke="#94637a"/>
+          <path d="M13.3 16q.4-2.6 3.7-3" fill="none" stroke="#fff"/>
+          <path d="M8.6 22.8q10 .9 18 0" stroke="#ffcecc"/>
+          <path d="M15.5 19.2q1.5 1.8 3.3 0" fill="none" stroke="#a87583"/>
+          <path d="M12.8 18v.4M21.4 18v.4" stroke="#88536b"/>
+        </g>
+      </symbol>
       <symbol id="icon-notebook" viewBox="0 0 28 28">
         <g stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45">
           <rect x="5" y="3.5" width="18.8" height="21.4" rx="3.4" fill="#fff7d9" stroke="#934f4f"/>
@@ -89,6 +102,7 @@
   <div class="app-shell">
     <div class="park" aria-hidden="true" hidden>
       <canvas id="park-view" width="1200" height="1200"></canvas>
+      <canvas id="park-float" width="1" height="1" hidden></canvas>
       <div id="park-breeze"></div>
     </div>
     <header class="top-header">
@@ -104,7 +118,7 @@
           </svg>
           <h1 class="app-title">珊皇炼体阁</h1>
         </div>
-        <div class="today-date" id="today-date-label"></div>
+        <button type="button" class="today-date" id="open-scenery" aria-haspopup="dialog" aria-label="公园小景"><span id="today-date-label"></span><svg aria-hidden="true"><use href="#weather-badge"/></svg></button>
       </div>
       <div class="stats" aria-label="打卡统计">
         <button type="button" id="open-journal" aria-haspopup="dialog" aria-label="打开运动手帐"><svg aria-hidden="true"><use href="#icon-notebook"/></svg></button>
@@ -249,6 +263,24 @@
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
   <!-- 补打卡极简小弹窗 -->
+  <dialog id="scenery" aria-labelledby="scenery-title">
+    <header>
+      <h2 id="scenery-title" tabindex="-1" autofocus><svg aria-hidden="true"><use href="#weather-badge"/></svg>公园小景</h2>
+      <button type="button" id="scenery-close" aria-label="收起公园小景">×</button>
+    </header>
+    <div class="scenery-grid" role="group" aria-label="选择公园景色">
+      <button type="button" aria-pressed="true" data-scene="season"><canvas width="1" height="1" aria-hidden="true"></canvas><span>四季原景</span></button>
+      <button type="button" aria-pressed="false" data-scene="rain"><canvas width="1" height="1" aria-hidden="true"></canvas><span>彩虹细雨</span></button>
+      <button type="button" aria-pressed="false" data-scene="balloon"><canvas width="1" height="1" aria-hidden="true"></canvas><span>云朵热气球</span></button>
+      <button type="button" aria-pressed="false" data-scene="stars"><canvas width="1" height="1" aria-hidden="true"></canvas><span>星星灯</span></button>
+    </div>
+    <div class="scenery-switches">
+      <button type="button" role="switch" id="hide-hello" aria-checked="false"><span>隐藏小兔问候</span><i aria-hidden="true"></i></button>
+      <button type="button" role="switch" id="still-mode" aria-checked="false"><span id="calm-copy">减少动态效果</span><i aria-hidden="true"></i></button>
+    </div>
+    <p role="status" id="scenery-hint"></p>
+  </dialog>
+
   <dialog id="coach" class="coach" aria-labelledby="coach-title" data-phase="idle">
     <section class="coach-stage">
       <canvas id="coach-park" width="1" height="1" aria-hidden="true"></canvas>
@@ -711,32 +743,34 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=28"></script>
-  <script src="./js/palette.js?v=28"></script>
-  <script src="./js/outfits.js?v=28"></script>
-  <script src="./js/props.js?v=28"></script>
+  <script src="./js/tailor.js?v=29"></script>
+  <script src="./js/palette.js?v=29"></script>
+  <script src="./js/outfits.js?v=29"></script>
+  <script src="./js/props.js?v=29"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=28"></script>
-  <script src="./js/daydream.js?v=28"></script>
-  <script src="./js/tricks.js?v=28"></script>
-  <script src="./js/bunny.js?v=28"></script>
-  <script src="./js/diary.js?v=28"></script>
-  <script src="./js/botany.js?v=28"></script>
-  <script src="./js/fauna.js?v=28"></script>
-  <script src="./js/friends.js?v=28"></script>
-  <script src="./js/garden.js?v=28"></script>
-  <script src="./js/prints.js?v=28"></script>
-  <script src="./js/studio.js?v=28"></script>
-  <script src="./js/lookup.js?v=28"></script>
-  <script src="./js/week-art.js?v=28"></script>
-  <script src="./js/week.js?v=28"></script>
-  <script src="./js/journal.js?v=28"></script>
-  <script src="./js/interval.js?v=28"></script>
-  <script src="./js/coach.js?v=28"></script>
-  <script src="./js/archive.js?v=28"></script>
-  <script src="./js/backup.js?v=28"></script>
-  <script src="./js/offline.js?v=28"></script>
-  <script src="./js/drafts.js?v=28"></script>
-  <script src="./js/app.js?v=28"></script>
+  <script src="./js/recess.js?v=29"></script>
+  <script src="./js/daydream.js?v=29"></script>
+  <script src="./js/tricks.js?v=29"></script>
+  <script src="./js/sky-art.js?v=29"></script>
+  <script src="./js/scenery.js?v=29"></script>
+  <script src="./js/bunny.js?v=29"></script>
+  <script src="./js/diary.js?v=29"></script>
+  <script src="./js/botany.js?v=29"></script>
+  <script src="./js/fauna.js?v=29"></script>
+  <script src="./js/friends.js?v=29"></script>
+  <script src="./js/garden.js?v=29"></script>
+  <script src="./js/prints.js?v=29"></script>
+  <script src="./js/studio.js?v=29"></script>
+  <script src="./js/lookup.js?v=29"></script>
+  <script src="./js/week-art.js?v=29"></script>
+  <script src="./js/week.js?v=29"></script>
+  <script src="./js/journal.js?v=29"></script>
+  <script src="./js/interval.js?v=29"></script>
+  <script src="./js/coach.js?v=29"></script>
+  <script src="./js/archive.js?v=29"></script>
+  <script src="./js/backup.js?v=29"></script>
+  <script src="./js/offline.js?v=29"></script>
+  <script src="./js/drafts.js?v=29"></script>
+  <script src="./js/app.js?v=29"></script>
 </body>
 </html>

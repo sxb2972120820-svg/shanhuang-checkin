@@ -1,0 +1,113 @@
+/* 日期旁的小云朵和公园偏好。点击范围向空白处延伸，首页高度保持不变。 */
+#open-scenery {
+  position:relative; width:max-content; max-width:100%; display:flex; gap:5px;
+  align-items:center; line-height:1.45; text-align:left; white-space:nowrap; border-radius:9px;
+}
+#open-scenery::before { content:''; position:absolute; inset:-12px -5px; }
+#open-scenery svg { width:21px; height:19px; flex:none; filter:drop-shadow(0 1px 1px #71425e18); }
+html[data-quiet] #mascot-stage .speech-bubble { visibility:hidden; }
+#scenery {
+  top:var(--safe-top); bottom:var(--safe-bottom); margin:auto;
+  width:min(370px,calc(100vw - 28px)); max-width:none;
+  max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 18px);
+  border:2px solid var(--rim); border-radius:28px; padding:8px 16px 16px;
+  overscroll-behavior:contain; scrollbar-width:none;
+  font-size:14px; color:var(--ink-main); background:var(--paper);
+  box-shadow:0 12px 48px #371c4930;
+}
+#scenery[open] { animation:modalPop .23s ease-out; }
+#scenery::-webkit-scrollbar { display:none; }
+#scenery header,#scenery-title { display:flex; align-items:center; gap:6px; }
+#scenery header { justify-content:space-between; margin:0 -8px 7px 0; }
+#scenery-title { font-weight:800; outline:0; font-size:19px; }
+#scenery-title svg { width:28px; height:27px; }
+#scenery-close { width:44px; height:44px; font-size:24px; border-radius:50%; color:var(--ink-sub); }
+.scenery-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+.scenery-grid button {
+  border-radius:19px; overflow:hidden; min-width:0;
+  border:1.5px solid var(--line); background:var(--porcelain);
+  color:var(--ink-main); font-size:14px; font-weight:650; position:relative;
+}
+.scenery-grid canvas { display:block; width:100%; height:auto; aspect-ratio:400 / 252; background:linear-gradient(var(--zenith),var(--horizon),var(--path)); }
+.scenery-grid span { display:block; line-height:35px; }
+.scenery-grid [aria-pressed=true] {
+  background:var(--rose-wash); border-color:var(--button-base); color:var(--pink-deep);
+  box-shadow:0 0 0 1px var(--button-base);
+}
+.scenery-grid [aria-pressed=true]::before {
+  content:''; position:absolute; top:7px; right:7px; width:21px; height:21px;
+  border:2px solid #fff; border-radius:50%; background:#ef5276; box-shadow:0 2px 5px #8c516e33;
+}
+.scenery-grid [aria-pressed=true]::after {
+  content:''; position:absolute; top:14px; right:13px; width:10px; height:5px;
+  border:solid white; border-width:0 0 2.4px 2.4px; transform:rotate(-45deg);
+}
+.scenery-switches { border-radius:19px; margin:15px 0 10px; background:var(--porcelain); padding:0 12px; }
+.scenery-switches button {
+  min-height:50px; width:100%; display:flex; align-items:center; justify-content:space-between;
+  font-size:14px; font-weight:600; color:var(--ink-main); gap:6px;
+}
+.scenery-switches button:disabled { opacity:1; font-size:13px; color:var(--ink-sub); }
+.scenery-switches button + button { border-top:1px solid var(--line); }
+.scenery-switches i { width:43px; height:26px; border-radius:20px; padding:3px; background:#bebac2; flex:none; }
+.scenery-switches i::after {
+  content:''; width:20px; height:20px; border-radius:50%; background:white; box-shadow:0 2px 3px #64294720;
+  display:block; transition:transform .22s;
+}
+.scenery-switches [aria-checked=true] i { background:#ef5779; }
+.scenery-switches [aria-checked=true] i::after { transform:translateX(17px); }
+#scenery-hint { text-align:center; font-size:12px; line-height:1.5; color:var(--ink-sub); }
+@media(max-width:355px),(max-height:660px) {
+  #scenery { padding:3px 12px 12px; }
+  #scenery header { margin-bottom:3px; }
+  .scenery-grid { gap:8px; }
+  .scenery-grid span { line-height:30px; font-size:13px; }
+  .scenery-switches { margin:10px 0 7px; }
+  .scenery-switches button { min-height:44px; }
+}
+@media(max-width:330px) {
+  #open-scenery { gap:3px; font-size:12px; }
+  #open-scenery svg { width:18px; }
+}
+@media(max-height:490px) and (min-width:570px) {
+  #scenery { width:min(620px,calc(100vw - 95px)); }
+  .scenery-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .scenery-switches { display:flex; gap:19px; }
+  .scenery-switches button + button { border:0; }
+}
+#park-float { position:absolute; pointer-events:none; transform-origin:50% 42%; animation:cloudSail 17s ease-in-out infinite; }
+@keyframes cloudSail {
+  0%,100% {transform:translateY(0) rotate(-1deg);}
+  41% {transform:translate(2.5px,-4px) rotate(1.45deg);}
+  72% {transform:translate(-1px,-1.5px) rotate(.25deg);}
+}
+#park-breeze[data-kind=rain] i {
+  position:absolute; width:1px; height:11px; border-radius:50%;
+  background:linear-gradient(transparent,#fffefb); top:var(--offset);
+  animation:softShower var(--span) var(--delay) linear infinite;
+}
+@keyframes softShower {
+  0% {opacity:0;transform:translate(0,-14px) rotate(16deg);}
+  19% {opacity:.56;}
+  67% {opacity:.39;}
+  85%,100% {opacity:0; transform:translate(-27px,87px) rotate(16deg);}
+}
+#park-breeze[data-kind=stars] i {
+  position:absolute; top:var(--offset); width:3px; height:3px; border-radius:50%;
+  background:#fffdd7; box-shadow:0 0 5px 2px #ffec9f99;
+  animation:tinyLight var(--span) var(--delay) ease-in-out infinite;
+}
+@keyframes tinyLight { 0%,100% { opacity:.08; } 40% {opacity:.92;} 65% {opacity:.34;} }
+html:has(dialog[open]) #park-float,html[data-away] #park-float,html[data-away] #park-breeze i,
+.park:has(#park-breeze[hidden]) #park-float { animation-play-state:paused; }
+html[data-still] #park-breeze { display:none; }
+html[data-still] *,html[data-still] *::before,html[data-still] *::after {
+  animation:none !important; transition:none !important;
+}
+
+/* 陪练窗景的顶部会被裁去一段，在窗沿给标题留出柔和的底色。 */
+html:not([data-scenery=season]) #coach-park {
+  -webkit-mask-image:linear-gradient(transparent,#0002 31px,black 66px,black 84%,transparent);
+  mask-image:linear-gradient(transparent,#0002 31px,black 66px,black 84%,transparent);
+}
+html[data-scenery=balloon] .boutique .glint.one,html[data-scenery=stars] .boutique .glint.one { display:none; }

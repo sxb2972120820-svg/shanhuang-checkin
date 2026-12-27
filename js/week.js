@@ -9,7 +9,7 @@ const rabbitWeek=(()=>{
   let app,chosen,weekKey,form,unit,draftDays=0,active=false;
   let revision=0,drawing=false,queued,stamp='';
   const still=document.createElement('canvas');
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced=rabbitScenes.motion;
   let motion=0,painted;
   function settle(){
     if(!motion)return;

@@ -5,7 +5,7 @@ const parkPainting = (() => {
 
   const html = document.documentElement;
   const theme = document.querySelector('meta[name="theme-color"]');
-  let view, pane, boutique, breeze, ctx;
+  let view, pane, boutique, breeze, ctx, float;
 
   const tau = Math.PI * 2;
   const clamp = v => Math.min(1, Math.max(0, v));
@@ -293,16 +293,23 @@ const parkPainting = (() => {
   let currentImage, requested, stamp, timer;
   let revision = 0;
 
+  function mirror(canvas){
+    const mirror=canvas.getContext('2d');
+    if(!mirror||!revision)return;
+    mirror.drawImage(view,0,0,canvas.width,canvas.height);
+    if(float&&!float.hidden){
+      const {x,y,w,h}=rabbitSky.box;
+      mirror.drawImage(float,x*canvas.width/400,y*canvas.height/400,w*canvas.width/400,h*canvas.height/400);
+    }
+  }
   function copyWindow() {
     if (!boutique.open || !revision || pane.dataset.frame === String(revision)) return;
     if (pane.width !== 960) pane.width = pane.height = 960;
-    const mirror = pane.getContext('2d');
-    if (!mirror) return;
-    mirror.drawImage(view, 0, 0, pane.width, pane.height);
+    mirror(pane);
     pane.dataset.frame = String(revision);
   }
 
-  function paintPark(ctx,light,photo,lights) {
+  function paintPark(ctx,light,photo,lights,scene) {
     ctx.drawImage(photo, 0, 0, 400, 400);
     tint(ctx, light);
     if (light.lamps > .01) {
@@ -315,6 +322,7 @@ const parkPainting = (() => {
       }
     }
     sunlight(ctx, light);
+    if(scene==='rain')rabbitSky.paint(ctx,scene,light);
     moonlight(ctx, light.night);
     lightPost(ctx, 103, 292, .96, light);
     lightPost(ctx, 298, 288, .77, light);
@@ -322,7 +330,7 @@ const parkPainting = (() => {
 
   // 手帐的日期独立于首页。只保留最后打开的一个季节，快速翻页不会改变首页的光线。
   let pageArt;
-  async function picture(canvas,date) {
+  async function picture(canvas,date,options={}) {
     const light = lightAt(date);
     const src = light.art.src;
     let image = currentImage;
@@ -345,7 +353,7 @@ const parkPainting = (() => {
     const w = canvas.width, h = canvas.height, side = Math.max(w,h);
     const dy = h*.67-side*.65;
     c.save();
-    c.translate((w-side)*.5,Math.min(0,Math.max(h-side,dy)));
+    c.translate((w-side)*.5,options.sky?-70*side/400:Math.min(0,Math.max(h-side,dy)));
     c.scale(side/400,side/400);
     let lamps;
     if (light.lamps > .01) {
@@ -361,7 +369,12 @@ const parkPainting = (() => {
     if (!ctx || !currentImage) return;
     ctx.setTransform(view.width / 400, 0, 0, view.height / 400, 0, 0);
     if (light.lamps > .01) reflected ||= highlights(currentImage);
-    paintPark(ctx,light,currentImage,reflected);
+    const scene=rabbitScenes.scene;
+    paintPark(ctx,light,currentImage,reflected,scene);
+    float.hidden=scene!=='balloon'||!rabbitSky.fillFloat(float,light.night);
+    if(float.hidden&&float.width>1)float.width=float.height=1;
+    if(scene==='balloon'||scene==='stars')rabbitSky.paint(ctx,scene,light,!float.hidden);
+    view.dataset.scenery=scene;
     revision++;
     view.dataset.season = light.season;
     copyWindow();
@@ -369,12 +382,15 @@ const parkPainting = (() => {
 
   // 花瓣、树叶和细雪避开兔子的脸。所有运动都由 CSS 控制，背景本身不逐帧刷新。
   function skyBreeze(season, night) {
-    const kind = season === 'winter' ? 'snow'
+    const scene=rabbitScenes.scene;
+    const kind = scene==='rain'||scene==='stars'?scene:scene==='balloon'?'still':
+      season === 'winter' ? 'snow'
       : night > .25 ? (season === 'autumn' ? 'still' : 'firefly')
       : season === 'spring' ? 'petal' : season === 'autumn' ? 'leaf' : 'butterfly';
     if (breeze.dataset.kind === kind) return;
     breeze.dataset.kind = kind;
     const particles = {
+      rain:[8,14,21,27,33,36,74,79,84,87,93,98,22,81,17,97],stars:[10,19,27,67,83,90],
       snow: [5,17,28,36,66,77,87,95], petal: [15,83,21], leaf: [14,79],
       firefly: [10,28,70,91], butterfly: [25], still: []
     };
@@ -384,6 +400,10 @@ const parkPainting = (() => {
       item.style.setProperty('--drift', (x > 50 ? -1 : 1) * (10 + (7 * i) % 16) + 'px');
       item.style.setProperty('--duration', (13 + i * 3 % 8) + 's');
       item.style.setProperty('--delay', -((i * 4.73 + 4) % 16) + 's');
+      if(kind==='rain'||kind==='stars'){
+        item.style.setProperty('--offset',(kind==='rain'?18+(i*27)%43:[34,39,25,33,38,22][i])+'%');
+        item.style.setProperty('--span',(kind==='rain'?2.7+(i*3%8)/5:4.7+(i%4)*1.23)+'s');
+      }
       return item;
     }));
   }
@@ -430,6 +450,7 @@ const parkPainting = (() => {
   }
 
   function mount() {
+    float = document.getElementById('park-float');
     view = document.getElementById('park-view');
     pane = document.getElementById('park-window');
     boutique = document.getElementById('boutique');
@@ -457,5 +478,9 @@ const parkPainting = (() => {
     document.head.appendChild(preload);
     document.addEventListener('DOMContentLoaded', mount, { once: true });
   } else mount();
-  return { picture, lightAt };
+  function repaint(){
+    stamp='';
+    if(view)update();
+  }
+  return {picture,lightAt,mirror,repaint};
 })();

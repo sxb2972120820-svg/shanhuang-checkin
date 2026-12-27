@@ -3,7 +3,7 @@ const rabbitFriends=(()=>{
   'use strict';
   const {ids,names,draw}=rabbitFauna;
   const $=id=>document.getElementById(id);
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced=rabbitScenes.motion;
   const dialog=$('friends');
   const cast=['none','bird',...ids];
   const signs={

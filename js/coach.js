@@ -376,7 +376,7 @@ const rabbitCoach=(()=>{
     const park=$('park-view'),c=$('coach-park');
     if(!park.dataset.season)return;
     if(c.width!==960)c.width=c.height=960;
-    c.getContext('2d')?.drawImage(park,0,0,c.width,c.height);
+    parkPainting.mirror(c);
   }
   function open(){
     if(dialog.open)return;

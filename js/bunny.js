@@ -1213,7 +1213,7 @@ const bunnyLife = (() => {
     return p;
   }
 
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = rabbitScenes.motion;
   // 首页、衣橱、陪练共用同一套动画偏好。
   let still = reduced.matches;
   const actors = new Map();

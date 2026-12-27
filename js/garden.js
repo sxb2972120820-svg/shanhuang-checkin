@@ -4,7 +4,7 @@ const rabbitGarden=(()=>{
   const $=id=>document.getElementById(id);
   const home=$('home-flowers');
   const plots=[home.firstElementChild,$('flower-reflection')];
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced=rabbitScenes.motion;
   const flowers=rabbitFlowers;
   const canDraw=typeof Path2D==='function' && !!plots[0].getContext('2d');
   const pad=n=>String(n).padStart(2,'0');

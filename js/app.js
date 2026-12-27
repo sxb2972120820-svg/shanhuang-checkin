@@ -518,7 +518,7 @@
       let hint = '没用完的次数可以攒着';
       if (!available) hint = usedToday ? '今天已经扭过了' : '今天打卡后可扭 1 次';
       else if (result) hint = complete ? '再扭一次，小兔会随机换装' : '已穿上新衣，随时可以换装';
-      if (result && !complete && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (result && !complete && !rabbitScenes.motion.matches) {
         hint = '轻点手里的小物，看穿搭彩蛋';
       }
       if (justCompleted)hint='下次扭蛋还能遇见公园伙伴';
@@ -557,7 +557,7 @@
     revealTimer = setTimeout(() => {
       finishDraw();
       if (dialog.open) showPanel('result', missing.length === 1,neighbor);
-    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 950);
+    }, rabbitScenes.motion.matches ? 0 : 950);
   }
 
   function finishDraw() {
@@ -1122,7 +1122,7 @@
     renderAll();
   }
   function toToday() {
-    window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    window.scrollTo({top:0,behavior:rabbitScenes.motion.matches?'instant':'smooth'});
     $('checkin-today-btn').focus({preventScroll:true});
   }
   function turnMonth(delta) {
@@ -1134,7 +1134,7 @@
   }
 
   function launchCuteConfetti() {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (rabbitScenes.motion.matches) return;
     const canvas = $('confetti-canvas');
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -1178,7 +1178,7 @@
     function tick(now) {
       ctx.clearRect(0, 0, w, h);
       const time = (now - start) / 1000;
-      if (time > 1.64 || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (time > 1.64 || document.hidden || rabbitScenes.motion.matches) return;
       for (const p of particles) {
         const t = time - p.delay;
         if (t <= 0 || t >= 1.4) continue;
