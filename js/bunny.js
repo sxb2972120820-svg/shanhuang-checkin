@@ -1372,7 +1372,7 @@ const bunnyLife = (() => {
     lastFrame = now;
     if (training?.open || !boutique.open && trainerLink?.dataset.phase==='running') {
       // 收起计时面板后仍可在公园看它偶尔踏步。暂停或结束后再回到平时的待机动作。
-      if (!actor.cue && now>=actor.nextPractice && trainerLink?.dataset.phase==='running' && !fingers.size && !isEditing()) {
+      if (!actor.cue && now>=actor.nextPractice && trainerLink?.dataset.phase==='running' && trainerLink.dataset.step!=='rest' && !fingers.size && !isEditing()) {
         const i=actor.practiceCount++;
         const kind=['step','warmup','reach'][i%3];
         actor.cue={kind,side:i%2?1:-1,start:now,outfit:actor.item.id,idle:true};

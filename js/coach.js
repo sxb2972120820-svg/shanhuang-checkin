@@ -4,6 +4,7 @@ const rabbitCoach=(()=>{
   const $=id=>document.getElementById(id);
   const dialog=$('coach');
   const key='shanhuang_practice_v1';
+  const intervals=rabbitIntervals;
   const minute=60*1000,day=1440*minute;
   const pad=n=>String(n).padStart(2,'0');
   const set=(id,value)=>{
@@ -35,7 +36,8 @@ const rabbitCoach=(()=>{
     const ms=elapsed(session,at);
     const full=ms===(session.goal||day);
     const end=session.end||(full?session.since+ms-session.base:0);
-    return {phase:end?'review':session.since?'running':'paused',ms,end,full};
+    const group=session.v===2?intervals.describe(session.interval,ms):null;
+    return {phase:end?'review':session.since?'running':'paused',ms,end,full,group};
   }
   function display(seconds,compact=false){
     const h=Math.floor(seconds/3600),m=Math.floor(seconds/60)%60,s=seconds%60;
@@ -44,6 +46,7 @@ const rabbitCoach=(()=>{
   }
   function digits(info){
     if(info.phase==='idle')return display(mode==='down'&&selected?selected*60:0);
+    if(info.group)return display(info.end?Math.floor(info.group.moving/1000):Math.ceil(info.group.left/1000));
     return session?.goal && !info.end ? display(Math.ceil((session.goal-info.ms)/1000)) :
       display(Math.floor(info.ms/1000));
   }
@@ -51,10 +54,12 @@ const rabbitCoach=(()=>{
     if(input===null) return null;
     const s=JSON.parse(input);
     const stamp=t=>Number.isSafeInteger(t)&&t>=0&&t<8640000000000000;
-    if (!s||s.v!==1||typeof s.id!=='string'||!/^\w{1,60}$/.test(s.id)||!app.isDay(s.day)||
+    const old=s?.v===1 && !('interval' in s);
+    const grouped=s?.v===2 && s.goal>0 && s.goal===intervals.total(s.interval);
+    if ((!old&&!grouped)||typeof s.id!=='string'||!/^\w{1,60}$/.test(s.id)||!app.isDay(s.day)||
         !stamp(s.start)||s.start<1||!stamp(s.since)||!stamp(s.end)||s.end&&s.since||
-        !Number.isSafeInteger(s.goal)||s.goal<0||s.goal>day||s.goal%minute||
-        !Number.isSafeInteger(s.base)||s.base<0||s.base>(s.goal||day)) throw new Error('无法识别本次计时');
+        !Number.isSafeInteger(s.goal)||s.goal<0||s.goal>day||old&&s.goal%minute||
+        !Number.isSafeInteger(s.base)||s.base<0||s.base>(s.goal||day)||(!s.since&&!s.end&&s.base===(s.goal||day))) throw new Error('无法识别本次计时');
     return s;
   }
 
@@ -101,24 +106,38 @@ const rabbitCoach=(()=>{
   function linkStatus(info){
     const active=info.phase==='running';
     const remain=session?.goal?Math.ceil((session.goal-info.ms)/1000):Math.floor(info.ms/1000);
-    const label=active ? display(remain,true) :
+    const step=active&&info.group?info.group.step:'';
+    const label=active ? display(step?Math.ceil(info.group.left/1000):remain,true) :
       ({paused:'已暂停',review:'待确认',blocked:'计时',idle:'计时'})[info.phase];
     for(const el of links){
-      if(el.dataset.phase!==info.phase){
+      if(el.dataset.phase!==info.phase||el.dataset.step!==step){
         el.dataset.phase=info.phase;
-        el.setAttribute('aria-label',(active?'计时中':label)+'，打开小兔陪练');
+        el.dataset.step=step;
+        const heading=step==='rest'?'组间休息':step==='work'?'分组运动中':active?'计时中':label;
+        el.setAttribute('aria-label',heading+'，打开小兔陪练');
       }
       const caption=el.querySelector('span');
       if (caption.textContent!==label) caption.textContent=label;
     }
   }
   function focusSetup(){
-    const down=mode==='down';
-    $('count-up').setAttribute('aria-pressed',String(!down));
+    const down=mode==='down',grouped=mode==='interval';
+    $('count-up').setAttribute('aria-pressed',String(mode==='up'));
+    $('count-interval').setAttribute('aria-pressed',String(grouped));
+    $('interval-setup').hidden=$('interval-detail').hidden=!grouped;
+    dialog.dataset.step=grouped?'setup':'';
+    $('coach-state').hidden=!grouped;
+    set('coach-hint',grouped?'最后一组结束即停，打卡只计运动时间。':'收起后继续计时，结束时再确认打卡。');
     $('count-down').setAttribute('aria-pressed',String(down));
     $('coach-presets').hidden=!down;
     for(const el of goals)el.setAttribute('aria-pressed',String(+el.dataset.goal===selected));
-    set('coach-time',digits(state()));
+    if(grouped){
+      const plan=intervals.read();
+      const total=intervals.total(plan);
+      set('coach-state','预计用时');
+      set('coach-time',plan?display(total/1000):'--:--');
+      set('interval-detail',plan?'运动 '+display(plan.work*plan.rounds)+' · 休息 '+display(plan.rest*(plan.rounds-1)):'请填好运动、休息时间和组数');
+    } else set('coach-time',digits(state()));
   }
 
   function begin(){
@@ -129,9 +148,19 @@ const rabbitCoach=(()=>{
       custom.focus();
       return;
     }
+    let group=null;
+    if(mode==='interval'){
+      group=intervals.read((message,field)=>{
+        error(message);
+        field.setAttribute('aria-invalid','true');
+        field.focus();
+      });
+      if(!group)return;
+    }
     const t=now();
     const next={v:1,id:t.toString(36)+'_'+Math.random().toString(36).slice(2,11),
       day:app.getTodayKey(),start:t,since:t,base:0,goal:goal*minute,end:0};
+    if(group)Object.assign(next,{v:2,interval:group,goal:intervals.total(group)});
     if(!store(next))return;
     forgetReview();
     paint();
@@ -162,7 +191,7 @@ const rabbitCoach=(()=>{
     drafts.clear();
     review=null;
     paint();
-    app.move('step');
+    if(info.group?.step!=='rest')app.move('step');
   }
   function clear(){
     if(!store(null))return;
@@ -185,7 +214,8 @@ const rabbitCoach=(()=>{
     const date=options.includes(requested)?requested:
       options.includes(carried?.day)?carried.day:options[0];
     const source=app.source(date);
-    const added=info.ms<minute?0:Math.round(info.ms/minute);
+    const moving=info.group?.moving??info.ms;
+    const added=moving<minute?0:Math.round(moving/minute);
     const prior=source.minutes||0;
     const applied=source.record?.lastPractice===session.id;
     review={day:date,source,added,applied,id:session.id};
@@ -257,6 +287,18 @@ const rabbitCoach=(()=>{
 
   function renderTimer(info){
     set('coach-time',digits(info));
+    if(info.group){
+      const {round,rounds,step,moving,completed}=info.group;
+      const title=step==='rest'?'组间休息 · 下一组 '+(round+1)+' / '+rounds:'运动 · 第 '+round+' / '+rounds+' 组';
+      const paused=info.phase==='paused'?'已暂停 · ':'';
+      const result=info.full?rounds+' 组完成':completed+' / '+rounds+' 组完成';
+      set('coach-state',info.end?result+' · 运动时长':paused+title);
+      set('interval-detail',info.end?
+        '共用时 '+display(Math.floor(info.ms/1000))+' · 休息 '+display(Math.floor((info.ms-moving)/1000)):
+        '已运动 '+display(Math.floor(moving/1000))+' · 全程剩余 '+display(Math.ceil((session.goal-info.ms)/1000)));
+      const next=info.end?'finished':step;
+      if(dialog.dataset.step!==next)dialog.dataset.step=next;
+    }
     if (!session?.goal||info.end)return;
     const progress=info.ms/session.goal;
     dialog.style.setProperty('--progress',(100*progress).toFixed(2)+'%');
@@ -297,6 +339,9 @@ const rabbitCoach=(()=>{
     $('coach-modes').hidden=!idle;
     $('coach-presets').hidden=!idle||mode!=='down';
     $('coach-state').hidden=idle;
+    $('interval-setup').hidden=true;
+    $('interval-detail').hidden=!info.group;
+    if(!info.group)dialog.dataset.step='';
     $('coach-time').hidden=failed;
     $('coach-line').hidden=!session?.goal||(!running&&!paused);
     $('coach-review').hidden=!done;
@@ -312,18 +357,17 @@ const rabbitCoach=(()=>{
       set('coach-state',blocked);
       return;
     }
-    renderTimer(info);
+    if(!idle)renderTimer(info);
     if(idle){
       focusSetup();
       set('coach-main','开始计时');
-      set('coach-hint','收起后继续计时，结束时再确认打卡。');
     } else if(done) {
-      set('coach-state',info.full&&session.goal?'倒计时结束':'本次运动');
+      if(!info.group)set('coach-state',info.full&&session.goal?'倒计时结束':'本次运动');
       if(!review||review.id!==session.id||review.stale)prepare(info,review?.day);
     } else {
-      set('coach-state',paused?'已暂停':session.goal?'还剩':'已计时');
+      if(!info.group)set('coach-state',paused?'已暂停':session.goal?'还剩':'已计时');
       set('coach-main',paused?'继续':'暂停');
-      set('coach-hint',paused?'暂停的时间不计入运动。':session.goal?'收起后继续计时，到点自动停表。':'收起后继续计时，结束时再确认打卡。');
+      set('coach-hint',info.group?'休息和暂停的时间都不计入运动。':paused?'暂停的时间不计入运动。':session.goal?'收起后继续计时，到点自动停表。':'收起后继续计时，结束时再确认打卡。');
     }
   }
 
@@ -396,8 +440,14 @@ const rabbitCoach=(()=>{
       if(resetting){e.preventDefault();resetting=false;paint();}
     });
     $('coach-bunny').addEventListener('click',app.pet);
-    $('count-up').onclick=()=>{mode='up';custom.removeAttribute('aria-invalid');error('');focusSetup();};
-    $('count-down').onclick=()=>{mode='down';focusSetup();};
+    intervals.bind(()=>{error('');focusSetup();});
+    for(const name of ['up','down','interval'])$('count-'+name).onclick=()=>{
+      mode=name;
+      custom.removeAttribute('aria-invalid');
+      intervals.clearError();
+      error('');
+      focusSetup();
+    };
     for(const button of goals)button.onclick=()=>{
       selected=Number(button.dataset.goal);
       custom.value='';

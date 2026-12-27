@@ -1,0 +1,53 @@
+/* 分组计时沿用陪练面板，组间休息换作薄荷色。 */
+.coach-modes { max-width:268px; }
+#interval-setup { display:flex; justify-content:center; align-items:stretch; gap:8px; margin:5px auto 12px; }
+#interval-setup label {
+  flex:1; min-width:0; display:grid; gap:4px; color:var(--ink-sub); font-size:13px; font-weight:650;
+}
+#interval-setup span {
+  display:flex; min-height:44px; align-items:center; justify-content:center; gap:2px;
+  border-radius:15px; border:1px solid var(--line); background:var(--porcelain); padding-right:4px;
+}
+#interval-setup input {
+  width:3.1em; height:42px; border:0; padding:0; outline:0; text-align:center; font-size:17px;
+  color:var(--ink-main); background:transparent; font-weight:700; font-variant-numeric:tabular-nums;
+}
+#interval-setup span:focus-within,#interval-setup span:has([aria-invalid=true]) {
+  border-color:var(--pink-main); background:var(--rose-wash); color:var(--pink-deep);
+}
+#interval-detail { font-size:13px; color:var(--ink-sub); font-variant-numeric:tabular-nums; margin:0 0 8px; }
+#coach[data-step=rest] #coach-time,#coach[data-step=rest] #coach-state,
+#coach[data-step=rest] #coach-line svg { color:#23755d; }
+#coach[data-step=rest] #coach-line { background:#ddf1e9; }
+#coach[data-step=rest] #coach-line i { background:linear-gradient(90deg,#a4e1cf,#65b99f); }
+#coach[data-step=rest] #coach-main {
+  background:linear-gradient(#4ba88a,#2b816a); border-color:#348c73; text-shadow:0 1px 2px #12514280;
+  box-shadow:inset 0 2px #b7efdbba,0 4px 0 #226452,0 6px 14px #45ac9126;
+}
+#coach[data-step=rest] #coach-main::before { border-top-color:#dafff2; }
+#coach[data-step=rest] #coach-main:active { box-shadow:0 1px #226452; }
+[data-season] #open-coach[data-phase=running][data-step=work] { background:#fff0f4; color:#b83258; }
+[data-season] #open-coach[data-phase=running][data-step=rest] { background:#e0f9eb; color:#25654d; }
+.trainer-link[data-phase=running][data-step=rest] svg { display:none; }
+#open-coach[data-step=rest]::before { content:'休息'; line-height:25px; font-size:13px; }
+#more-coach[data-step=rest]::before { content:'休'; width:18px; }
+#more-coach[data-phase=running][data-step=rest] { color:#267360; }
+@media(max-width:340px) {
+  #interval-setup { gap:4px; }
+  #interval-setup span { padding-right:1px; gap:0; }
+  #interval-setup input { width:2.7em; font-size:16px; }
+}
+@media(max-height:680px) {
+  #coach[data-step=setup] { --coach-art:120px; }
+  #coach[data-step=setup] #coach-time { font-size:32px; margin:5px 0 3px; }
+  #interval-detail { margin-bottom:4px; }
+}
+@media(max-height:600px) {
+  #coach[data-step=finished] #coach-time::before { content:'运动 '; font:600 13px system-ui,sans-serif; color:var(--ink-sub); vertical-align:middle; }
+}
+@media(max-height:560px) {
+  #coach[data-step=setup] .coach-stage { height:50px; }
+  #coach[data-step=setup] #coach-park { object-position:50% 10%; }
+  #coach[data-step=setup] .coach-perch { display:none; }
+  #coach[data-step=setup] #coach-hint { margin-top:7px; }
+}
