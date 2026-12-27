@@ -135,7 +135,8 @@
   }
 
   function reportFailure(msg) {
-    if ($('backup')?.open) $('backup-error').textContent=msg;
+    if ($('friends')?.open) $('friends-error').textContent=msg;
+    else if ($('backup')?.open) $('backup-error').textContent=msg;
     else if ($('coach').open) $('coach-error').textContent=msg;
     else if ($('day-modal').open) $('day-modal-desc').textContent = msg;
     else if ($('boutique').open) $('boutique-error').textContent = msg;
@@ -182,6 +183,7 @@
       wearing: owned.includes(data?.wearing) ? data.wearing : original.id,
       spent: Math.max(spent, redeemed.length),
       redeemed,
+      ...rabbitFriends.read(data,owned,Math.max(spent,redeemed.length)),
       ...Object.fromEntries(['favorites','tones'].flatMap(key=>{
         const clean=Array.isArray(data?.[key]) ? [...new Set(data[key].filter(id=>owned.includes(id)))] : [];
         return clean.length?[[key,clean]]:[];
@@ -214,6 +216,7 @@
     $('closet-count').textContent = `${state.wardrobe.owned.length}/${styles.length} 套`;
     dressBunny('home-bunny');
     if ($('coach').open) dressBunny('coach-bunny');
+    rabbitFriends.home();
   }
 
   // 衣橱列表共用一张三倍分辨率的缩略图，避免开门时同时渲染 30 套矢量细节。
@@ -438,18 +441,21 @@
   }
 
   let revealTimer;
-  function showPanel(panel, justCompleted = false) {
+  function showPanel(panel, justCompleted = false, neighbor = null) {
     const dialog = $('boutique');
     const closet = panel === 'closet';
     const result = panel === 'result';
     const { available, usedToday } = rewards();
     const { wearing, owned } = state.wardrobe;
     const complete = owned.length === styles.length;
+    const buddies=state.wardrobe.friends||[];
+    const full=buddies.length===rabbitFauna.ids.length;
+    const album=complete&&!justCompleted;
     dialog.dataset.panel = panel;
     clearTimeout(previewSpeechTimer);
     $('name-bunny')?.classList.toggle('hidden', !closet);
     $('boutique-error').textContent = '';
-    const resultTitle = justCompleted ? `${styles.length} 套集齐啦！` : '换好啦！';
+    const resultTitle = neighbor ? rabbitFauna.names[neighbor]+'来啦！' : justCompleted ? `${styles.length} 套集齐啦！` : '换好啦！';
     $('boutique-title').textContent = closet ? closetTitle() : result ? resultTitle : '小兔扭蛋机';
     $('closet-panel').classList.toggle('hidden', !closet);
     $('gacha-panel').classList.toggle('hidden', closet);
@@ -459,6 +465,7 @@
       hideToast();
       dialog.showModal();
     }
+    rabbitFriends.reveal(neighbor);
     if (closet) {
       renderWearing();
       renderCloset();
@@ -471,17 +478,23 @@
         $('boutique-message').textContent = `${verb}「${rabbitPalette.title(prize.id,prize.tone)||prize.name}」`;
       } else {
         $('boutique-message').textContent = complete
-          ? '衣服集齐啦！再扭会随机换一套哦' : '每天打卡送 1 次，集齐前不重复';
+          ? (full?'衣服和伙伴都集齐啦，试试随机换装':'随机换装时，还会遇见新伙伴')
+          : '每天打卡送 1 次，集齐前不重复';
       }
-      $('album-count').textContent = `${owned.length} / ${styles.length} 套`;
-      $('album-progress').max = styles.length;
-      $('album-progress').value = owned.length;
+      $('gacha-friends').hidden=!album;
+      $('meter-title').textContent=album?'公园伙伴  ›':'衣橱收集';
+      $('album-count').textContent = album ? buddies.length+' / '+rabbitFauna.ids.length+' 位' : owned.length+' / '+styles.length+' 套';
+      $('album-progress').setAttribute('aria-label',album?'伙伴收集进度':'衣橱收集进度');
+      $('album-progress').max = album ? rabbitFauna.ids.length : styles.length;
+      $('album-progress').value = album ? buddies.length : owned.length;
       let hint = '没用完的次数可以攒着';
       if (!available) hint = usedToday ? '今天已经扭过了' : '今天打卡后可扭 1 次';
       else if (result) hint = complete ? '再扭一次，小兔会随机换装' : '已穿上新衣，随时可以换装';
       if (result && !complete && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         hint = '轻点手里的小物，看穿搭彩蛋';
       }
+      if (justCompleted)hint='下次扭蛋还能遇见公园伙伴';
+      if (neighbor)hint='点新伙伴，可以带它去公园';
       $('gacha-progress').textContent = hint;
       $('draw').disabled = !available;
       $('draw').classList.toggle('hidden', !available);
@@ -498,21 +511,24 @@
     const missing = styles.filter(item => !owned.includes(item.id));
     const pool = missing.length ? missing : styles.filter(item => item.id !== wearing);
     const prize = pool[Math.floor(Math.random() * pool.length)];
+    const neighbor = missing.length?null:rabbitFriends.reward(state.wardrobe);
     // 先一次性保存扣次、解锁及穿戴，动画中关掉页面也能保留结果。
     if (!saveData(state.records, {
       ...state.wardrobe,
+      ...rabbitFriends.add(state.wardrobe,neighbor),
       owned: missing.length ? [...owned, prize.id] : owned,
       wearing: prize.id, spent: spent + 1, redeemed: [...redeemed, next]
     })) return;
     if (closetFilter==='favorite' && !favorites().includes(prize.id)) closetFilter='all';
     renderRewards();
+    rabbitFriends.reveal(null);
     dialog.classList.add('drawing');
     $('draw').disabled = $('switch-panel').disabled = true;
     $('draw').textContent = '扭蛋中…';
     $('boutique-message').textContent = '小兔正在换衣服…';
     revealTimer = setTimeout(() => {
       finishDraw();
-      if (dialog.open) showPanel('result', missing.length === 1);
+      if (dialog.open) showPanel('result', missing.length === 1,neighbor);
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 950);
   }
 
@@ -1146,6 +1162,9 @@
         currentDay = today;
         clearDraft();
         endInline();
+        if ($('friends').open) $('friends').close();
+        if ($('studio').open) $('studio').close();
+        if ($('backup').open) $('backup').close();
         if ($('journal').open) $('journal').close();
         closeBackfillModal();
         if ($('name-dialog')?.open) $('name-dialog').close();
@@ -1290,6 +1309,11 @@
     rabbitJournal.bind({ state, collection, getTodayKey, checkinDays, formatDateKey, parseDateKey,
       shiftDateKey, isDay, edit:openBackfillModal, remove:undoCheckin, toDate, toToday });
     bindEvents();
+    rabbitFriends.bind({state,pick:guest=>{
+      if (!saveData(state.records,{...state.wardrobe,guest}))return false;
+      renderAll();
+      return true;
+    }});
     rabbitBackup.bind({isDay,formatDateKey,source:backupSource,save:restoreBackup});
     rabbitCoach.bind({isDay,getTodayKey,formatDateKey,formatShortDate,source:practiceSource,save:savePractice,alreadySaved:savedPractice,
       paint:()=>dressBunny('coach-bunny'),move:kind=>companion?.perform('coach-bunny',kind),

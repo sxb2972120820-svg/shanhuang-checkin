@@ -68,14 +68,16 @@ const rabbitArchive = (() => {
 
   // 所有导入路径都重新核对结构、日期和款号。新字段用后续的格式版本处理，避免旧版静默丢失。
   function validate(data,isDay) {
-    require(known(data,['version','createdAt','records','wardrobe','name']) && data.version===1 &&
+    require(known(data,['version','createdAt','records','wardrobe','name']) && (data.version===1||data.version===2) &&
       timestamp(data.createdAt) && text(data.name,6) && data.name.trim()===data.name && object(data.records));
     const w=data.wardrobe;
     const styles=new Set(outfits.styles.map(x=>x.id));
-    require(known(w,['owned','wearing','spent','redeemed','tones','favorites']) &&
+    require(known(w,['owned','wearing','spent','redeemed','tones','favorites',...(data.version===2?['friends','guest']:[])]) &&
       unique(w.owned,id=>styles.has(id)) && (w.wearing==='original'||w.owned.includes(w.wearing)) &&
       unique(w.redeemed,isDay) && Number.isSafeInteger(w.spent) && w.spent>=Math.max(w.owned.length,w.redeemed.length));
     for (const key of ['tones','favorites']) require(!(key in w)||unique(w[key],id=>w.owned.includes(id)));
+    if ('friends' in w)require(unique(w.friends,id=>rabbitFauna.ids.includes(id)));
+    if ('guest' in w)require(w.guest==='none'||w.guest==='bird'||w.friends?.includes(w.guest));
     for (const [date,r] of Object.entries(data.records)) {
       require(isDay(date) && known(r,recordFields) && r.date===date && text(r.note,4096) && timestamp(r.checkedAt));
       if ('sports' in r) require(unique(r.sports,id=>typeof id==='string' && Object.hasOwn(rabbitDiary.kinds,id)));
@@ -89,7 +91,7 @@ const rabbitArchive = (() => {
     return data;
   }
 
-  const make=(source,isDay)=>validate({version:1,createdAt:new Date().toISOString(),records:source.records,
+  const make=(source,isDay)=>validate({version:source.wardrobe.guest||source.wardrobe.friends?2:1,createdAt:new Date().toISOString(),records:source.records,
     wardrobe:source.wardrobe,name:source.name},isDay);
   async function pack(source,password,isDay) {
     const data=make(source,isDay);
@@ -121,10 +123,14 @@ const rabbitArchive = (() => {
       spent:Math.max(a.spent,b.spent,redeemed.length,owned.length),redeemed};
     if (favorites.length) wardrobe.favorites=favorites;
     if (tones.length) wardrobe.tones=tones;
+    const imported=rabbitFriends.read(b,b.owned,b.spent);
+    const friends=union(a.friends,imported.friends);
+    Object.assign(wardrobe,rabbitFriends.read({friends,guest:a.guest||b.guest},owned,wardrobe.spent));
     const name=current.name||incoming.name;
-    const update = name!==current.name || ['owned','wearing','spent','redeemed','favorites','tones'].some(
+    const update = name!==current.name || ['owned','wearing','spent','redeemed','favorites','tones','friends','guest'].some(
       key=>JSON.stringify(a[key])!==JSON.stringify(wardrobe[key]));
     return {current,incoming,conflicts,added,extra:owned.length-a.owned.length,
+      newFriends:(wardrobe.friends?.length||0)-(a.friends?.length||0),
       update:update||added.length>0,
       result(chosen) {
         const records={...current.records};

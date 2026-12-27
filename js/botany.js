@@ -507,6 +507,9 @@ const rabbitFlowers = (() => {
     const scale=canvas.width/320;
     g.setTransform(scale,0,0,scale,0,0);
     g.clearRect(0,0,320,260);
+    birdAt(g,month,t);
+  }
+  function birdAt(g,month,t=0) {
     const {shape,pen,oval,line,wash,disk,place}=brush(g);
     const ease=(a,b)=>{
       const u=Math.min(1,Math.max(0,(t-a)/(b-a)));
@@ -516,7 +519,8 @@ const rabbitFlowers = (() => {
     const pulse=(a,b,c)=>ease(a,b)-ease(b,c);
     const getClose=ease(.31,.69)-ease(1.98,2.4);
     const jump=(a,b)=>{
-      const u=Math.min(1,Math.max(0,(t-a)/(b-a)));
+      const progress=Math.min(1,Math.max(0,(t-a)/(b-a)));
+      const u=.68*progress+.32*ease(a,b);
       return 4*u*(1-u);
     };
     const up=jump(.31,.69)+jump(1.98,2.4);
@@ -524,7 +528,7 @@ const rabbitFlowers = (() => {
     const turn=ease(.8,1.07)-ease(1.44,1.8);
     const eyes=curve(.08,.32)+curve(1.39,1.53)+curve(2.34,2.52);
     const wag=pulse(.4,.75,1.01)+pulse(1.26,1.45,1.74)+pulse(2.12,2.43,2.7);
-    const x=202-getClose*14, y=164-up*20+crouch*6;
+    const x=202-getClose*14, y=164-up*14+crouch*5;
     const edge='#64464a',accent=['#7184a1','#ad7379','#9e7562','#947161'][Math.floor(month%12/3)];
     oval(x+5,217,52-up*7,7,line(x-42,0,x+64,0,'#a6635400','#8d47444f','#a8614700'));
     place(x,y,-up*4+turn*4,1,1,()=>{
@@ -570,5 +574,5 @@ const rabbitFlowers = (() => {
     }
   }
 
-  return { names, meadow, stamp, postcard, visitor, brush, drawHead };
+  return { names, meadow, stamp, postcard, visitor, brush, drawHead, birdAt };
 })();

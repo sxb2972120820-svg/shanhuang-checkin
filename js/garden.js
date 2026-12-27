@@ -22,7 +22,7 @@ const rabbitGarden=(()=>{
     if (birdFrame) {
       cancelAnimationFrame(birdFrame);
       birdFrame=0;
-      if (visible) flowers.visitor($('garden-bird'),month);
+      if (visible) rabbitFriends.garden($('garden-bird'),month);
     }
   }
 
@@ -62,10 +62,11 @@ const rabbitGarden=(()=>{
 
   function visit(){
     if (!visible||birdFrame||document.hidden) return;
+    if (rabbitFriends.selected()==='none') { rabbitFriends.open();return; }
     const canvas=$('garden-bird');
     if (reduced.matches) {
       quietPose=!quietPose;
-      flowers.visitor(canvas,month,quietPose?1.14:0);
+      rabbitFriends.garden(canvas,month,quietPose?1.14:0);
       return;
     }
     const start=performance.now();
@@ -74,7 +75,7 @@ const rabbitGarden=(()=>{
       if (!visible||document.hidden||reduced.matches){settle();return;}
       const t=(now-start)/1000;
       if (now-painted>=25||t>=2.72){
-        flowers.visitor(canvas,month,t>=2.72?0:t);
+        rabbitFriends.garden(canvas,month,t>=2.72?0:t);
         painted=now;
       }
       birdFrame=t>=2.72?0:requestAnimationFrame(tick);
@@ -126,9 +127,12 @@ const rabbitGarden=(()=>{
     const vase=$('garden-vase');
     vase.dataset.month=ym;
     vase.dataset.count=String(n);
-    $('garden-portrait').setAttribute('aria-label',month+' 月花瓶，'+(n?n+' 枝'+title:title+'花苗')+'。点一下，逗逗小团雀。');
+    const friend=rabbitFriends.selected();
+    const action=friend==='none'?'点一下，选一位小伙伴。':'点一下，逗逗'+rabbitFauna.names[friend]+'。';
+    $('garden-portrait').setAttribute('aria-label',month+' 月花瓶，'+(n?n+' 枝'+title:title+'花苗')+'。'+action);
+    $('garden-friend').querySelector('span').textContent=friend==='none'?'选伙伴':'换伙伴';
     flowers.postcard(vase,month,n);
-    flowers.visitor($('garden-bird'),month);
+    rabbitFriends.garden($('garden-bird'),month);
     buttons(yearTag,days,today);
   }
   function close(){

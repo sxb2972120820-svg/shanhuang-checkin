@@ -34,17 +34,9 @@ const rabbitPrint = (() => {
     g.drawImage(photo,x-size*.5,y-size*.916,size,size);
     g.restore();
   }
-  function bird(g,month,pose,x,y,size,flip=false) {
-    const canvas=sheet(640,520);
+  function companion(g,friend,month,pose,x,y,size,flip=false) {
     const t=[1.16,1.48,0,1.33,.51,.21][pose%6];
-    flowers.visitor(canvas,month,t);
-    const u=size/136;
-    g.save();
-    g.translate(x,y);
-    g.scale(flip?-u:u,u);
-    g.drawImage(canvas,-(t>.65&&t<1.9?188:202),-218,320,260);
-    g.restore();
-    free(canvas);
+    rabbitFauna.draw(g,friend,month,t,x,y,size,flip);
   }
   function sprig(g,m,x,y,s,a) {
     const {place,leaf,pen}=flowers.brush(g);
@@ -57,7 +49,7 @@ const rabbitPrint = (() => {
     });
   }
 
-  async function park(g,photo,date,pose) {
+  async function park(g,photo,date,pose,friend) {
     const {line,oval,shape,place,disk,twinkle,wash}=flowers.brush(g);
     const light=parkPainting.lightAt(date);
     const month=date.getMonth()+1;
@@ -114,7 +106,7 @@ const rabbitPrint = (() => {
       g.fillRect(0,815,1000,1090);
     }
     figure(g,photo,485,1660,883,night);
-    bird(g,month,pose,773,1661,157);
+    companion(g,friend,month,pose,773,1661,157);
     g.save();
     g.globalAlpha=1-night*.46;
     for (const [x,y,s,a] of [[44,1807,1.0,16],[187,1837,.6,-9],[907,1769,.65,-18],[976,1812,1.2,-3],[864,1831,.61,10]]) sprig(g,month,x,y,s,a);
@@ -179,7 +171,7 @@ const rabbitPrint = (() => {
       disk(x+(rx+21)*Math.cos(a),y+(ry+21)*Math.sin(a),6.3,pink+'6a');
     }
   }
-  function cream(g,photo,date,pose) {
+  function cream(g,photo,date,pose,friend) {
     const h=paperHeight, month=date.getMonth()+1;
     const [milk,pink,rim]=accents[month-1], rand=rng(62+month);
     const {shape,pen,place,line,oval,disk,twinkle,wash}=flowers.brush(g);
@@ -218,7 +210,7 @@ const rabbitPrint = (() => {
     g.save();g.setLineDash([9,9]);oval(500,1537,267,51,null,'#fff9e9',4);g.restore();
     ribbon(g,500,699,.82,-5,month);
     figure(g,photo,503,1541,784);
-    bird(g,month,pose,701,1555,142);
+    companion(g,friend,month,pose,701,1555,142);
     for(const side of [-1,1]) {
       place(500,1680,0,side,1,()=>{
         for(const [x,y,r,t] of [[98,38,.70,56],[198,-18,.89,59],[246,-67,.77,28]])sprig(g,month,x,y,r,t);
@@ -231,7 +223,7 @@ const rabbitPrint = (() => {
   }
 
   // 温室的拱窗、木地板和花架；相片四周只保留纸边和胶带，不印日期和笔记。
-  function room(g,photo,date,pose) {
+  function room(g,photo,date,pose,friend) {
     const m=date.getMonth()+1,rand=rng(483+m);
     const [milk,pink,rim]=accents[m-1];
     const {shape,pen,place,line,wash,oval,disk,twinkle,leaf}=flowers.brush(g);
@@ -311,7 +303,7 @@ const rabbitPrint = (() => {
     free(vase);
     g.restore();
     figure(g,photo,652,floor,845);
-    bird(g,m,pose,320,1088,190,true);
+    companion(g,friend,m,pose,320,1088,190,true);
     for(const [x,y,r] of [[208,352,14],[171,182,9],[778,293,13],[103,697,8],[903,851,14],[438,459,8]])twinkle(x,y,r);
     g.restore();
     const frame=new Path2D();
@@ -345,7 +337,7 @@ const rabbitPrint = (() => {
     g.fillRect(0,0,width,height);
     free(film);
   }
-  async function draw(out,{item,date,pose,style},width) {
+  async function draw(out,{item,date,pose,style,friend='bird'},width) {
     const w=width || (style==='room'?1440:1179);
     out.width=w;out.height=Math.round(w*(style==='room'?1.25:paperHeight/1000));
     const g=out.getContext('2d',{alpha:false});
@@ -354,9 +346,9 @@ const rabbitPrint = (() => {
     const photo=sheet(Math.max(646,Math.min(1254,Math.round(w*.93))));
     try {
       await bunnyLife.portrait(photo,item,pose);
-      if(style==='room')room(g,photo,date,pose);
-      else if(style==='cream')cream(g,photo,date,pose);
-      else await park(g,photo,date,pose);
+      if(style==='room')room(g,photo,date,pose,friend);
+      else if(style==='cream')cream(g,photo,date,pose,friend);
+      else await park(g,photo,date,pose,friend);
       grain(g,w,out.height,date.getMonth()+1);
     } finally { free(photo); }
   }

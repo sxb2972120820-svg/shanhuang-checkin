@@ -6,7 +6,7 @@ const rabbitStudio = (() => {
   const dialog=get('studio'), large=get('lightbox');
   const labels={park:'公园壁纸',cream:'奶油壁纸',room:'花房合照'};
   const hours=['晨光','白天','夕阳','夜晚'];
-  let app, preset, list=[], tones, style, pose, index, date, light;
+  let app, preset, list=[], tones, style, pose, index, date, light,friend;
   let photoUrl, file, pending, timer, revision=0, drawing=false;
 
   function outfit() {
@@ -88,6 +88,8 @@ const rabbitStudio = (() => {
         image.dataset.pose=String(task.pose);
         image.dataset.month=String(task.date.getMonth()+1);
         image.dataset.print=task.style;
+        image.dataset.friend=task.friend;
+        if (task.friend!=='none') image.alt+='和'+rabbitFauna.names[task.friend];
         $('photo').replaceWith(image);
         release();
         photoUrl=temp;
@@ -152,7 +154,7 @@ const rabbitStudio = (() => {
     $('retry').hidden=true;
     $('error').textContent='';
     $('frame').setAttribute('aria-busy','true');
-    pending={item,date:new Date(date),pose,style,caption,rev:++revision};
+    pending={item,date:new Date(date),pose,style,friend,caption,rev:++revision};
     clearTimeout(timer);
     timer=setTimeout(next,56);
   }
@@ -178,14 +180,21 @@ const rabbitStudio = (() => {
     light=timePreset(date);
     pose=preset?.position??0;
     style=preset?.garden?'room':'park';
+    partner(rabbitFriends.selected());
     dialog.showModal();
     dialog.querySelector('.studio-body').scrollTop=0;
     compose();
+  }
+  function partner(id) {
+    friend=id;
+    rabbitFriends.paint($('friend').querySelector('canvas'),id);
+    $('friend').setAttribute('aria-label','换伙伴，当前'+rabbitFauna.names[id]);
   }
   function bind(options) {
     app=options;
     get('open-studio').onclick=open;
     $('close').onclick=()=>dialog.close();
+    $('friend').onclick=()=>rabbitFriends.open('photo',friend,id=>{partner(id);compose();});
     $('prev').onclick=()=>turn(-1);
     $('next').onclick=()=>turn(1);
     $('retry').onclick=compose;

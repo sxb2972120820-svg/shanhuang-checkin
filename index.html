@@ -20,14 +20,15 @@
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
   <script src="./js/park.js"></script>
-  <link rel="stylesheet" href="./css/style.css?v=22">
-  <link rel="stylesheet" href="./css/park.css?v=22">
-  <link rel="stylesheet" href="./css/journal.css?v=22">
-  <link rel="stylesheet" href="./css/closet.css?v=22">
-  <link rel="stylesheet" href="./css/garden.css?v=22">
-  <link rel="stylesheet" href="./css/coach.css?v=22">
-  <link rel="stylesheet" href="./css/backup.css?v=22">
-  <link rel="stylesheet" href="./css/studio.css?v=22">
+  <link rel="stylesheet" href="./css/style.css?v=23">
+  <link rel="stylesheet" href="./css/park.css?v=23">
+  <link rel="stylesheet" href="./css/journal.css?v=23">
+  <link rel="stylesheet" href="./css/closet.css?v=23">
+  <link rel="stylesheet" href="./css/garden.css?v=23">
+  <link rel="stylesheet" href="./css/coach.css?v=23">
+  <link rel="stylesheet" href="./css/backup.css?v=23">
+  <link rel="stylesheet" href="./css/studio.css?v=23">
+  <link rel="stylesheet" href="./css/friends.css?v=23">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -117,6 +118,9 @@
               <canvas class="flowerbed" width="342" height="156" aria-hidden="true"></canvas>
             </button>
             <canvas id="flower-reflection" class="flowerbed" width="342" height="156" aria-hidden="true"></canvas>
+            <button type="button" id="home-friend" aria-label="逗逗小伙伴" hidden>
+              <canvas id="friend-portrait" width="260" height="228" aria-hidden="true"></canvas>
+            </button>
             <button class="bunny-tool" id="open-gacha" type="button" aria-haspopup="dialog">
               <img src="./icons/gacha.svg" width="58" height="58" alt="">
               <strong>扭蛋</strong>
@@ -339,7 +343,9 @@
           </button>
           <p class="vase-label">
             <strong id="bouquet-title"></strong>
-            <span>打卡一天，添一枝花</span>
+            <button id="garden-friend" type="button" aria-haspopup="dialog">
+              <span>换伙伴</span><svg aria-hidden="true"><use href="#book-back"/></svg>
+            </button>
           </p>
         </div>
         <div id="garden-year" role="group" aria-label="十二个月的花"></div>
@@ -349,9 +355,30 @@
     </div>
   </dialog>
 
+  <dialog id="friends" aria-labelledby="friends-title">
+    <div class="journal-head">
+      <h2 id="friends-title" tabindex="-1" autofocus>公园伙伴</h2>
+      <button class="book-close" type="button" id="friends-close" aria-label="关闭伙伴册">×</button>
+    </div>
+    <div class="friends-body">
+      <button type="button" id="friends-preview" aria-label="逗逗小伙伴">
+        <canvas width="470" height="374" id="friends-picture" aria-hidden="true"></canvas>
+        <span id="friends-info"><strong id="friends-name"></strong><small id="friends-action"></small></span>
+      </button>
+      <div id="friends-list" role="group" aria-label="选择小伙伴"></div>
+      <p id="friends-guide"></p>
+      <p id="friends-error" role="alert"></p>
+      <button class="soft-pink-btn" type="button" id="friends-choose">一起去公园</button>
+    </div>
+  </dialog>
+
   <dialog id="studio" aria-labelledby="studio-title">
     <div class="journal-head">
       <h2 id="studio-title" tabindex="-1" autofocus>小兔照相馆</h2>
+      <button id="studio-friend" type="button" aria-haspopup="dialog">
+        <canvas width="108" height="94" aria-hidden="true"></canvas>
+        <span>换伙伴</span>
+      </button>
       <button class="book-close" type="button" id="studio-close" aria-label="离开照相馆">×</button>
     </div>
     <div class="studio-body">
@@ -497,6 +524,9 @@
         <img src="./icons/stand.webp" class="mascot-img" alt="小兔试衣" width="627" height="627">
       </button>
       <span class="capsule" aria-hidden="true"></span>
+      <button id="prize-friend" type="button" aria-label="看看新伙伴" aria-haspopup="dialog" hidden>
+        <canvas width="280" height="250" aria-hidden="true"></canvas>
+      </button>
     </div>
     <div class="look-caption">
       <button type="button" id="look-prev" aria-label="上一套已拥有的衣服">
@@ -515,7 +545,8 @@
     </div>
     <div id="gacha-panel">
       <div class="collection-meter">
-        <div class="meter-label"><span>衣橱收集</span><span id="album-count"></span></div>
+        <div class="meter-label"><span id="meter-title">衣橱收集</span><span id="album-count"></span></div>
+        <button type="button" id="gacha-friends" hidden aria-label="打开公园伙伴册" aria-haspopup="dialog"></button>
         <progress id="album-progress" aria-label="衣橱收集进度"></progress>
       </div>
       <p id="gacha-progress"></p>
@@ -564,24 +595,26 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=22"></script>
-  <script src="./js/palette.js?v=22"></script>
-  <script src="./js/outfits.js?v=22"></script>
-  <script src="./js/props.js?v=22"></script>
+  <script src="./js/tailor.js?v=23"></script>
+  <script src="./js/palette.js?v=23"></script>
+  <script src="./js/outfits.js?v=23"></script>
+  <script src="./js/props.js?v=23"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=22"></script>
-  <script src="./js/daydream.js?v=22"></script>
-  <script src="./js/tricks.js?v=22"></script>
-  <script src="./js/bunny.js?v=22"></script>
-  <script src="./js/diary.js?v=22"></script>
-  <script src="./js/botany.js?v=22"></script>
-  <script src="./js/garden.js?v=22"></script>
-  <script src="./js/prints.js?v=22"></script>
-  <script src="./js/studio.js?v=22"></script>
-  <script src="./js/journal.js?v=22"></script>
-  <script src="./js/coach.js?v=22"></script>
-  <script src="./js/archive.js?v=22"></script>
-  <script src="./js/backup.js?v=22"></script>
-  <script src="./js/app.js?v=22"></script>
+  <script src="./js/recess.js?v=23"></script>
+  <script src="./js/daydream.js?v=23"></script>
+  <script src="./js/tricks.js?v=23"></script>
+  <script src="./js/bunny.js?v=23"></script>
+  <script src="./js/diary.js?v=23"></script>
+  <script src="./js/botany.js?v=23"></script>
+  <script src="./js/fauna.js?v=23"></script>
+  <script src="./js/friends.js?v=23"></script>
+  <script src="./js/garden.js?v=23"></script>
+  <script src="./js/prints.js?v=23"></script>
+  <script src="./js/studio.js?v=23"></script>
+  <script src="./js/journal.js?v=23"></script>
+  <script src="./js/coach.js?v=23"></script>
+  <script src="./js/archive.js?v=23"></script>
+  <script src="./js/backup.js?v=23"></script>
+  <script src="./js/app.js?v=23"></script>
 </body>
 </html>
