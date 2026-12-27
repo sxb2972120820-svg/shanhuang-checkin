@@ -1,0 +1,452 @@
+/* 小兔陪练 · 单次计时放在本机。暂停、继续、结束才写入，计时画面不依赖帧率。 */
+const rabbitCoach=(()=>{
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const dialog=$('coach');
+  const key='shanhuang_practice_v1';
+  const minute=60*1000,day=1440*minute;
+  const pad=n=>String(n).padStart(2,'0');
+  const set=(id,value)=>{
+    const el=$(id);
+    if(el.textContent!==value) el.textContent=value;
+  };
+  const error=message=>set('coach-error',message);
+  const links=[...document.querySelectorAll('.trainer-link')];
+  const editor=rabbitDiary.editor('coach-exercise');
+  const goals=[...$('coach-presets').querySelectorAll('button')];
+  const custom=$('coach-custom');
+  let app,session=null,raw=null,blocked='',timer=0,mode='up',selected=10;
+  let review,carried,resetting=false;
+  const drafts=new Map();
+  function forgetReview(){
+    review=carried=null;
+    drafts.clear();
+    $('coach-note').value='';
+    editor.reset();
+  }
+  const now=()=>Date.now();
+  function elapsed(s,at) {
+    if(!s) return 0;
+    return Math.min(s.goal||day,s.base+(s.since?Math.max(0,at-s.since):0));
+  }
+  function state(at=now()){
+    if(blocked) return {phase:'blocked',ms:0};
+    if(!session) return {phase:'idle',ms:0};
+    const ms=elapsed(session,at);
+    const full=ms===(session.goal||day);
+    const end=session.end||(full?session.since+ms-session.base:0);
+    return {phase:end?'review':session.since?'running':'paused',ms,end,full};
+  }
+  function display(seconds,compact=false){
+    const h=Math.floor(seconds/3600),m=Math.floor(seconds/60)%60,s=seconds%60;
+    if(compact&&h) return h+'时'+pad(m);
+    return (h?h+':':'')+pad(m)+':'+pad(s);
+  }
+  function digits(info){
+    if(info.phase==='idle')return display(mode==='down'&&selected?selected*60:0);
+    return session?.goal && !info.end ? display(Math.ceil((session.goal-info.ms)/1000)) :
+      display(Math.floor(info.ms/1000));
+  }
+  function parse(input){
+    if(input===null) return null;
+    const s=JSON.parse(input);
+    const stamp=t=>Number.isSafeInteger(t)&&t>=0&&t<8640000000000000;
+    if (!s||s.v!==1||typeof s.id!=='string'||!/^\w{1,60}$/.test(s.id)||!app.isDay(s.day)||
+        !stamp(s.start)||s.start<1||!stamp(s.since)||!stamp(s.end)||s.end&&s.since||
+        !Number.isSafeInteger(s.goal)||s.goal<0||s.goal>day||s.goal%minute||
+        !Number.isSafeInteger(s.base)||s.base<0||s.base>(s.goal||day)) throw new Error('无法识别本次计时');
+    return s;
+  }
+
+  function load(){
+    session=null;
+    blocked='';
+    try {
+      raw=localStorage.getItem(key);
+      session=parse(raw);
+    } catch {
+      blocked='上次的计时暂时读不到。重新打开页面，或只清空这次计时。';
+    }
+  }
+  function check(){
+    try {
+      if(localStorage.getItem(key)===raw) return true;
+      load();
+      forgetReview();
+      paint();
+      error('计时刚在另一页更新，请核对。');
+    } catch {
+      error('暂时无法读取计时，请检查浏览器存储空间。');
+    }
+    return false;
+  }
+  function store(next){
+    if(!check())return false;
+    try {
+      const text=next?JSON.stringify(next):null;
+      if (text) localStorage.setItem(key,text);
+      else localStorage.removeItem(key);
+      session=next;
+      raw=text;
+      blocked='';
+      error('');
+      resetting=false;
+      return true;
+    } catch {
+      error('计时未能保存，请检查存储空间后重试。');
+      return false;
+    }
+  }
+
+  function linkStatus(info){
+    const active=info.phase==='running';
+    const remain=session?.goal?Math.ceil((session.goal-info.ms)/1000):Math.floor(info.ms/1000);
+    const label=active ? display(remain,true) :
+      ({paused:'已暂停',review:'待确认',blocked:'计时',idle:'计时'})[info.phase];
+    for(const el of links){
+      if(el.dataset.phase!==info.phase){
+        el.dataset.phase=info.phase;
+        el.setAttribute('aria-label',(active?'计时中':label)+'，打开小兔陪练');
+      }
+      const caption=el.querySelector('span');
+      if (caption.textContent!==label) caption.textContent=label;
+    }
+  }
+  function focusSetup(){
+    const down=mode==='down';
+    $('count-up').setAttribute('aria-pressed',String(!down));
+    $('count-down').setAttribute('aria-pressed',String(down));
+    $('coach-presets').hidden=!down;
+    for(const el of goals)el.setAttribute('aria-pressed',String(+el.dataset.goal===selected));
+    set('coach-time',digits(state()));
+  }
+
+  function begin(){
+    const goal=mode==='down'?selected:0;
+    if(mode==='down'&&!(Number.isInteger(goal)&&goal>=1&&goal<=1440)){
+      error('请填 1 到 1440 的整分钟数。');
+      custom.setAttribute('aria-invalid','true');
+      custom.focus();
+      return;
+    }
+    const t=now();
+    const next={v:1,id:t.toString(36)+'_'+Math.random().toString(36).slice(2,11),
+      day:app.getTodayKey(),start:t,since:t,base:0,goal:goal*minute,end:0};
+    if(!store(next))return;
+    forgetReview();
+    paint();
+    app.move('warmup');
+  }
+
+  function stop(finish){
+    const at=now();
+    const info=state(at);
+    if(!['running','paused'].includes(info.phase)){
+      paint();
+      return;
+    }
+    if(!store({...session,since:0,base:info.ms,end:finish?at:0}))return;
+    paint();
+    app.move(finish?'done':'pet');
+  }
+  function resume(){
+    const info=state();
+    if(!['paused','review'].includes(info.phase)||info.full)return;
+    if (review?.applied) return;
+    if (review && !$('coach-exercise').hidden) {
+      const fields=editor.read();
+      if (!fields)return;
+      carried={day:review.day,version:review.source.version,fields,note:$('coach-note').value,elapsed:review.added};
+    }
+    if (!store({...session,since:now(),end:0}))return;
+    drafts.clear();
+    review=null;
+    paint();
+    app.move('step');
+  }
+  function clear(){
+    if(!store(null))return;
+    forgetReview();
+    paint();
+    $('coach-main').focus({preventScroll:true});
+  }
+
+  function reviewDays(info){
+    const saved=app.alreadySaved(session.id);
+    if (saved) return [saved];
+    const today=app.getTodayKey();
+    const finish=app.formatDateKey(new Date(info.end));
+    const options=new Set([finish,session.day].filter(d=>app.isDay(d)&&d<=today));
+    if(!options.size)options.add(today);
+    return [...options];
+  }
+  function prepare(info,requested){
+    const options=reviewDays(info);
+    const date=options.includes(requested)?requested:
+      options.includes(carried?.day)?carried.day:options[0];
+    const source=app.source(date);
+    const added=info.ms<minute?0:Math.round(info.ms/minute);
+    const prior=source.minutes||0;
+    const applied=source.record?.lastPractice===session.id;
+    review={day:date,source,added,applied,id:session.id};
+    const turn=$('coach-days');
+    turn.hidden=options.length<2;
+    turn.replaceChildren();
+    for(const d of options){
+      const b=document.createElement('button');
+      b.type='button';
+      b.textContent='记到'+(d===app.getTodayKey()?'今天':app.formatShortDate(d));
+      b.dataset.workday=d;
+      b.setAttribute('aria-pressed',String(d===date));
+      turn.append(b);
+    }
+    const unavailable=!!source.error||applied;
+    $('coach-exercise').hidden=$('coach-note').hidden=unavailable;
+    $('coach-main').disabled=!!source.error;
+    const when=date===app.getTodayKey()?'今天':app.formatShortDate(date);
+    const title=applied?'完成':source.record?'保存到'+when:date===app.getTodayKey()?'确认打卡':'确认补打 '+when;
+    set('coach-main',title);
+    if (unavailable) {
+      if (applied) $('coach-again').hidden=true;
+      set('coach-summary',applied?'本次运动已经记好了。':source.error);
+      return;
+    }
+    const values={...source, minutes:prior+added};
+    const draft=drafts.get(date) || (carried?.day===date?carried:null);
+    if(draft && draft.version===source.version) {
+      values.note=draft.note;
+      values.sports=draft.fields.sports;
+      values.minutes=(draft.fields.minutes||0)+added-draft.elapsed;
+    }
+    editor.reset(values);
+    $('coach-note').value=values.note||'';
+    let summary=when+(prior?'已有 '+prior+' 分钟':'');
+    if (!added) summary+=' · 本次不足 1 分钟，可自行填写';
+    else summary+=(prior?' ＋ 本次 ':' · 本次 ')+added+' 分钟';
+    if (values.minutes>1440) {
+      summary+='，请调整当天总时长';
+      const field=editor.root.querySelector('input');
+      field.value=String(values.minutes);
+      field.dispatchEvent(new Event('input'));
+    } else if (prior&&added) summary+='，下方填总时长';
+    else if (source.record) summary+='，合并为一次打卡';
+    set('coach-summary',summary);
+  }
+
+  function save(){
+    if (!check()||!review||review.source.error||review.id!==session?.id) return;
+    const fields=editor.read();
+    if (!fields && !review.applied) return;
+    if(!review.applied){
+      const note=$('coach-note').value.trim();
+      if(!app.save(review.day,fields,note,review.source.version,review.id)){
+        review.stale=true;
+        return;
+      }
+    }
+    // 记录已保存后才移除计时。即使清理中断，原记录也能识别该次运动。
+    if (store(null)) {
+      forgetReview();
+      dialog.close();
+      paint();
+    } else {
+      prepare(state(),review.day);
+      error('记录已保存，清空计时后可开始下一次。');
+    }
+  }
+
+  function renderTimer(info){
+    set('coach-time',digits(info));
+    if (!session?.goal||info.end)return;
+    const progress=info.ms/session.goal;
+    dialog.style.setProperty('--progress',(100*progress).toFixed(2)+'%');
+  }
+  function plan(info){
+    clearTimeout(timer);
+    if(document.hidden||info.phase!=='running') return;
+    // 每次从起始时刻重算，后台和锁屏期间即便没有一次回调也能还原到正确秒数。
+    const ms=info.ms%1000;
+    timer=setTimeout(tick,Math.max(70,1000-ms+12));
+  }
+  function tick(){
+    const info=state();
+    if(info.phase!=='running') {
+      paint();
+      if(info.phase==='review'&&dialog.open)app.move('done');
+      return;
+    }
+    linkStatus(info);
+    if(dialog.open)renderTimer(info);
+    plan(info);
+  }
+
+  function paint(){
+    const info=state();
+    const {phase}=info;
+    linkStatus(info);
+    plan(info);
+    if(!dialog.open)return;
+    const idle=phase==='idle', running=phase==='running',paused=phase==='paused',done=phase==='review';
+    const changed=dialog.dataset.phase!==phase;
+    if(changed){
+      dialog.dataset.phase=phase;
+      dialog.scrollTop=0;
+      resetting=false;
+    }
+    const failed=!!blocked;
+    $('coach-modes').hidden=!idle;
+    $('coach-presets').hidden=!idle||mode!=='down';
+    $('coach-state').hidden=idle;
+    $('coach-time').hidden=failed;
+    $('coach-line').hidden=!session?.goal||(!running&&!paused);
+    $('coach-review').hidden=!done;
+    $('coach-stop').hidden=!running&&!paused;
+    $('coach-actions').hidden=resetting||failed;
+    $('coach-links').hidden=resetting||idle||running;
+    $('coach-again').hidden=!done||info.full||!!review?.applied;
+    $('coach-discard').hidden=!(done||paused||failed);
+    $('coach-reset').hidden=!resetting;
+    $('coach-hint').hidden=done||failed||resetting;
+    if(!done)$('coach-main').disabled=false;
+    if(failed){
+      set('coach-state',blocked);
+      return;
+    }
+    renderTimer(info);
+    if(idle){
+      focusSetup();
+      set('coach-main','开始计时');
+      set('coach-hint','收起后继续计时，结束时再确认打卡。');
+    } else if(done) {
+      set('coach-state',info.full&&session.goal?'倒计时结束':'本次运动');
+      if(!review||review.id!==session.id||review.stale)prepare(info,review?.day);
+    } else {
+      set('coach-state',paused?'已暂停':session.goal?'还剩':'已计时');
+      set('coach-main',paused?'继续':'暂停');
+      set('coach-hint',paused?'暂停的时间不计入运动。':session.goal?'收起后继续计时，到点自动停表。':'收起后继续计时，结束时再确认打卡。');
+    }
+  }
+
+  function copyScene(){
+    if(!dialog.open)return;
+    const park=$('park-view'),c=$('coach-park');
+    if(!park.dataset.season)return;
+    if(c.width!==960)c.width=c.height=960;
+    c.getContext('2d')?.drawImage(park,0,0,c.width,c.height);
+  }
+  function open(){
+    if(dialog.open)return;
+    app.hideToast();
+    const before=raw;
+    load();
+    if(before!==raw) forgetReview();
+    if(review){
+      const current=app.source(review.day);
+      if(current.error||current.version!==review.source.version||review.source.error) review.stale=true;
+    }
+    resetting=false;
+    error('');
+    dialog.showModal();
+    dialog.scrollTop=0;
+    paint();
+    app.paint();
+    copyScene();
+    app.move('hello');
+  }
+  function update(){
+    if (document.hidden) {clearTimeout(timer);return;}
+    const prior=raw;
+    load();
+    if (prior!==raw){
+      forgetReview();
+      resetting=false;
+      error(dialog.open?'已同步另一页的计时。':'');
+    }
+    paint();
+    copyScene();
+  }
+  function act(){
+    if(!dialog.open||resetting||blocked)return;
+    const current=state();
+    // 刚好在按下暂停的瞬间到点，先让用户看过计时结果。
+    if(current.phase!==dialog.dataset.phase){paint();return;}
+    switch(current.phase){
+      case 'idle':begin();break;
+      case 'running':stop(false);break;
+      case 'paused':resume();break;
+      case 'review':save();break;
+    }
+  }
+  function bind(options){
+    app=options;
+    for (const button of links) button.addEventListener('click',open);
+    $('coach-close').onclick=()=>dialog.close();
+    dialog.addEventListener('close',()=>{
+      if(dialog.open)return;
+      requested=null;
+      resetting=false;
+      $('coach-park').width=$('coach-park').height=1;
+    });
+    dialog.addEventListener('click',e=>{
+      if(e.target!==dialog)return;
+      const b=dialog.getBoundingClientRect();
+      if(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right)dialog.close();
+    });
+    dialog.addEventListener('cancel',e=>{
+      if(resetting){e.preventDefault();resetting=false;paint();}
+    });
+    $('coach-bunny').addEventListener('click',app.pet);
+    $('count-up').onclick=()=>{mode='up';custom.removeAttribute('aria-invalid');error('');focusSetup();};
+    $('count-down').onclick=()=>{mode='down';focusSetup();};
+    for(const button of goals)button.onclick=()=>{
+      selected=Number(button.dataset.goal);
+      custom.value='';
+      custom.removeAttribute('aria-invalid');
+      error('');
+      focusSetup();
+    };
+    custom.oninput=()=>{
+      const value=custom.value.normalize('NFKC').trim();
+      selected=/^\d{1,4}$/.test(value)&&Number(value)<=1440?Number(value):0;
+      custom.removeAttribute('aria-invalid');
+      error('');
+      focusSetup();
+    };
+    for(const el of [custom,$('coach-note')])el.addEventListener('keydown',e=>{
+      if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();el.blur();}
+    });
+    let requested=null;
+    const main=$('coach-main');
+    main.addEventListener('pointerdown',()=>{requested=dialog.dataset.phase;});
+    main.addEventListener('pointercancel',()=>{requested=null;});
+    main.addEventListener('click',event=>{
+      const phase=requested;
+      requested=null;
+      if (event.detail && phase && phase!==dialog.dataset.phase)return;
+      act();
+    });
+    $('coach-stop').onclick=()=>stop(true);
+    $('coach-again').onclick=resume;
+    $('coach-discard').onclick=()=>{resetting=true;paint();$('coach-keep').focus();};
+    $('coach-erase').onclick=clear;
+    $('coach-keep').onclick=()=>{resetting=false;paint();$('coach-discard').focus();};
+    $('coach-days').onclick=e=>{
+      const date=e.target.closest('button[data-workday]')?.dataset.workday;
+      if(!review||!date||review.day===date||review.applied)return;
+      if (!$('coach-exercise').hidden){
+        const fields=editor.read();
+        if(!fields)return;
+        drafts.set(review.day,{version:review.source.version,fields,note:$('coach-note').value,elapsed:review.added});
+      }
+      error('');
+      prepare(state(),date);
+    };
+    window.addEventListener('storage',e=>{if(e.key===key||e.key===null) update();});
+    document.addEventListener('visibilitychange',update);
+    window.addEventListener('pageshow',update);
+    window.addEventListener('pagehide',()=>clearTimeout(timer));
+    new MutationObserver(copyScene).observe($('park-view'),{attributes:true,attributeFilter:['data-season']});
+    update();
+  }
+  return {bind};
+})();

@@ -135,7 +135,8 @@
   }
 
   function reportFailure(msg) {
-    if ($('day-modal').open) $('day-modal-desc').textContent = msg;
+    if ($('coach').open) $('coach-error').textContent=msg;
+    else if ($('day-modal').open) $('day-modal-desc').textContent = msg;
     else if ($('boutique').open) $('boutique-error').textContent = msg;
     else if ($('journal').open) $('journal-error').textContent = msg;
     else showToast(msg,5000);
@@ -211,6 +212,7 @@
     $('gacha-count').textContent = available ? count : (usedToday ? '今日已扭' : '打卡可扭');
     $('closet-count').textContent = `${state.wardrobe.owned.length}/${styles.length} 套`;
     dressBunny('home-bunny');
+    if ($('coach').open) dressBunny('coach-bunny');
   }
 
   // 衣橱列表共用一张三倍分辨率的缩略图，避免开门时同时渲染 30 套矢量细节。
@@ -881,6 +883,50 @@
     } else if (addCheckin(key,note,'已补打 '+formatShortDate(key),fields)) closeBackfillModal();
   }
 
+  // 计时结果只在用户确认后进入原有打卡。合并前再次核对备注、时长和另一页的修改。
+  function practiceSource(key) {
+    const record=state.records[key]||null;
+    const today=key===getTodayKey();
+    const editing=today && record && inlineRecord;
+    if (editing && JSON.stringify(record)!==JSON.stringify(inlineRecord))
+      return {error:'今天的记录刚有变化，请先收起首页的备注再核对。'};
+    let info=record || {};
+    let note=noteOf(record);
+    if (today && (!record||editing)) {
+      info=(record?doneEditor:pending).read();
+      if (!info) return {error:'请先修正首页备注里的分钟数，再回来保存。'};
+      note=$(record?'today-edit-input':'today-note-input').value;
+    }
+    return {record,note,sports:rabbitDiary.tags(info),minutes:rabbitDiary.minutes(info),
+      version:JSON.stringify([record,info,note])};
+  }
+
+  function savedPractice(id) {
+    return checkinDays().find(key=>state.records[key]?.lastPractice===id);
+  }
+  function savePractice(key,fields,note,version,practiceId) {
+    if (!isDay(key)||key>getTodayKey()) return false;
+    const source=practiceSource(key);
+    if (source.error||version!==source.version) {
+      reportFailure(source.error||'这天的记录有更新，请收起陪练后重新打开核对。');
+      return false;
+    }
+    if (savedPractice(practiceId)) return true;
+    const entry={...fields,lastPractice:practiceId};
+    if (source.record) {
+      const rec=rabbitDiary.change(source.record,entry,note);
+      if (!saveData({...state.records,[key]:rec})) return false;
+      if (key===getTodayKey()) endInline();
+      toDate(key);
+      showToast('运动记录已更新');
+    } else {
+      if (!addCheckin(key,note,'运动记录已保存',entry)) return false;
+      if (key===getTodayKey()) clearDraft();
+      else toDate(key);
+    }
+    return true;
+  }
+
   function hideToast() {
     clearTimeout(state.toastTimer);
     $('toast').classList.add('hidden');
@@ -999,8 +1045,8 @@
   // 轻触只改变表情和气泡，不写入打卡或衣橱。
   let previousTouch = -Infinity, touches = 0;
   function pet(event) {
-    const preview = event.currentTarget.id === 'preview-bunny';
-    const target = preview ? 'preview-bunny' : 'home-bunny';
+    const preview = event.currentTarget.id !== 'mascot-wrap';
+    const target = preview ? event.currentTarget.id : 'home-bunny';
     // 键盘和读屏激活按钮时没有触点，直接回应身上的这套穿搭。
     if (!event.detail && state.wardrobe.wearing !== original.id) {
       companion?.perform(target, 'weight');
@@ -1196,6 +1242,9 @@
     rabbitJournal.bind({ state, collection, getTodayKey, checkinDays, formatDateKey, parseDateKey,
       shiftDateKey, isDay, edit:openBackfillModal, remove:undoCheckin, toDate, toToday });
     bindEvents();
+    rabbitCoach.bind({isDay,getTodayKey,formatDateKey,formatShortDate,source:practiceSource,save:savePractice,alreadySaved:savedPractice,
+      paint:()=>dressBunny('coach-bunny'),move:kind=>companion?.perform('coach-bunny',kind),
+      pet,hideToast});
     renderAll();
     welcome();
     registerServiceWorker();

@@ -1032,6 +1032,54 @@ const bunnyLife = (() => {
       p.smile = p.blink;
     };
 
+    if (kind==='step') {
+      // 两小步交替换重心，脚跟最后落地。长裙里的步幅更小。
+      const long=['lily','rose','moon','violet','spell'].includes(outfit);
+      const step=(s,delay)=>{
+        const take=(a,b,c,d)=>pulse(delay+a,delay+b,delay+c,delay+d);
+        const shift=take(0,.29,.68,1.05);
+        const swing=take(.17,.47,.57,.86);
+        const rise=take(.07,.36,.53,.77);
+        const drop=take(.7,.87,.92,1.15);
+        const knee=(long?1.37:2.43)*swing;
+        const toe=(long?2.2:4.7)*take(.21,.49,.58,.93);
+        if (s<0) { p.leftStep=knee;p.leftToe=toe; }
+        else { p.rightStep=-knee;p.rightToe=-toe; }
+        p.sway+=s*1.06*shift;
+        p.rise+=2.14*drop-3.42*rise;
+        p.torso-=s*1.35*shift;
+        p.tilt-=s*1.84*take(.08,.38,.7,1.13);
+        p.nod+=1.72*drop-1.41*rise;
+        p.leftArm+=s*7*swing;
+        p.rightArm+=s*5.9*swing;
+        p.leftEar-=s*2.4*take(.11,.51,.68,1.18);
+        p.rightEar+=s*2.21*take(.11,.51,.68,1.18);
+        p.flutter+=2.83*(drop-rise);
+        p.trail+=s*1.07*swing;
+      };
+      step(side,.03);
+      step(-side,1.14);
+      happy(2.14,2.34,2.42,2.68);
+      p.blush=.43*pulse(1.93,2.22,2.49,2.92);
+    }
+    if (kind==='reach') {
+      const exhale=pulse(.05,.94,1.62,2.85);
+      const stretch=pulse(.18,1.06,1.73,2.83);
+      const follow=pulse(.35,1.3,1.81,2.98);
+      p.torso=side*2.68*exhale;
+      p.sway=side*1.15*exhale;
+      p.leftArm=18.2*stretch;
+      p.rightArm=6.35*stretch;
+      p.wave=5.63*follow;
+      p.rise=-4.41*stretch;
+      p.tilt=side*4.25*follow;
+      p.nod=-2.34*follow;
+      p.leftEar=-5.34*follow;
+      p.rightEar=3.76*follow;
+      p.lookY=-1.7*stretch;
+      p.flutter=1.46*stretch;
+      happy(.84,1.13,1.63,1.97);
+    }
     if (kind === 'pet') {
       const rub = pulse(0, .36, .56, 1.26);
       p.tilt = side * (4.4 * rub - .55 * pulse(.95, 1.32, 1.4, 1.8));
@@ -1166,11 +1214,14 @@ const bunnyLife = (() => {
   }
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  // 动画和静态帧共用同一份设置，在切换时统一应用到两个画布。
+  // 首页、衣橱、陪练共用同一套动画偏好。
   let still = reduced.matches;
   const actors = new Map();
   const boutique = document.getElementById('boutique');
-  const covers = [...document.querySelectorAll('dialog:not(#boutique)')];
+  const training = document.getElementById('coach');
+  const trainerLink = document.getElementById('open-coach');
+  const covers = [...document.querySelectorAll('dialog:not(#boutique):not(#coach)')];
+  const currentActor = ()=>actors.get(training?.open ? 'coach-bunny' : boutique.open ? 'preview-bunny' : 'home-bunny');
   let base, frame;
 
   // 仅在正在看的小兔上取样，不在预览和首页各建一只计时器。
@@ -1188,6 +1239,7 @@ const bunnyLife = (() => {
     fingers.clear();
     for (const actor of actors.values()) {
       if (actor.cue?.idle) actor.cue = null;
+      actor.nextPractice=performance.now()+26000+Math.random()*13000;
     }
   }
   function onActivity(event) {
@@ -1197,8 +1249,8 @@ const bunnyLife = (() => {
     if (event.type === 'pointerup' || event.type === 'pointercancel') fingers.delete(event.pointerId);
     postpone();
     // 摸到小兔时留给 perform 处理。滚动、写备注或操作其他控件时只安静收势。
-    if (event.target?.closest?.('#mascot-wrap,#preview-bunny')) return;
-    const actor = actors.get(boutique.open ? 'preview-bunny' : 'home-bunny');
+    if (event.target?.closest?.('#mascot-wrap,#preview-bunny,#coach-bunny')) return;
+    const actor = currentActor();
     if (!actor?.cue?.idle) return;
     const now = performance.now();
     const from = motion(actor, now);
@@ -1246,6 +1298,7 @@ const bunnyLife = (() => {
     if (!actor || still) return;
     const now = performance.now();
     const outfit = actor.root.dataset.wearing;
+    actor.nextPractice=now+26000+Math.random()*13000;
     quiet.postpone(now);
     const cue = actor.cue;
     if (cue?.kind === 'recess' && ['pet','belly','ear','shy','hello'].includes(kind)) {
@@ -1305,7 +1358,7 @@ const bunnyLife = (() => {
   function tick(now) {
     frame = 0;
     if (document.hidden || away || still || covers.some(dialog => dialog.open)) return;
-    const actor = actors.get(boutique.open ? 'preview-bunny' : 'home-bunny');
+    const actor = currentActor();
     if (!actor?.ready || !actor.visible) return;
     if (boutique.open && (boutique.dataset.panel === 'gacha' || boutique.classList.contains('drawing'))) return;
     // 前台偶尔掉帧时延续之前的支撑姿势。熄屏、切后台仍走 pauseIdle。
@@ -1317,7 +1370,15 @@ const bunnyLife = (() => {
       quiet.defer(skipped);
     } else if (gap > 1600) pauseIdle();
     lastFrame = now;
-    if (now >= quiet.due && !actor.cue) {
+    if (training?.open || !boutique.open && trainerLink?.dataset.phase==='running') {
+      // 收起计时面板后仍可在公园看它偶尔踏步。暂停或结束后再回到平时的待机动作。
+      if (!actor.cue && now>=actor.nextPractice && trainerLink?.dataset.phase==='running' && !fingers.size && !isEditing()) {
+        const i=actor.practiceCount++;
+        const kind=['step','warmup','reach'][i%3];
+        actor.cue={kind,side:i%2?1:-1,start:now,outfit:actor.item.id,idle:true};
+        actor.nextPractice=now+29000+Math.random()*14000;
+      }
+    } else if (now >= quiet.due && !actor.cue) {
       if (fingers.size || isEditing() || (boutique.open && boutique.dataset.panel !== 'closet')) {
         quiet.postpone(now);
       } else {
@@ -1367,6 +1428,8 @@ const bunnyLife = (() => {
       root, ctx, visible: !observer, last: 0, ready: false, targets: {},
       start: performance.now(), rhythm: { blink: 2.47, flick: 4.3, stretch: 9.4, side: -1 }
     };
+    actor.practiceCount=0;
+    actor.nextPractice=performance.now()+27000;
     actors.set(id, actor);
     observer?.observe(root);
     return actor;
@@ -1459,6 +1522,23 @@ const bunnyLife = (() => {
   window.addEventListener('pageshow', () => { away = false; resume(); });
   const dialogs = new MutationObserver(() => { pauseIdle(); syncMotion(); });
   dialogs.observe(boutique, { attributes: true, attributeFilter: ['open','data-panel','class'] });
+  if (training) {
+    dialogs.observe(training,{attributes:true,attributeFilter:['open']});
+    training.addEventListener('close',()=>{
+      const actor=actors.get('coach-bunny');
+      if (training.open || !actor) return;
+      // 收起面板就归还临时画布。计时不靠小兔绘制的帧数。
+      actor.ticket=null;
+      observer?.unobserve(actor.root);
+      actor.ctx.canvas.width=actor.ctx.canvas.height=0;
+      actor.ctx.canvas.remove();
+      actor.root.classList.remove('is-alive','is-still');
+      delete actor.root.dataset.wearing;
+      delete actor.root.dataset.tone;
+      actors.delete('coach-bunny');
+      trimClothes();
+    });
+  }
   for (const modal of covers) dialogs.observe(modal, { attributes: true, attributeFilter: ['open'] });
   function hit(id,x,y) {
     const actor = actors.get(id);
