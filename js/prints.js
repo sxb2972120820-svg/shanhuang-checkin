@@ -1,4 +1,4 @@
-/* 小兔照相馆 · 两张 1179 × 2556 壁纸与三种 4:5 卡片。画面只接收造型、日期和姿势。 */
+/* 小兔照相馆 · 两张 1179 × 2556 壁纸、三种 4:5 卡片与方形透明贴纸。画面只接收造型、日期和姿势。 */
 const rabbitPrint = (() => {
   'use strict';
   const tau=Math.PI*2;
@@ -362,7 +362,8 @@ const rabbitPrint = (() => {
     g.fillRect(0,0,width,height);
     free(film);
   }
-  async function draw(out,{item,date,pose,style,friend='bird',scene='season',bouquet=0},width,alive=()=>true) {
+  async function draw(out,{item,date,pose,style,friend='bird',scene='season',bouquet=0,cut=0,border=0},width,alive=()=>true) {
+    if(style==='sticker')return rabbitDecals.draw(out,{item,date,pose,friend,cut,border},width||1200,{sheet,free,alive});
     const card=style==='room'||style==='calendar'||style==='seasons';
     const w=width || (card?1440:1179);
     out.width=w;out.height=Math.round(w*(card?1.25:paperHeight/1000));

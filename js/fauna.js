@@ -33,7 +33,7 @@ const rabbitFauna=(()=>{
     const ear=peak(.24,.59,.82)+.51*peak(1.45,1.71,2.04);
     return {greet,blink,rock,bounce,fan,eat,ear};
   }
-  function draw(g,id,month,t,x,y,width,flip=false) {
+  function draw(g,id,month,t,x,y,width,flip=false,shadow=true) {
     if (id==='none') return;
     if (id==='bird') {
       g.save();
@@ -41,7 +41,7 @@ const rabbitFauna=(()=>{
       const k=width/136;
       g.scale(flip?-k:k,k);
       g.translate(-214,-218);
-      rabbitFlowers.birdAt(g,month,t);
+      rabbitFlowers.birdAt(g,month,t,shadow);
       g.restore();
       return;
     }
@@ -406,7 +406,7 @@ const rabbitFauna=(()=>{
     g.save();
     g.translate(x,y);
     g.scale((flip?-1:1)*width/170,width/170);
-    oval(4,-1,62,8,line(-54,1,64,1,'#9e684700','#90534857','#87504100'));
+    if(shadow)oval(4,-1,62,8,line(-54,1,64,1,'#9e684700','#90534857','#87504100'));
     place(shift,-base,penguin?fan*2.4:0,1,1,()=>{
       behind();
       torso();

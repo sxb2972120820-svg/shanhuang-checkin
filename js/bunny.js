@@ -565,12 +565,20 @@ const bunnyLife = (() => {
   }
 
   // 每帧只合成小兔的活动关节。先画遮挡物的后层，再按身体结构装配前层。
-  function paint(ctx, rabbit, suit, id, p, targets = {}) {
+  function paint(ctx, rabbit, suit, id, p, targets = {}, bodyClip=null) {
     const s = ctx.canvas.width / VIEW;
     ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
     ctx.clearRect(-PAD, -PAD, VIEW, VIEW);
     ctx.translate(p.travel, p.lift);
-    if (p.stool) bunnyRecess.stool(ctx,p);
+    // 胸章只裁去框外的衣身、凳子和腿。手臂和小物可以自然越过纸边。
+    function clipToBody(){
+      const transform=ctx.getTransform();
+      ctx.resetTransform();
+      ctx.clip(bodyClip);
+      ctx.setTransform(transform);
+    }
+    if (bodyClip) { ctx.save();clipToBody(); }
+    if (p.stool) bunnyRecess.stool(ctx,p,!p.noGround);
     function torso() {
       ctx.translate(Math.sin(p.sway * RAD) * 190, p.rise + bunnyRecess.sitY(p));
       turn(ctx, 305, 404, p.torso);
@@ -872,6 +880,7 @@ const bunnyLife = (() => {
     draw(ctx, rabbit.body);
     ctx.restore();
     feet(false);
+    if (bodyClip) ctx.restore();
     torso();
     if (p.recess && !suit.arms) {
       ctx.save();
@@ -913,6 +922,7 @@ const bunnyLife = (() => {
       targets.hem = point(ctx, 302, 470, s);
     }
     ctx.save();
+    if (bodyClip) clipToBody();
     if (p.hem) turn(ctx, 305, 345, .69 * p.hem);
     if (p.lap) bunnyRecess.dress(ctx,suit,id,p,draw);
     else draw(ctx, suit.body);
@@ -930,7 +940,15 @@ const bunnyLife = (() => {
     if (p.cradle > 0) reach();
     if (p.active) {
       ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
+      if(bodyClip){
+        // 截在腰间的特写不会带上鞋底的雪粒和轮滑轨迹。
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-PAD,-PAD,VIEW,451);
+        ctx.clip();
+      }
       bunnyTricks.finish(ctx, id, p, targets);
+      if(bodyClip)ctx.restore();
     }
     if (p.day > 0 && (p.wheel || p.breath)) {
       ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
@@ -1641,7 +1659,7 @@ const bunnyLife = (() => {
     return sitting ? 'pet' : null;
   }
   // 按当时的衣服和姿势绘制一张独立的手帐配图，不改变首页或衣橱的穿搭。
-  async function portrait(canvas,item,pose=0) {
+  async function portrait(canvas,item,pose=0,stillFrame=null,matte=null) {
     const id=item.id;
     const fabric=rabbitPalette.key(item);
     portraitUsers.set(fabric,(portraitUsers.get(fabric)||0)+1);
@@ -1649,7 +1667,7 @@ const bunnyLife = (() => {
       const original = document.getElementById('rabbit-art');
       base ||= loadPortrait(original).catch(err=>{base=null;throw err;});
       const [rabbit,suit] = await Promise.all([base,costume(item)]);
-      const p = [
+      const p = stillFrame ? stillFrame(gesture,id,pose,!!suit.prop) : [
         () => gesture('hello',1,.73,id),
         () => gesture('recess',1,4.93,id,'rest'),
         () => gesture('pet',1,.64,id),
@@ -1657,8 +1675,10 @@ const bunnyLife = (() => {
         () => gesture('show',1,.98,id),
         () => gesture('recess',-1,7.45,id,'nap')
       ][pose % 6]();
-      if (pose === 0) { p.tilt -= 3.8; p.blush += .4; }
-      paint(canvas.getContext('2d'),rabbit,suit,id,p);
+      if (!stillFrame && pose === 0) { p.tilt -= 3.8; p.blush += .4; }
+      const ctx=canvas.getContext('2d');
+      paint(ctx,rabbit,suit,id,p);
+      if(matte)paint(ctx,rabbit,suit,id,p,{},matte(canvas));
     } finally {
       const users=portraitUsers.get(fabric)-1;
       if (users) portraitUsers.set(fabric,users);

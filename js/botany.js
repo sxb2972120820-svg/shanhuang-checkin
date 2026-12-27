@@ -509,7 +509,7 @@ const rabbitFlowers = (() => {
     g.clearRect(0,0,320,260);
     birdAt(g,month,t);
   }
-  function birdAt(g,month,t=0) {
+  function birdAt(g,month,t=0,shadow=true) {
     const {shape,pen,oval,line,wash,disk,place}=brush(g);
     const ease=(a,b)=>{
       const u=Math.min(1,Math.max(0,(t-a)/(b-a)));
@@ -530,7 +530,7 @@ const rabbitFlowers = (() => {
     const wag=pulse(.4,.75,1.01)+pulse(1.26,1.45,1.74)+pulse(2.12,2.43,2.7);
     const x=202-getClose*14, y=164-up*14+crouch*5;
     const edge='#64464a',accent=['#7184a1','#ad7379','#9e7562','#947161'][Math.floor(month%12/3)];
-    oval(x+5,217,52-up*7,7,line(x-42,0,x+64,0,'#a6635400','#8d47444f','#a8614700'));
+    if(shadow)oval(x+5,217,52-up*7,7,line(x-42,0,x+64,0,'#a6635400','#8d47444f','#a8614700'));
     place(x,y,-up*4+turn*4,1,1,()=>{
       place(26,6,3-5*up+wag*11,1,1,()=>{
         shape('M0 -1Q31 2 75 -28Q73 -13 58 -4Q78 -10 78 -8Q61 14 12 18Z',

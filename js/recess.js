@@ -363,7 +363,7 @@ const bunnyRecess = (() => {
   }
 
   // 奶油色软凳。脚架的落点固定在草地上，凳垫只在承重的一刻压下去。
-  function stool(ctx,p) {
+  function stool(ctx,p,shadow=true) {
     const open = p.stool;
     if (!open) return;
     ctx.save();
@@ -372,14 +372,16 @@ const bunnyRecess = (() => {
     ctx.lineCap = ctx.lineJoin = 'round';
     ctx.translate(308-66*(1-open),609-12*(1-open));
     ctx.scale(.8+.2*open,.83+.17*open);
-    const shade = ctx.createRadialGradient(0,0,1,0,0,156);
-    shade.addColorStop(0,'#6b39376e');
-    shade.addColorStop(.7,'#88473f42');
-    shade.addColorStop(1,'#78383800');
-    ctx.save();
-    ctx.scale(1,.128);
-    oval(0,0,156,156,shade);
-    ctx.restore();
+    if(shadow){
+      const shade = ctx.createRadialGradient(0,0,1,0,0,156);
+      shade.addColorStop(0,'#6b39376e');
+      shade.addColorStop(.7,'#88473f42');
+      shade.addColorStop(1,'#78383800');
+      ctx.save();
+      ctx.scale(1,.128);
+      oval(0,0,156,156,shade);
+      ctx.restore();
+    }
     for (const side of [-1,1]) {
       ctx.save();
       ctx.scale(side,1);
@@ -392,7 +394,7 @@ const bunnyRecess = (() => {
     for (const side of [-1,1]) {
       ctx.save();
       ctx.scale(side,1);
-      oval(112,0,21,5.5,'#71333937');
+      if(shadow)oval(112,0,21,5.5,'#71333937');
       const wood = colors(ctx,87,-64,119,-57,['#c37f58','#f4bc88','#ffdfaf','#f4bb8d']);
       shape('M79-110Q90-118 108-112L124-4Q123 4 104 2Q100 0 99-6Z',wood,'#955641',3.2);
       stroke('M105-81Q108-60 111-47M113-33L115-17','#fff3cf',3.3);

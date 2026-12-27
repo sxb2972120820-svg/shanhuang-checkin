@@ -4,10 +4,12 @@ const rabbitStudio = (() => {
   const get=id=>document.getElementById(id);
   const $=key=>get('studio-'+key);
   const dialog=get('studio'), large=get('lightbox');
-  const labels={park:'公园壁纸',cream:'奶油壁纸',room:'花房合照',calendar:'月历卡',seasons:'四季拍贴'};
+  const labels={park:'公园壁纸',cream:'奶油壁纸',room:'花房合照',calendar:'月历卡',seasons:'四季拍贴',sticker:'透明贴纸'};
   const scenery=['season','rain','balloon','stars'];
   const names=['原景','彩虹','气球','星灯'];
-  let sky=0,bouquet=0;
+  const edges=['白边','桃粉边','无边'];
+  const cuts=['全身','特写'];
+  let sky=0,bouquet=0,border=0,cut=0;
   const hours=['晨光','白天','夕阳','夜晚'];
   let app, preset, list=[], tones, style, pose, index, date, light,friend;
   let photoUrl, file, pending, timer, revision=0, drawing=false;
@@ -126,6 +128,11 @@ const rabbitStudio = (() => {
           image.dataset.bouquet=String(task.bouquet);
           image.alt+=' · 春夏秋冬';
         }
+        if(task.style==='sticker'){
+          image.dataset.border=String(task.border);
+          image.dataset.cut=String(task.cut);
+          image.alt+=' · '+cuts[task.cut]+' · '+edges[task.border]+' · '+rabbitDecals.titles[task.pose];
+        }
         image.dataset.print=task.style;
         image.dataset.friend=task.friend;
         if (task.friend!=='none') image.alt+='和'+rabbitFauna.names[task.friend];
@@ -179,10 +186,11 @@ const rabbitStudio = (() => {
     const caption=rabbitPalette.title(item.id,item.tone)||item.name;
     const month=date.getMonth()+1;
     dialog.dataset.print=style;
+    dialog.dataset.edge=String(border);
     for (const btn of dialog.querySelectorAll('[data-print]')) {
       btn.setAttribute('aria-pressed',String(btn.dataset.print===style));
     }
-    const isCard=style==='calendar',seasons=style==='seasons';
+    const isCard=style==='calendar',seasons=style==='seasons',sticker=style==='sticker';
     $('month').querySelector('span').textContent=seasons?'换花':month+' 月';
     $('month').setAttribute('aria-label',isCard?date.getFullYear()+' 年 '+month+' 月，选择年月':month+' 月'+rabbitFlowers.names[month-1]+'，切换到下个月');
     if(seasons){
@@ -192,21 +200,28 @@ const rabbitStudio = (() => {
     if(isCard)$('month').setAttribute('aria-haspopup','dialog');
     else $('month').removeAttribute('aria-haspopup');
     $('light').hidden=style!=='park'&&!isCard;
-    $('scene').hidden=$('light').hidden&&!seasons;
+    $('scene').hidden=$('light').hidden&&!seasons&&!sticker;
     $('scene').querySelector('span').textContent=names[sky];
     $('scene').setAttribute('aria-label',names[sky]+'，切换到'+names[(sky+1)%names.length]);
+    if(sticker){
+      $('month').querySelector('span').textContent=edges[border];
+      $('month').setAttribute('aria-label',edges[border]+'，切换到'+edges[(border+1)%edges.length]);
+      $('scene').querySelector('span').textContent=cuts[cut];
+      $('scene').setAttribute('aria-label',cuts[cut]+'，切换到'+cuts[1-cut]);
+      $('pose').setAttribute('aria-label',rabbitDecals.titles[pose]+'，换姿势');
+    }else $('pose').removeAttribute('aria-label');
     $('light').querySelector('span').textContent=hours[light];
     $('light').setAttribute('aria-label',hours[light]+'，切换到'+hours[(light+1)%4]);
     $('tone').hidden=item.id==='original';
     $('tone').setAttribute('aria-pressed',String(item.tone===1));
     $('prev').hidden=$('next').hidden=list.length<2;
     $('caption').textContent=caption;
-    $('guide').textContent=seasons?'春夏秋冬各一张，点换花可以换一组花。':isCard?'点月份选择年月，图片只含插画和月历。':list.length<2?'点图放大，长按可以保存原图。':'点图放大，长按存图。试穿只在这里生效。';
+    $('guide').textContent=sticker?'点'+edges[border]+'换边框，点'+cuts[cut]+'换构图。透明底 PNG。':seasons?'春夏秋冬各一张，点换花可以换一组花。':isCard?'点月份选择年月，图片只含插画和月历。':labels[style]+' · '+(list.length<2?'点图放大，长按存图。':'左右滑试穿，点图放大，长按存图。');
     $('loading').hidden=!!photoUrl;
     $('retry').hidden=true;
     $('error').textContent='';
     $('frame').setAttribute('aria-busy','true');
-    pending={item,date:new Date(date),pose,style,friend,caption,bouquet,scene:$('scene').hidden?'season':scenery[sky],rev:++revision};
+    pending={item,date:new Date(date),pose,style,friend,caption,bouquet,border,cut,scene:sticker||$('scene').hidden?'season':scenery[sky],rev:++revision};
     clearTimeout(timer);
     timer=setTimeout(next,56);
   }
@@ -229,6 +244,7 @@ const rabbitStudio = (() => {
     }
     index=Math.max(0,list.findIndex(s=>s.id===(remembered?.id||closet.wearing)));
     date=new Date(preset?.date||Date.now());
+    border=cut=0;
     bouquet=(date.getMonth()+1)%3;
     light=timePreset(date);
     sky=remembered?0:Math.max(0,scenery.indexOf(rabbitScenes.scene));
@@ -318,8 +334,13 @@ const rabbitStudio = (() => {
     $('next').onclick=()=>turn(1);
     $('retry').onclick=compose;
     bindYear();
-    $('scene').onclick=()=>{sky=(sky+1)%names.length;compose();};
+    $('scene').onclick=()=>{
+      if(style==='sticker')cut=1-cut;
+      else sky=(sky+1)%names.length;
+      compose();
+    };
     $('month').onclick=()=>{
+      if(style==='sticker'){border=(border+1)%edges.length;compose();return;}
       if(style==='calendar'){openYear();return;}
       if(style==='seasons'){bouquet=(bouquet+1)%3;compose();return;}
       date.setDate(15);

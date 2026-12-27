@@ -163,3 +163,31 @@
   #choose-month .journal-head { padding-top:1px; }
   #choose-year { margin:0 0 4px; }
 }
+
+/* 小格纸只在试拍台上。导出的透明图和放大原图没有底色、圆角或投影。 */
+#studio[data-print=sticker] #studio-zoom { aspect-ratio:1; width:auto; }
+#studio[data-print=sticker] #studio-frame {
+  background:conic-gradient(from 90deg,var(--porcelain) 25%,var(--mild) 0 50%,var(--porcelain) 0 75%,var(--mild) 0) center / 26px 26px;
+}
+#studio[data-print=sticker] :is(#studio-photo,#studio-zoom canvas) {
+  border-radius:0; filter:drop-shadow(0 2px 3px #63415129);
+}
+#studio[data-print=sticker] #studio-scene svg { display:none; }
+#studio[data-print=sticker] #studio-month svg { display:none; }
+#studio[data-print=sticker] #studio-month::before {
+  content:''; width:14px; height:14px; border-radius:50%;
+  border:3px solid #fff; background:#ff9bb1; box-shadow:0 0 0 1px #cb7784; box-sizing:border-box;
+}
+#studio[data-print=sticker][data-edge="1"] #studio-month::before { border-color:#ffbac7; background:#fff7ee; }
+#studio[data-print=sticker][data-edge="2"] #studio-month::before { border:none; box-shadow:none; }
+/* 竖屏保持固定的六个等宽页签，点按后不挪位。 */
+#studio .print-types span { display:none; }
+@media(orientation:landscape) and (max-height:480px) and (min-width:720px){
+  #studio .print-types span { display:inline; }
+}
+@media(max-width:333px) {
+  #studio .print-types { margin-inline:-5px; }
+}
+@media(max-width:356px) {
+  #studio[data-print=sticker] #studio-month::before { display:none; }
+}
