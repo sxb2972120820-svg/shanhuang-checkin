@@ -28,7 +28,7 @@ const bunnyLife = (() => {
   }
 
   // 小爪子是独立关节。水彩毛边、肉垫、护腕只烘焙一次，点按时整只爪子围绕腕部摆动。
-  function makePaw(kind) {
+  function makePaw(kind, curl = kind === 'grip' ? 1 : 0) {
     const texture = canvas(144, 168);
     const ctx = texture.getContext('2d');
     ctx.setTransform(2, 0, 0, 2, 72, 124);
@@ -73,16 +73,26 @@ const bunnyLife = (() => {
         }
       }
     } else {
-      const open = kind === 'open';
-      const edge = shape(open
-        ? 'M-17 1C-17-8-25-13-25-26C-27-41-18-47-10-42C-8-54 7-55 10-43C19-50 28-39 23-26C31-24 28-14 21-8L16 2Q-1 11-17 1Z'
-        : 'M-16 2Q-17-6-23-17C-30-39-9-50 7-44C25-41 32-21 18-6L15 0Q0 7-16 2Z', fur);
+      // 指尖从张开到合拢只沿一条轮廓移动，避免两只半透明爪子叠在一起。
+      const points = [
+        [-17,1,-17,-8,-25,-13,-25,-26,-27,-41,-18,-47,-10,-42,-8,-54,7,-55,10,-43,
+         19,-50,28,-39,23,-26,31,-24,28,-14,21,-8,16,2,-1,11,-17,1],
+        [-16,2,-17,-6,-21,-12,-23,-20,-25,-30,-20,-39,-11,-43,-5,-46,1,-46,7,-44,
+         16,-42,22,-35,23,-26,25,-19,22,-11,18,-6,15,0,0,7,-16,2]
+      ];
+      const xy = points[0].map((v,i) => v + (points[1][i] - v) * curl);
+      const path = 'M' + xy.slice(0,2).join(' ') + 'C' + xy.slice(2,32).join(' ') +
+        'L' + xy.slice(32,34).join(' ') + 'Q' + xy.slice(34).join(' ') + 'Z';
+      const edge = shape(path, fur);
       ctx.save();
       ctx.clip(edge);
       ctx.strokeStyle = '#efb6a358';
       ctx.lineWidth = 5;
       ctx.stroke(edge);
-      if (open) {
+      if (curl < 1) {
+        ctx.globalAlpha = 1 - between(curl, 0, .84);
+        ctx.translate(4 * curl, 0);
+        ctx.scale(1 - .26 * curl, 1 - .32 * curl);
         oval(-14.5,-32,5.2,7,.32 * -1,pad);
         oval(0,-38,5.1,6.9,0,pad);
         oval(14,-33,5.1,6.6,.34,pad);
@@ -144,10 +154,22 @@ const bunnyLife = (() => {
     cut('leftArm', [160, 256, 127, 116],
       'M170 290L201 267L202 274Q236 305 273 308L280 331L259 356L246 359H171Z',
       'M233 313Q267 300 276 334L255 351Z');
+    // 用同一幅水彩原画里的手臂做可弯曲前臂，肘尖留出圆弧与上臂交叠。
+    const armEdge = 'M176 295Q193 319 211 330C233 347 253 311 230 298Q212 289 199 276Z';
+    cut('forepaw', [166, 268, 84, 79], armEdge, armEdge);
+    {
+      const fur = parts.forepaw.image.getContext('2d');
+      fur.lineWidth = 2.8;
+      fur.strokeStyle = '#b2725e';
+      fur.stroke(new Path2D(armEdge));
+    }
+    cut('mouth', [290, 256, 37, 33],
+      'M294.2 263Q304 264 308.5 258Q314 264 323 263Q320 285 308.5 286C300 286 295 277 294.2 263Z');
     cut('freeArm', [314, 295, 124, 105],
       'M334 309L373 315L378 338L383 344L395 342L418 365L420 396H364L346 363L321 335Z',
       'M333 320Q351 320 367 355L334 347Z');
     for (const part of ['open','cuff','grip','thumb']) parts[part] = makePaw(part);
+    parts.curl = [parts.open, ...Array.from({length:9}, (_,i) => makePaw('curl', (i+1)/10)), parts.grip];
     cut('rightArm', [314, 275, 189, 122],
       'M334 309L373 315L377 301L395 290L404 282H501V396H364L346 363L321 335Z',
       'M333 320Q351 320 367 355L334 347Z');
@@ -160,6 +182,31 @@ const bunnyLife = (() => {
     cut('head', [193, 97, 225, 220],
       'M206 239L209 232L204 190L243 169Q250 163 261 158L257 153L264 155L259 146L269 154L282 152L277 130C266 127 273 111 282 118Q285 120 285 126L293 131L299 115L300 101H321L327 131L336 126C335 114 350 116 349 125Q349 130 343 132L337 153L349 155L354 147L352 156L363 152L357 159L374 169L419 199L418 280L394 283L381 292L367 299L335 308Q308 312 278 307L236 294L215 279L202 266L198 252Z',
       'M239 177Q266 143 308 151Q353 148 378 177L376 200H246Z');
+    // 保留原画眼神与白色高光，只把虹膜裁出来。眼睫毛和脸颊不会跟着视线漂。
+    cut('irisL', [249, 217, 35, 40],
+      'M253.2 238C253.2 229 259 221 266 221C274 221 279 229 279 237C279 247 274 252.7 266 252.7C256 252.7 253.2 245 253.2 238Z');
+    cut('irisR', [334, 220, 35, 40],
+      'M338 239C338 231 344 224 351 224C359 224 364.4 232 364.4 239C364.4 249 359 255.7 351 255.7C342 255.7 338 248.6 338 239Z');
+    // 耳根扶正小皇冠时，头顶露出浅色绒毛。在建立骨架时一次性备好底图。
+    const crown = 'M282.5 153L277 130C266 127 273 111 282 118Q285 120 285 126L293 131L299 115L300 101H321L327 131L336 126C335 114 350 116 349 125Q349 130 343 132L337 154Q311 160 282.5 153Z';
+    cut('tiara', [267,99,86,65], crown);
+    const cap = canvas(450,440);
+    const top = cap.getContext('2d');
+    top.drawImage(parts.head.image,0,0);
+    top.setTransform(2,0,0,2,-386,-194);
+    top.globalCompositeOperation = 'destination-out';
+    const mask = new Path2D(crown);
+    top.lineWidth = 2;
+    top.fill(mask);
+    top.stroke(mask);
+    top.globalCompositeOperation = 'source-over';
+    const down = top.createLinearGradient(0,148,0,161);
+    down.addColorStop(0, '#f2cdc0');
+    down.addColorStop(.68, '#fff4eb');
+    down.addColorStop(1, '#fff9f3');
+    top.fillStyle = down;
+    top.fill(new Path2D('M279 155Q307 143 342 154L336 161H285Z'));
+    parts.bareHead = { ...parts.head, image: cap };
     // 颈下保留原画的绒毛和阴影，用渐隐边缘盖住肩膀交叠处。
     const fur = canvas(160, 76);
     const seam = fur.getContext('2d');
@@ -279,55 +326,86 @@ const bunnyLife = (() => {
     ctx.drawImage(image, (sx + start) * 2, sy * 2, span * 2, h * 2, x + start, y, span, h);
   }
 
-  // 眼睑从上下两边合拢，保留原画的眼睛与高光。开心时眼尾上扬，困时松弛。
+  // 用一条连续弧线收住原画中的眼睛，睫毛随上眼睑走，困倦时也不会叠出第二排。
   function eyelid(ctx, x, y, side, blink, smile) {
     if (blink < .015) return;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(side, 1);
-    const a = Math.min(1, blink * 1.14);
-    const corner = 4 - smile * 1.5;
-    const mid = 10 - smile * 19;
-    const top = -29 + (corner + 29) * a;
-    const arch = -32 + (mid + 32) * a;
-    const lower = 24 - (24 - corner) * a;
-    const base = 26 - (26 - mid) * a;
-    const fur = ctx.createRadialGradient(2, -1, 21, 2, -1, 34);
+    const a = Math.min(1, blink * 1.11);
+    const gap = 1 - a;
+    const corner = 4 - 1.5 * smile;
+    const mid = 10 - 19 * smile;
+    const inner = 1 + corner * a;
+    const outer = 3 * gap + (corner + .3) * a;
+    const width = 5.3 + 9 * gap;
+    const edge = (corner + 2 * mid - 3.5) / 3;
+    const upper = -20 * gap + edge * a;
+    const lower = 25.6 * gap + edge * a;
+    const arc = () => {
+      ctx.moveTo(-16, inner);
+      ctx.bezierCurveTo(-width,upper,width,upper - 1.2 * gap,16,outer);
+    };
+    // 只擦去眼裂外的区域，留住朝向小物的瞳仁和眼神光。
+    ctx.globalAlpha = between(a, .008, .135);
+    const fur = ctx.createRadialGradient(1, -1, 18, 1, -1, 29);
     fur.addColorStop(0, '#fffcf9');
-    fur.addColorStop(.5, '#fffaf6f5');
-    fur.addColorStop(1, '#fffbf700');
+    fur.addColorStop(.51, '#fffaf7');
+    fur.addColorStop(1, '#fffaf700');
     ctx.fillStyle = fur;
     ctx.beginPath();
-    ctx.moveTo(-34, -36);
-    ctx.lineTo(-34, top + 2);
-    ctx.lineTo(-17, top + 1);
-    ctx.quadraticCurveTo(1, arch + 1, 19, top + 1);
-    ctx.lineTo(36, top - 1);
-    ctx.lineTo(36, -36);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-34, 37);
-    ctx.lineTo(-34, lower);
-    ctx.lineTo(-17, lower);
-    ctx.quadraticCurveTo(1, base, 19, lower);
-    ctx.lineTo(36, lower - 1);
-    ctx.lineTo(36, 37);
-    ctx.fill();
-    ctx.globalAlpha = between(a, .18, .64);
+    ctx.rect(-32,-32,64,64);
+    if (a < .963) {
+      arc();
+      ctx.bezierCurveTo(width + 1.4*gap,lower,-width - 3*gap,lower,-16,inner);
+      ctx.closePath();
+    }
+    ctx.fill('evenodd');
     ctx.fillStyle = '#6b362b';
     ctx.beginPath();
-    ctx.moveTo(-16, top + 1);
-    ctx.quadraticCurveTo(0, arch - 4, 16, top - 1.5);
-    ctx.quadraticCurveTo(21, top, 24, top - 4);
-    ctx.quadraticCurveTo(23, top + 2, 17, top + 2);
-    ctx.quadraticCurveTo(11, top, 20, top + 4);
-    ctx.quadraticCurveTo(15, top + 6, 12, top + 2);
-    ctx.quadraticCurveTo(0, arch + 1.6, -16, top + 1);
+    arc();
+    ctx.lineTo(13.4, outer + 1.2);
+    ctx.bezierCurveTo(width-2,upper+4,-width+1,upper+3.8,-16,inner);
+    ctx.fill();
+    // 两根短睫毛在外眼角，按眼睑朝向转动。
+    // 睫毛根部固定在这条三次曲线的 86% 处。
+    const root = (a,b,c,d) => .002744*a + .050568*b + .310632*c + .636056*d;
+    ctx.translate(root(-16,-width,width,16), root(inner,upper,upper-1.2*gap,outer) + .6);
+    ctx.rotate(-gap * .59);
+    ctx.beginPath();
+    ctx.moveTo(-2,-1);
+    ctx.quadraticCurveTo(4,1,8.3,-5.2);
+    ctx.quadraticCurveTo(7.7,.2,2.4,1.7);
+    ctx.quadraticCurveTo(5,4,7.8,3.2);
+    ctx.quadraticCurveTo(5.1,6.8,1,2.7);
+    ctx.lineTo(-2,1);
     ctx.fill();
     ctx.restore();
   }
 
-  function expression(ctx, p) {
+  // 小幅转动视线，眼睑仍沿着原来的轮廓闭合。
+  const eyeLeft = 'M248 241C248 230 255 221 265 221C275 221 282 232 281 245C280 261 250 259 248 241Z';
+  const eyeRight = 'M335 241C336 231 342 224 351 224C360 224 368 231 369 245C367 264 335 264 335 241Z';
+  function gaze(ctx, rabbit, p) {
+    if (Math.abs(p.lookX)+Math.abs(p.lookY) < .01 || p.blink > .78) return;
+    for (const left of [true,false]) {
+      const blink = left ? p.blink : Math.max(p.blink, p.wink);
+      if (blink >= .78) continue;
+      ctx.save();
+      ctx.clip(new Path2D(left ? eyeLeft : eyeRight));
+      const fur = ctx.createLinearGradient(0,220,0,255);
+      fur.addColorStop(0,'#f3d6d8');
+      fur.addColorStop(.46,'#fffcfb');
+      fur.addColorStop(1,'#fff9f6');
+      ctx.fillStyle = fur;
+      ctx.fillRect(245,220,128,41);
+      ctx.translate(p.lookX * .91, p.lookY * .8);
+      draw(ctx, left ? rabbit.irisL : rabbit.irisR);
+      ctx.restore();
+    }
+  }
+
+  function expression(ctx, p, rabbit) {
     eyelid(ctx, 263, 235, -1, p.blink, p.smile);
     eyelid(ctx, 353, 238, 1, Math.max(p.blink, p.wink), Math.max(p.smile, p.wink));
     if (p.blush > .01) {
@@ -352,10 +430,12 @@ const bunnyLife = (() => {
       ctx.restore();
     }
     if (p.hum > .001 || p.sip > .001) {
-      // 合嘴时沿原画的两段嘴角重描，保留鼻尖和两侧的毛色。
+      // 收起笑容时，下唇和舌尖一起沿着鼻尖下方的弧线合拢。
       const sip = p.sip;
+      const closed = Math.max(p.hum, Math.min(1, sip * 1.6));
+      const open = 1 - closed;
       ctx.save();
-      ctx.globalAlpha = Math.max(p.hum, Math.min(1, sip * 1.6));
+      ctx.globalAlpha = between(closed, 0, .16);
       const fur = ctx.createRadialGradient(308, 269, 18, 308, 269, 25);
       fur.addColorStop(0, '#fffbf7');
       fur.addColorStop(1, '#fffbf700');
@@ -364,6 +444,24 @@ const bunnyLife = (() => {
       ctx.strokeStyle = '#8e473b';
       ctx.lineWidth = 1.8;
       ctx.lineJoin = ctx.lineCap = 'round';
+      if (open > .02) {
+        ctx.save();
+        ctx.translate(308.5,264);
+        ctx.scale(1 - .25 * closed, open);
+        ctx.translate(-308.5,-264);
+        draw(ctx, rabbit.mouth);
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha *= between(open, .04, .41);
+        ctx.fillStyle = '#bb5366';
+        ctx.beginPath();
+        ctx.moveTo(308.5,258);
+        ctx.quadraticCurveTo(304,264,295 + 3.3*closed,264);
+        ctx.quadraticCurveTo(308.5,264 + 4*open,322 - 3.3*closed,264);
+        ctx.quadraticCurveTo(313,264,308.5,258);
+        ctx.fill();
+        ctx.restore();
+      }
       ctx.stroke(new Path2D('M308.5 255L308.5 258M288.5 258.8C292.5 265.5 304 266 308.5 258C312 265.8 324 265.8 328.1 259.4'));
       if (sip > .001) {
         ctx.translate(308.5, 265);
@@ -509,12 +607,18 @@ const bunnyLife = (() => {
         ctx.globalAlpha = 1 - between(-p.leftArm, 23, 47);
         shoulder(true);
         ctx.restore();
-        if (p.cradle > 0) {
+        if (p.cradle > 0 || p.front > 0) {
           // 托书或抱玩偶时，上臂留在衣身后。前臂绕同一个肘点转到胸前。
-          ctx.clip(new Path2D('M251 277L191 357L294 390V277Z'));
+          ctx.clip(new Path2D('M245 277L185 357L294 390V277Z'));
           draw(ctx, rabbit.leftArm);
-          draw(ctx, suit.arms, -1);
+          if (suit.support) draw(ctx, suit.arms, -1);
           ctx.restore();
+          if (!suit.support && suit.arms) {
+            ctx.save();
+            turn(ctx, 265, 333, -11 + p.leftArm);
+            draw(ctx, suit.arms, -1);
+            ctx.restore();
+          }
           return;
         }
         draw(ctx, rabbit.leftArm);
@@ -549,26 +653,39 @@ const bunnyLife = (() => {
       }
       ctx.restore();
     }
-    function cradle() {
-      const bend = p.cradle;
+    // 左爪可以摸脸、掖头纱或整理裙角。掌心渐渐合拢，长袖也绕同一手肘弯曲。
+    function reach() {
       ctx.save();
       turn(ctx, 265, 333, -11 + p.leftArm);
-      turn(ctx, 221, 315, -139 * bend);
+      // 若正蹭着脸就点小物，肘部由这一帧直接过渡到托书或抱熊的位置。
+      turn(ctx, 221, 315, p.elbow - 139 * p.cradle);
+      const bend = Math.max(between(p.front, 0, .88), between(p.cradle, 0, .14));
+      // 刚起手时仍保留平放的衣纹。等肘部转出来，顺着同一个袖口接到弯袖。
+      function before(part, side) {
+        if (bend === 1) return;
+        ctx.save();
+        ctx.clip(new Path2D('M158 249H280L195 361H158Z'));
+        ctx.globalAlpha = 1 - between(bend, .55, 1);
+        draw(ctx, part, side);
+        ctx.restore();
+      }
+      if (!suit.support) {
+        before(rabbit.leftArm);
+        ctx.save();
+        ctx.globalAlpha = bend;
+        draw(ctx, rabbit.forepaw);
+        ctx.restore();
+      }
       const angle = -23 + p.wave;
+      const close = Math.max(between(p.fist, .04, .86), between(p.cradle, .13, .51));
       targets.hello = point(ctx,184+25*Math.sin(angle*RAD),279-25*Math.cos(angle*RAD),s);
-      // 手心在合拢的途中翻向内侧，落在书角或玩偶的下沿。
-      const closed = between(bend,.13,.51);
-      if (closed > 0) {
-        ctx.globalAlpha = Math.min(1, closed * 2);
-        wrist(ctx, 184, 279, angle, rabbit.grip);
+      wrist(ctx, 184, 279, angle, rabbit.curl[Math.round(close * 10)]);
+      wrist(ctx,184,279,-36,rabbit.cuff);
+      if (suit.support) {
+        before(suit.arms,-1);
+        ctx.globalAlpha = bend;
+        draw(ctx,suit.support);
       }
-      if (closed < 1) {
-        ctx.globalAlpha = 1 - closed;
-        wrist(ctx, 184, 279, angle, rabbit.open);
-      }
-      ctx.globalAlpha = 1;
-      wrist(ctx,184,279,-36, rabbit.cuff);
-      draw(ctx, suit.support);
       ctx.restore();
     }
     function carry() {
@@ -662,7 +779,7 @@ const bunnyLife = (() => {
         else {
           draw(ctx, suit.legs, side);
           if (side) turn(ctx, left ? 263 : 368, 569, left ? p.leftToe : p.rightToe);
-          if (p.active && side) {
+          if ((p.active || p.wheel) && side) {
             const x = left ? 257 : 375;
             targets[left ? 'leftShoe' : 'rightShoe'] = point(ctx, x, 590, s);
           }
@@ -696,8 +813,15 @@ const bunnyLife = (() => {
     targets.crown = point(ctx, 311, 119, s);
     ear(-1, false);
     ear(1, false);
-    draw(ctx, rabbit.head);
-    expression(ctx, p);
+    if (Math.abs(p.crown) > .001) {
+      draw(ctx, rabbit.bareHead);
+      ctx.save();
+      turn(ctx, 310, 153, p.crown);
+      draw(ctx, rabbit.tiara);
+      ctx.restore();
+    } else draw(ctx, rabbit.head);
+    gaze(ctx, rabbit, p);
+    expression(ctx, p, rabbit);
     if (suit.ears) {
       ear(-1, true);
       ear(1, true);
@@ -708,12 +832,27 @@ const bunnyLife = (() => {
       targets.badge = point(ctx, 304, 361, s);
       targets.hem = point(ctx, 302, 470, s);
     }
+    ctx.save();
+    if (p.hem) turn(ctx, 305, 345, .69 * p.hem);
     draw(ctx, suit.body);
+    ctx.restore();
+    // 嘴角的小奶油在爪子后面，擦过时才消失。
+    if (p.day > 0 && p.dab > 0) {
+      ctx.save();
+      ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
+      bunnyDaydream.finish(ctx, id, p, targets);
+      ctx.restore();
+    }
+    if (p.front > 0 && !p.cradle) reach();
     if (suit.prop) carry();
-    if (p.cradle > 0) cradle();
+    if (p.cradle > 0) reach();
     if (p.active) {
       ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
       bunnyTricks.finish(ctx, id, p, targets);
+    }
+    if (p.day > 0 && (p.wheel || p.breath)) {
+      ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
+      bunnyDaydream.finish(ctx, id, p, targets);
     }
     if (p.spark > .001) {
       ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
@@ -727,6 +866,9 @@ const bunnyLife = (() => {
       leftArm: 0, rightArm: 0, leftEar: 0, rightEar: 0,
       fold: 0, roll: 0, pull: 0, cradle: 0, wink: 0, sip: 0, hum: 0, travel: 0,
       leftStep: 0, rightStep: 0, leftToe: 0, rightToe: 0,
+      day: 0, lookX: 0, lookY: 0, elbow: 0, front: 0, fist: 0, crown: 0, hem: 0,
+      flap: 0, pearl: 0, dab: 0, wheel: 0, toyY: 0, heart: 0, foldWing: 0,
+      glass: 0, paint: 0, lamp: 0, breath: 0,
       active: 0, time: 0, detail: 0, bob: 0, turn: 0,
       wave: 0, raise: 0, spark: 0, flight: 0, away: 0,
       trail: 0, flutter: 0, blink: 0, blush: 0, smile: 0, yawn: 0
@@ -759,14 +901,14 @@ const bunnyLife = (() => {
     const since = t - rhythm.blink;
     p.blink = Math.max(blinkAt(since), rhythm.twice ? blinkAt(since - .32) : 0);
     if (t > rhythm.flick + 1.18) {
-      rhythm.flick = t + 4.1 + Math.random() * 4.4;
+      rhythm.flick = t + 6.5 + Math.random() * 6.5;
       rhythm.side *= -1;
     }
     const f = t - rhythm.flick;
     const twitch = beat(f, 0, .16, .195, .43) - .23 * beat(f, .36, .49, .52, .83);
     if (rhythm.side < 0) p.leftEar -= 5.5 * twitch;
     else p.rightEar += 5.5 * twitch;
-    if (t > rhythm.stretch + 2.7) rhythm.stretch = t + 8 + Math.random() * 9;
+    if (t > rhythm.stretch + 2.7) rhythm.stretch = t + 17 + Math.random() * 13;
     const u = t - rhythm.stretch;
     const curl = beat(u, 0, .62, .91, 1.74);
     p.rightArm -= 1.5 * curl;
@@ -779,6 +921,10 @@ const bunnyLife = (() => {
   function gesture(kind, side, t, outfit) {
     const p = neutral();
     if (t < 0 || t > 3.3) return p;
+    if (['daydream','scratch','crown','doze','caught'].includes(kind)) {
+      bunnyDaydream.pose(kind, outfit, t, p);
+      return p;
+    }
     if (kind === 'special') {
       bunnyTricks.pose(outfit, t, p);
       return p;
@@ -931,14 +1077,51 @@ const bunnyLife = (() => {
   const covers = [document.getElementById('day-modal'), document.getElementById('name-dialog')].filter(Boolean);
   let base, frame;
 
+  // 仅在正在看的小兔上取样，不在预览和首页各建一只计时器。
+  const quiet = bunnyDaydream.schedule();
+  const fingers = new Set();
+  let lastFrame = 0, away = false;
+  const isEditing = () => document.activeElement?.matches('input,textarea,[contenteditable=true]');
+
+  function postpone() {
+    quiet.postpone(performance.now());
+  }
+  function pauseIdle() {
+    postpone();
+    lastFrame = 0;
+    fingers.clear();
+    for (const actor of actors.values()) {
+      if (actor.cue?.idle) actor.cue = null;
+    }
+  }
+  function onActivity(event) {
+    if (event.type === 'pointerdown') fingers.add(event.pointerId);
+    if (event.type === 'pointerup' || event.type === 'pointercancel') fingers.delete(event.pointerId);
+    postpone();
+    // 摸到小兔时留给 perform 处理。滚动、写备注或操作其他控件时只安静收势。
+    if (event.target?.closest?.('#mascot-wrap,#preview-bunny')) return;
+    const actor = actors.get(boutique.open ? 'preview-bunny' : 'home-bunny');
+    if (!actor?.cue?.idle) return;
+    const now = performance.now();
+    const from = motion(actor, now);
+    actor.cue = { kind: 'settle', start: now, from, side: 1, outfit: actor.item.id };
+  }
+  for (const name of ['pointerdown','pointerup','pointercancel','keydown','input','focusin','scroll','click']) {
+    document.addEventListener(name, onActivity, { capture: true, passive: true });
+  }
+  window.addEventListener('pagehide', pauseIdle);
+  window.addEventListener('blur', () => { away = true; pauseIdle(); });
+  window.addEventListener('focus', () => { away = false; postpone(); wake(); });
+
   function motion(actor, now) {
     if (!actor.cue) return neutral();
     const { kind, side, start, from, outfit } = actor.cue;
-    const t = Math.max(0, (now - start) / 1000);
+    const t = Math.max(0, (now - start) / 1000) * (actor.cue.speed || 1);
     const delta = gesture(kind, side, t, outfit);
     if (from) {
       // 中断时从当下的肩、肘、腕角度收回，不能把上一件小物的时间线倒放。
-      const settle = from.active ? .34 + .17 * Math.max(from.cradle, Math.abs(from.fold) / 180) : .18;
+      const settle = from.day ? .32 + .15 * Math.max(from.front, Math.abs(from.fold) / 180)
+        : from.active ? .34 + .17 * Math.max(from.cradle, Math.abs(from.fold) / 180) : .18;
       const mix = between(t, 0, settle);
       if (mix < 1) {
         if (from.active && kind !== 'special') delta.time = from.time;
@@ -947,7 +1130,7 @@ const bunnyLife = (() => {
         }
       } else actor.cue.from = null;
     }
-    if (t > 3.3) actor.cue = null;
+    if (t > 3.3 || (kind === 'settle' && t > .51) || (kind === 'caught' && t > 2.13)) actor.cue = null;
     return delta;
   }
 
@@ -956,6 +1139,13 @@ const bunnyLife = (() => {
     if (!actor || still) return;
     const now = performance.now();
     const outfit = actor.root.dataset.wearing;
+    quiet.postpone(now);
+    const cue = actor.cue;
+    if (cue?.idle && ['daydream','scratch','doze','crown'].includes(cue.kind)
+        && ['pet','belly','ear','shy'].includes(kind)) {
+      const age = (now - cue.start) * cue.speed;
+      if (age > 250 && age < 2800) kind = 'caught';
+    }
     if (kind === 'show' && outfit === 'cloud') kind = 'sleep';
     if (kind === 'weight' && outfit !== 'original') {
       if (actor.cue?.kind === 'special' && actor.cue.outfit === outfit && now - actor.cue.start < 2880) return;
@@ -963,7 +1153,6 @@ const bunnyLife = (() => {
     }
     const from = actor.cue && now - actor.last < 250 ? motion(actor, now) : null;
     actor.cue = { kind, side, start: now, from, outfit };
-    actor.next = now + 8100 + Math.random() * 3300;
     wake();
   }
 
@@ -972,19 +1161,14 @@ const bunnyLife = (() => {
     const p = neutral();
     if (!still) {
       rest(t, p, actor.rhythm);
-      if (!actor.cue && now > actor.next) {
-        const idle = ['catch', 'wind', 'hello', 'wind'];
-        const kind = idle[actor.idleIndex++ % idle.length];
-        actor.cue = { kind, side: Math.random() < .5 ? -1 : 1, start: now };
-        actor.next = now + 10500 + Math.random() * 4500;
-      }
     }
     if (!still && actor.cue) {
       const delta = motion(actor, now);
-      if (delta.active) {
+      const focus = Math.min(1, delta.active + delta.day);
+      if (focus) {
         // 彩蛋有自己的眨眼、耳尖跟随和停顿；保留轻微呼吸，但让触碰点准确。
         for (const name of ['blink','leftEar','rightEar','rightArm','leftArm','tilt','sway','nod']) {
-          p[name] *= 1 - delta.active;
+          p[name] *= 1 - focus;
         }
       }
       for (const key of Object.keys(p)) {
@@ -1004,10 +1188,20 @@ const bunnyLife = (() => {
   // 手机熄屏、切后台或弹出扭蛋机时停止待机绘制。两处只运行看得见的一只。
   function tick(now) {
     frame = 0;
-    if (document.hidden || still || covers.some(dialog => dialog.open)) return;
+    if (document.hidden || away || still || covers.some(dialog => dialog.open)) return;
     const actor = actors.get(boutique.open ? 'preview-bunny' : 'home-bunny');
     if (!actor?.ready || !actor.visible) return;
     if (boutique.open && (boutique.dataset.panel === 'gacha' || boutique.classList.contains('drawing'))) return;
+    // 手机锁屏或浏览器挂起之后，从可见时重新等待。
+    if (lastFrame && now - lastFrame > 1600) pauseIdle();
+    lastFrame = now;
+    if (now >= quiet.due && !actor.cue) {
+      if (fingers.size || isEditing() || (boutique.open && boutique.dataset.panel !== 'closet')) {
+        quiet.postpone(now);
+      } else {
+        actor.cue = quiet.take(now, actor.item.id, new Date().getHours());
+      }
+    }
     const time = (now - actor.start) / 1000;
     const blink = time - actor.rhythm.blink;
     const fast = actor.cue || (blink > -.04 && blink < .61);
@@ -1022,10 +1216,16 @@ const bunnyLife = (() => {
   const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
     for (const entry of entries) {
       const actor = actors.get(entry.target.id);
-      if (actor) actor.visible = entry.isIntersecting;
+      if (!actor) continue;
+      const visible = entry.isIntersecting && entry.intersectionRatio >= .52;
+      if (actor.visible !== visible) {
+        actor.visible = visible;
+        if (actor.cue?.idle) actor.cue = null;
+        postpone();
+      }
     }
     wake();
-  }) : null;
+  }, { threshold: [0,.52] }) : null;
 
   function createActor(id) {
     const root = document.getElementById(id);
@@ -1041,8 +1241,7 @@ const bunnyLife = (() => {
     root.appendChild(layer);
     const actor = {
       root, ctx, visible: !observer, last: 0, ready: false, targets: {},
-      idleIndex: 0, next: performance.now() + 6000,
-      start: performance.now(), rhythm: { blink: 2.47, flick: 1.29, stretch: 6.4, side: -1 }
+      start: performance.now(), rhythm: { blink: 2.47, flick: 4.3, stretch: 9.4, side: -1 }
     };
     actors.set(id, actor);
     observer?.observe(root);
@@ -1076,6 +1275,7 @@ const bunnyLife = (() => {
     if (typeof Path2D === 'undefined') return;
     const actor=actors.get(id)||createActor(id);
     if (!actor) return;
+    postpone();
     if (actor.item?.id !== item.id) actor.cue = null;
     actor.ready=false;
     const ticket=actor.ticket={start:performance.now(),outfit:item.id};
@@ -1108,12 +1308,12 @@ const bunnyLife = (() => {
   }
 
   function syncMotion() {
+    if (still !== reduced.matches) pauseIdle();
     still = reduced.matches;
     // 当换装和系统设置同时发生时，两处画布可能在不同一帧准备好。逐只核对显示状态。
     for (const actor of actors.values()) {
       if (!actor.ready || actor.root.classList.contains('is-still') === still) continue;
       actor.cue = null;
-      actor.next = performance.now() + 6000;
       display(actor, performance.now());
       show(actor);
     }
@@ -1127,19 +1327,24 @@ const bunnyLife = (() => {
     motionTimer = setTimeout(syncMotion, 100);
   });
   function resume() {
+    pauseIdle();
     if (!document.hidden) syncMotion();
   }
   document.addEventListener('visibilitychange', resume);
-  window.addEventListener('pageshow', resume);
-  const dialogs = new MutationObserver(syncMotion);
+  window.addEventListener('pageshow', () => { away = false; resume(); });
+  const dialogs = new MutationObserver(() => { pauseIdle(); syncMotion(); });
   dialogs.observe(boutique, { attributes: true, attributeFilter: ['open','data-panel','class'] });
   for (const modal of covers) dialogs.observe(modal, { attributes: true, attributeFilter: ['open'] });
   function hit(id,x,y) {
-    const targets=actors.get(id)?.targets;
+    const actor = actors.get(id);
+    const targets = actor?.targets;
     if (!targets) return null;
+    // 擦汗、掖头纱时爪子会经过脸边。额头仍然可以摸，手中的小物只在贴近脸时缩小热区。
+    const face = actor.cue?.idle && x >= .35 && x <= .64 && y > .21 && y < .495;
     for (const key of ['weight','hello']) {
-      const center=targets[key];
-      const radius = key === 'weight' ? 82 : 70;
+      if (face && key === 'hello') continue;
+      const center = targets[key];
+      const radius = key === 'weight' ? (face ? 42 : 82) : 70;
       if (center && Math.hypot(center[0]-x*SIZE,center[1]-y*SIZE) < radius) return key;
     }
     return null;

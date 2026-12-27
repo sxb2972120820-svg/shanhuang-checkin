@@ -596,7 +596,7 @@ const bunnyTricks = (() => {
 
   function straw(ctx, p) {
     const contact = p.sip;
-    const x = mix(-38,p.strawX ?? -38,contact);
+    const x = mix(-38 + p.flap,p.strawX ?? -38,contact);
     const dip = 21 * ramp(p.detail,.28,.69);
     const y = mix(-62 + dip,p.strawY ?? -62,contact);
     const midX = mix(-17,x*.57,contact);
@@ -610,6 +610,7 @@ const bunnyTricks = (() => {
     const heart = p.detail;
     ctx.save();
     ctx.translate(9*heart,-28);
+    if (p.breath) ctx.transform(1,0,-1.08*p.breath,1-.26*p.breath,0,0);
     for (const sign of [-1,1]) {
       const y = -20 - heart * 10;
       const w = 4 * Math.sin(p.time * 3.9) * heart;
@@ -632,8 +633,8 @@ const bunnyTricks = (() => {
       draw(ctx,part);
       ctx.restore();
     };
-    const moving = () => layer(suit.moving);
-    const detail = () => layer(suit.detail);
+    const moving = () => bunnyDaydream.piece(ctx, id, p, () => layer(suit.moving));
+    const detail = () => bunnyDaydream.piece(ctx, id, p, () => layer(suit.detail), true);
     function hinge(x,y,angle,part = moving,sx = 1,sy = 1) {
       at(ctx,x,y,angle,()=>{ ctx.translate(-x,-y); part(); },1,sx,sy);
     }
@@ -867,6 +868,7 @@ const bunnyTricks = (() => {
       default:
         break;
     }
+    if (p.glass || p.lamp) bunnyDaydream.propLight(ctx, p);
     ctx.restore();
   }
 

@@ -445,6 +445,7 @@ dialog::backdrop {
 
 .capsule {
   position: absolute;
+  pointer-events: none;
   width: 58px;
   height: 58px;
   border-radius: 50%;

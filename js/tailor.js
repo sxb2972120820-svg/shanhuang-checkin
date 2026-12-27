@@ -316,7 +316,7 @@ const tailor = (() => {
           const { joint: name, fabric, trim } = part.dataset;
           if (fabric) {
             parts.forearm = lowerSleeve(fabric, trim, item.id === 'artist');
-            if (item.id === 'cocoa' || item.id === 'teddy') parts.support = supportingSleeve(fabric, trim);
+            parts.support = supportingSleeve(fabric, trim);
           }
           parts[name] = (parts[name] || '') + part.innerHTML;
           part.remove();
