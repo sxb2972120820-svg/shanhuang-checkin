@@ -146,10 +146,28 @@ const tailor = (() => {
   // 静态缩略图保留原有绘制顺序。试穿时让袖子、长裤和耳饰随相应关节移动。
   const piece = (joint, shapes) => `<g data-joint="${joint}">${shapes}</g>`;
   const sleeves = (color, type, trim, detail = '') =>
-    `<g data-joint="arms"${type === 'long' ? ' data-fabric="' + color + '" data-trim="' + trim + '"' : ''}>` +
+    `<g data-joint="arms" data-shape="${type}" data-color="${color}" data-edge="${trim}"${type === 'long' ? ' data-fabric="' + color + '" data-trim="' + trim + '"' : ''}>` +
     sleeveShape(color, type, trim) + detail + '</g>';
 
   // 长袖弯肘时，前臂和袖口单独随腕部运动，上臂保留原来的肩线。
+  // 休息时手臂会转到胸前。接肩的这一截与袖身、袖口取自同一种布料。
+  function bentSleeve(color, type, trim, striped) {
+    const shade = edge(color);
+    if (type === 'puff') {
+      return path('M-15-11C-5-24 17-13 20 0C32 4 35 24 24 32Q28 42 9 50Q-11 56-21 40C-32 36-34 17-25 10Q-24-3-15-11Z',color) +
+        line('M-15 0Q-23 11-16 22M-9 28L-5 35M11 20L8 34',shade,2.4) +
+        line('M-10-6Q-16 1-16 6','#fff9ec',4) +
+        path('M-21 37Q0 43 22 36L20 49Q-1 55-19 48Z',trim,edge(trim),3);
+    }
+    const tee = type === 'tee';
+    return path('M-22 4C-22-24 21-24 23 4L27 44Q10 55-21 50Z',color) +
+      patch('M14-3Q25 1 23 15L24 46L10 48Q16 29 14-3Z',shade,.18) +
+      line('M-12-1Q-16 7-13 22','#ffffffab',4) +
+      (striped ? line('M-21 9Q0 20 21 9M-19 23Q0 34 22 23','#557ccb',6) : '') +
+      (tee ? path('M-25 31Q-3 37 26 30L27 42Q1 50-24 43Z',trim,edge(trim),3.1) :
+        line('M-18 31L-6 36M21 24L10 32',shade,2.4));
+  }
+
   function lowerSleeve(color, trim, striped) {
     return path('M357 345Q365 338 380 342L398 338Q418 347 418 371Q395 394 365 388C345 383 341 359 357 345Z',color,edge(color),3.5) +
       patch('M351 371Q378 385 408 363L415 373Q387 395 362 386Z',edge(color),.19) +
@@ -257,10 +275,10 @@ const tailor = (() => {
   function socks(color = 'ivory', trim = 'pink', tall = false) {
     const L = tall ? 496 : 545;
     const R = tall ? 494 : 539;
-    return path(`M245 ${L}Q267 ${L + 7} 300 ${L + 3}L282 590L240 583Q250 565 245 ${L}Z
+    return piece('socks', path(`M245 ${L}Q267 ${L + 7} 300 ${L + 3}L282 590L240 583Q250 565 245 ${L}Z
       M${tall ? 314 : 333} ${R}L${tall ? 375 : 382} ${R - 10}Q378 529 392 580L353 593Z`, color, edge(color), 3.5) +
       path(`M243 ${L}Q272 ${L + 8} 301 ${L + 2}L298 ${L + 14}Q267 ${L + 19} 243 ${L + 12}Z
-      M${tall ? 314 : 333} ${R - 1}l${tall ? 61 : 49} -12l2 13l-${tall ? 58 : 48} 11Z`, trim, edge(trim), 3);
+      M${tall ? 314 : 333} ${R - 1}l${tall ? 61 : 49} -12l2 13l-${tall ? 58 : 48} 11Z`, trim, edge(trim), 3));
   }
 
   function shoes(color, trim = 'ivory', mode = 'flat') {
@@ -314,6 +332,9 @@ const tailor = (() => {
         group.innerHTML = shapes || '';
         for (const part of group.querySelectorAll('[data-joint]')) {
           const { joint: name, fabric, trim } = part.dataset;
+          if (part.dataset.shape && part.dataset.shape !== 'none') {
+            parts.upper = bentSleeve(part.dataset.color,part.dataset.shape,part.dataset.edge,item.id === 'artist');
+          }
           if (fabric) {
             parts.forearm = lowerSleeve(fabric, trim, item.id === 'artist');
             parts.support = supportingSleeve(fabric, trim);
@@ -323,6 +344,7 @@ const tailor = (() => {
         }
         return group.innerHTML;
       }
+      parts.feet = separate(feet);
       parts.body = separate(body);
       parts.ears = separate(ears);
       return { parts, defs: fabrics() };

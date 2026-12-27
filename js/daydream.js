@@ -13,15 +13,19 @@ const bunnyDaydream = (() => {
 
   // 首页和衣橱共用一次等待。操作后要重新安静一会儿，换装不会缩短两次动作的间隔。
   function schedule(random = Math.random) {
-    let due = Infinity, nextAllowed = 0, lastOutfit, lastKind, lastQuiet;
+    let due = Infinity, nextAllowed = 0, nextRest = 0, lastOutfit, lastKind, lastQuiet;
     function postpone(now) {
       due = Math.max(nextAllowed, now + 15000 + random() * 8000);
     }
-    function take(now, outfit, hour) {
+    function take(now, outfit, hour, home = false, done = false) {
       if (now < due) return null;
-      let kind = 'daydream';
-      if (outfit === lastOutfit && lastKind === 'daydream') {
+      let kind = 'daydream', activity;
+      if (home && done && now >= nextRest) {
+        kind = 'recess';
+        activity = bunnyRecess.choose(outfit,hour,random);
+      } else if (outfit === lastOutfit && lastKind === 'daydream') {
         const options = ['scratch', 'crown', 'wind', 'catch'];
+        if (home && !done) options.push('warmup');
         if (hour < 6 || hour >= 21) options.push('doze', 'doze');
         const choices = options.filter(item =>
           item !== lastQuiet &&
@@ -34,11 +38,20 @@ const bunnyDaydream = (() => {
       lastOutfit = outfit;
       const speed = .96 + random() * .08;
       // 自然收势后至少空出 45 秒。离屏期间不排队，回来也不补播。
-      nextAllowed = now + 3300 / speed + 45000 + random() * 30000;
+      const longer = kind === 'recess';
+      const finish = now + (longer ? bunnyRecess.duration*1000 : 3300) / speed;
+      nextAllowed = finish + 45000 + random() * 30000;
+      // 不增加待机动作的总频率。每次坐完至少隔三分钟，中间保留原来的穿搭小习惯。
+      if (longer) nextRest = finish + 180000 + random() * 45000;
       due = nextAllowed;
-      return { kind, speed, side: random() < .5 ? -1 : 1, start: now, outfit, idle: true };
+      return { kind, activity, speed, side: random() < .5 ? -1 : 1, start: now, outfit, idle: true };
     }
-    return { postpone, take, get due() { return due; } };
+    function defer(ms) {
+      due += ms;
+      nextAllowed += ms;
+      nextRest += ms;
+    }
+    return { postpone, take, get due() { return due; }, defer };
   }
 
   // 先看、再动、稍停，再把手放回去。耳尖、袖口和小物各有自己的延迟。

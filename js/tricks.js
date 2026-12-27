@@ -609,6 +609,7 @@ const bunnyTricks = (() => {
   function steam(ctx, p) {
     const heart = p.detail;
     ctx.save();
+    ctx.globalAlpha *= 1 - p.sip;
     ctx.translate(9*heart,-28);
     if (p.breath) ctx.transform(1,0,-1.08*p.breath,1-.26*p.breath,0,0);
     for (const sign of [-1,1]) {
@@ -640,7 +641,16 @@ const bunnyTricks = (() => {
     }
 
     if (id === 'peach') straw(ctx,p);
-    if (id === 'soda') hinge(9,-26,p.turn);
+    if (id === 'soda') {
+      if (p.drink) {
+        // 杯子转向嘴边时，软管的另一头留在杯盖内。
+        const x = mix(37.8,p.strawX ?? 37.8,p.drink);
+        const y = mix(-62.8,p.strawY ?? -62.8,p.drink);
+        const d = `M9-26L${mix(22,x*.47,p.drink)} ${mix(-60,y+5,p.drink)}L${x} ${y}`;
+        shape(ctx,d,null,'#9b5361',11);
+        shape(ctx,d,null,'#ffacc4',6);
+      } else hinge(9,-26,p.turn);
+    }
     if (id === 'artist') painting(ctx,p,moving);
     if (id === 'honey' && u > 0) {
       const depth = u * (28 + 9 * p.bob);

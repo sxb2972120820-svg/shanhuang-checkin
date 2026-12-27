@@ -1,0 +1,682 @@
+/* 珊皇炼体阁 · 小兔下班后的生活
+   只在今天已打卡的首页偶遇。凳面、衣摆和两条腿分别取样，坐稳才让脚尖离地。
+   使用原画 627 × 627 坐标，不读写打卡或衣橱。 */
+const bunnyRecess = (() => {
+  'use strict';
+  const duration = 13.2;
+  const rad = Math.PI / 180;
+  const clamp = x => Math.max(0, Math.min(1,x));
+  const ease = x => (x = clamp(x), x*x*(3-2*x));
+  const ramp = (x,a,b) => ease((x-a)/(b-a));
+  const mix = (a,b,k) => a + (b-a)*k;
+  const drop = 52;
+  const sitY = p => drop * p.seat + p.press;
+  // 版型、下摆、坐姿收省量、下摆放量、上臂、前臂、小物的角度、白天常做的事、摆幅与节奏（%）。
+  // 运动装和原装的粉哑铃在原画手里，由整条手臂承重。
+  const looks = {
+    original: ['fur',   0,  0,  0, 19,  0,  0, 'water', 95, 100],
+    berry:    ['frill',505, 34, 10, 42, 17,  5, 'rest', 87,  97],
+    mint:     ['short',493, 35,  5, 22,  0,  0, 'water', 98, 100],
+    daisy:    ['frill',505, 34,  9, 34, 22, 14, 'rest', 90,  99],
+    ocean:    ['pleat',487, 31, 13, 46, 17, -3, 'rest', 83,  94],
+    lilac:    ['frill',510, 34, 14, 42, 24, 16, 'towel', 99,  96],
+    peach:    ['short',493, 34,  4, 41, 21,  1, 'tea', 81,  97],
+    cocoa:    ['pleat',487, 30, 12, 49, 28,-11, 'rest', 75,  95],
+    cherry:   ['frill',504, 33,  9, 31, 15, -1, 'rest', 85,  98],
+    tennis:   ['pleat',487, 30, 13, 23,  0,  0, 'towel', 94, 100],
+    dance:    ['pants',423,  0,  0, 18,  0,  0, 'water', 92,  98],
+    snow:     ['pants',423,  0,  0, 18,  0,  0, 'water', 62,  86],
+    sprint:   ['pants',423,  0,  0, 21,  0,  0, 'towel', 97, 101],
+    skate:    ['pleat',487, 31, 11, 20,  0,  0, 'water', 68,  89],
+    denim:    ['denim',489, 30,  9, 57, 38, -7, 'rest', 80,  93],
+    rain:     ['coat', 501, 37, 12, 50, 25, -6, 'rest', 69,  90],
+    matcha:   ['frill',505, 32, 10, 42, 15,  0, 'tea', 82,  96],
+    mail:     ['pleat',489, 31, 10, 52, 33,-12, 'rest', 76,  94],
+    artist:   ['apron',493, 32,  6, 44, 22, 11, 'towel', 84,  97],
+    teddy:    ['short',493, 35,  6, 60, 36,-12, 'hug', 79,  95],
+    rose:     ['gown', 571, 56, 16, 36, 22, 16, 'rest', 63,  91],
+    violet:   ['petal',502, 32, 12, 42, 12,  7, 'rest', 91,  96],
+    honey:    ['frill',505, 32, 10, 52, 24, -4, 'rest', 84,  98],
+    lagoon:   ['shell',558, 51, 13, 41, 20,  3, 'rest', 64,  94],
+    moon:     ['gown', 571, 54, 14, 43, 18, 10, 'rest', 60,  90],
+    soda:     ['short',493, 34,  6, 41, 15,  1, 'tea', 88,  99],
+    rock:     ['pleat',489, 32, 10, 54, 36, 17, 'towel', 80,  95],
+    cloud:    ['pants',423,  0,  0, 60, 28,-12, 'nap', 74,  91],
+    holly:    ['frill',513, 35, 11, 49, 25, -3, 'rest', 72,  93],
+    spell:    ['frill',505, 33, 11, 47, 25, 20, 'rest', 78,  92],
+    lily:     ['gown', 571, 55, 15, 35, 17, 11, 'rest', 61,  92]
+  };
+  function choose(id, hour, random) {
+    const usual = looks[id]?.[7] || 'rest';
+    if (usual === 'nap' || ((hour < 5 || hour >= 21) && random() < .68)) return 'nap';
+    // 汽水、抹茶和奶茶都用自己手里的杯子。礼服、花束和玩具保留在手上。
+    if (usual === 'tea' || usual === 'hug') return usual;
+    if (usual === 'rest') return random() < .17 ? 'towel' : 'rest';
+    return random() < .72 ? usual : (usual === 'water' ? 'towel' : 'water');
+  }
+
+  // 三次缓入缓出连接各个支撑姿势，左右脚落地时间错开。
+  function pose(id, t, p, activity, side = 1) {
+    if (t <= 0 || t >= duration) return;
+    const look = looks[id] || looks.original;
+    const mode = activity || look[7];
+    const at = (a,b,c,d) => ramp(t,a,b) * (1 - ramp(t,c,d));
+    const close = (a,b,c,d,smile=.88) => {
+      const amount = at(a,b,c,d);
+      p.blink = Math.max(p.blink, amount);
+      p.smile = Math.max(p.smile, smile*amount);
+    };
+    const glance = at(.12,.64,1.58,2.47);
+    const lean = at(1.26,2.16,2.44,3.46) + at(9.51,10.43,10.74,11.81);
+    const seat = at(1.64,3.02,10.45,11.85);
+    const settle = at(2.62,3.05,3.12,3.64);
+    const lap = at(1.78,3.21,10.57,12.01);
+    const seated = at(2.95,4.03,9.03,10.25);
+    const relax = at(2.97,4.09,8.82,10.13);
+    const ready = at(.35,1.69,11.31,12.74);
+    const slow = at(.56,2.93,9.62,12.57);
+    const breathe = Math.sin(t*1.72 - 1.48);
+    const sleepy = mode === 'nap';
+    const cuddle = (mode === 'hug' || (sleepy && (id === 'teddy' || id === 'cloud')));
+    const pause = at(3.65,4.98,7.82,9.13);
+    const recover = at(10.06,10.61,10.72,11.31);
+    const lag = at(2.81,3.26,3.34,3.87) - .68*at(11.27,11.89,12.05,12.66);
+
+    p.recess = p.day = at(0,.37,12.77,13.18);
+    p.stool = at(.49,1.71,11.69,12.91);
+    p.seat = seat;
+    p.press = 3.4*settle + 2.1*recover;
+    p.lap = lap;
+    p.rise = -1.8*at(.41,.85,1.04,1.83) - 1.72*at(11.23,11.88,12.02,12.56);
+    p.sway = .97*glance - .54*lean + .4*seated*breathe;
+    p.torso = 1.79*glance - 1.92*lean + .67*seated*breathe;
+    p.tilt = -5.3*glance + 1.75*settle + 1.26*seated*breathe + 2.1*recover;
+    p.nod = 3.2*glance + 5.25*lean + 1.86*lag - 2.5*relax;
+    p.leftEar = -6.3*glance - 5.9*lag - 3.1*lean - 3.7*seated;
+    p.rightEar = 2.85*glance + 6.3*lag + 4.6*lean + 4.7*seated;
+    p.lookX = -2.65*at(.03,.37,1.26,1.98);
+    p.lookY = 1.8*at(.18,.57,1.72,2.46) + 1.95*at(9.54,10.07,10.69,11.24);
+    p.hum = Math.max(at(.2,.56,2.28,3.03),at(9.57,10.06,11.21,11.91));
+    p.blush = .43*seat;
+    close(1.63,1.78,1.85,2.04,.43);
+    close(2.7,3.04,3.46,3.88);
+    close(10.33,10.56,10.71,11.01,.43);
+    close(11.67,11.95,12.17,12.46);
+
+    // 双脚在重心落上软垫后才离地。轻摆两次，后一次的幅度自然减小。
+    const lift = (lead) => at(2.89+lead,3.81+lead,9.23+lead,10.23+lead);
+    // 雪靴和轮滑鞋有分量，趾尖回摆得慢些；困了以后动作再减半。
+    const weight = look[8] / 100;
+    const rate = look[9] / 100;
+    const swing = (delay) => {
+      const x = t-3.52-delay;
+      if (x <= 0 || x >= 4.73) return 0;
+      return ramp(x,0,.63) * (1-ramp(x,3.29,4.73)) *
+        Math.exp(-.176*x) * Math.sin(x*3.53*rate) * weight * (sleepy ? .49 : 1);
+    };
+    p.hangL = lift(side < 0 ? .17 : 0);
+    p.hangR = lift(side < 0 ? 0 : .17);
+    p.kickL = swing(side < 0 ? .76 : 0);
+    p.kickR = swing(side < 0 ? 0 : .76);
+    const ripple = p.kickL - p.kickR;
+    p.sway += .26*ripple;
+    p.hem = .47*ripple + .89*lag;
+    p.trail = -1.36*ripple - 2.15*lag + 1.66*lean;
+    p.flutter = 2.25*ripple - 4.1*seat + 2*lag;
+    // 左爪先扶凳沿，坐稳后再叠到膝头。手背、袖筒和袖口使用同一肘部。
+    p.leftArm = -60*ready - 2.7*lean + 3.2*seated;
+    p.elbow = -48*ready - 54*relax - 2.2*ripple;
+    p.wave = 13*ready - 41*relax;
+    p.front = ramp(ready,.005,.47);
+    p.fist = ramp(ready,.03,.9);
+    // 装着饮品的杯口保持接近水平，花束和魔杖略微向外倾。
+    const sports = look[5] === 0;
+    if (sports) {
+      p.rightArm = look[4]*slow - 5*lean + 1.5*lag + .7*ripple;
+    } else {
+      const tilt = (look[6] + .9*breathe)*slow;
+      const upper = 10 + (Math.min(look[4],39)-10)*slow - 6*lean;
+      const lower = (look[5]+7)*slow + 10*(1-slow) - 5*lean + 1.3*lag;
+      const hold = (a,b,r) => {
+        p.rightArm = a-10;
+        p.fold = b-a;
+        p.pull = 12*ramp(-p.fold,27,105);
+        p.roll = r - .3*p.rightArm;
+      };
+      hold(upper,lower,tilt);
+      if (cuddle) {
+        hold(mix(upper,53,pause),mix(lower,-121,pause),mix(tilt,-10,pause));
+        p.toyY = -1.3*pause*breathe;
+      } else if (mode === 'tea') {
+        const sip = at(4.13,5.59,6.63,8.16);
+        const drink = at(5.16,5.65,6.65,7.08);
+        const target = id === 'peach' ? [37,-95,10] : id === 'soda' ? [45,-112,-5] : [76,-91,-14];
+        hold(mix(upper,target[0],sip),mix(lower,target[1],sip),mix(tilt,target[2],sip));
+        p.sip = drink;
+        if (id === 'soda') p.drink = drink;
+        if (id === 'matcha') {
+          p.pull *= 1-.83*sip;
+          p.nod += 5.6*sip;
+        }
+        p.detail = id === 'peach' ? sip : 0;
+        p.lookX += 2.6*at(3.54,3.92,4.67,5.09);
+        p.lookY += 1.1*at(3.63,4.05,4.67,5.07);
+        p.tilt += 3.4*sip;
+        p.nod += 3.8*sip - 2.35*at(5.86,6.21,6.36,6.75);
+        close(5.01,5.51,6.71,7.23);
+      }
+    }
+
+    if (mode === 'water') {
+      const grab = at(3.02,4.16,7.66,8.87);
+      const raise = at(4.16,5.61,6.58,7.99);
+      const sip = at(5.22,5.64,6.62,7.16);
+      const gulp = at(5.76,6.06,6.17,6.57);
+      // 带吸管的小水壶，手肘收向胸前，水壶随腕移动。另一只手继续拿哑铃。
+      p.leftArm = mix(p.leftArm, -67+26*raise, grab);
+      p.elbow = mix(p.elbow, -43-129*raise, grab);
+      p.wave = mix(p.wave, 12-63*raise, grab);
+      p.flask = at(3.38,4.14,7.96,8.63);
+      p.drink = raise;
+      p.sip = sip;
+      p.tilt -= 3.1*raise;
+      p.nod += 2.74*raise - 2.2*gulp;
+      p.lookX -= 2.45*at(3.41,3.87,4.68,5.2);
+      p.lookY += 1.7*at(3.46,3.79,4.79,5.2);
+      p.rightEar -= 4.2*gulp;
+      close(5.21,5.62,6.68,7.09);
+    } else if (mode === 'towel') {
+      const take = at(3.14,4.08,7.69,8.83);
+      const dab = at(4,5.29,6.51,7.78);
+      const wipe = at(5.21,5.67,5.85,6.27) - .44*at(6,6.4,6.47,6.93);
+      p.leftArm = mix(p.leftArm, -64+65*dab + 1.8*wipe,take);
+      p.elbow = mix(p.elbow, -23+100*dab + 6*wipe,take);
+      p.wave = mix(p.wave, 13-25*dab + 5*wipe,take);
+      p.towel = at(3.53,4.05,7.81,8.44);
+      p.wipe = dab;
+      p.tilt -= 4.78*dab;
+      p.nod += 4.24*dab - 2.2*wipe;
+      p.leftEar -= 3.8*wipe;
+      p.hum = Math.max(p.hum,dab);
+      p.blush += .34*dab;
+      close(4.74,5.23,6.62,7.1);
+    } else if (sleepy) {
+      const tired = at(3.58,5.15,8.42,9.43);
+      const nod = .56*at(4.68,5.54,5.71,6.37) + at(6.11,7.45,8.04,8.75);
+      const perk = at(8.11,8.62,8.73,9.59);
+      p.elbow -= 17*tired;
+      p.hum = Math.max(p.hum,tired);
+      p.tilt += 5.9*tired + 2.22*nod - 3.3*perk;
+      p.nod += 4.6*tired + 6*nod - 4.6*perk;
+      p.leftEar -= 7.1*nod - 6.6*perk;
+      p.rightEar += 10.7*nod - 3.2*perk;
+      p.rightEar += 5.2*at(8.66,9.09,9.26,9.86);
+      p.blush += .28*perk;
+      p.wave -= 8*tired;
+      p.flap = 7*nod - 3.7*perk;
+      close(3.74,4.73,5.75,6.31,.07);
+      close(5.9,6.71,8.24,8.67,.04);
+      close(8.96,9.1,9.18,9.41,.5);
+    } else if (mode !== 'tea') {
+      const peek = at(3.42,4.26,5.46,6.21);
+      p.lookX += 2.34*peek;
+      p.lookY += 1.77*peek;
+      p.tilt += 4*peek - 3.7*at(5.86,7.16,7.66,8.89);
+      p.nod += 3.12*peek;
+      p.hum = Math.max(p.hum,at(3.79,4.45,5.42,6.38));
+      p.elbow -= (cuddle ? 35 : 9)*pause;
+      p.wave -= 9*pause;
+      p.rightEar += 3.47*peek;
+      if (id === 'violet') p.foldWing = .29*pause;
+      if (id === 'peach' || id === 'lagoon') p.pearl = ripple*2.5;
+      if (id === 'ocean' || id === 'daisy' || id === 'rose' || id === 'lily') p.flap = 3.1*ripple;
+      close(5.63,6.27,7.66,8.19);
+    }
+    if (!sleepy) close(8.62,8.79,8.88,9.12,.48);
+  }
+
+  // 被摸到时只抬头一下。膝盖、杯子和凳子沿着原来的时间继续，避免瞬间弹回站姿。
+  function notice(p, t) {
+    if (t < 0 || t > 1.94) return;
+    const perk = ramp(t,0,.34) * (1-ramp(t,.83,1.89));
+    p.blink *= 1 - perk;
+    p.lookX *= 1 - perk;
+    p.lookY *= 1 - perk;
+    p.nod = mix(p.nod, -2.1, perk*(1-p.sip*.87));
+    p.tilt *= 1 - .7*perk;
+    p.leftEar = mix(p.leftEar,5.7,perk);
+    p.rightEar = mix(p.rightEar,-5,perk);
+    p.blush = mix(p.blush,.91,perk);
+    p.hum = mix(p.hum,.86,perk*(1-p.sip));
+  }
+
+  function colors(ctx,x0,y0,x1,y1,stops) {
+    const gradient = ctx.createLinearGradient(x0,y0,x1,y1);
+    stops.forEach((value,i)=>gradient.addColorStop(i/(stops.length-1),value));
+    return gradient;
+  }
+  function brush(ctx) {
+    function shape(d, fill, outline = '#9d5a47', width = 2.9) {
+      const path = typeof d === 'string' ? new Path2D(d) : d;
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill(path);
+      }
+      if (outline) {
+        ctx.lineWidth = width;
+        ctx.strokeStyle = outline;
+        ctx.stroke(path);
+      }
+      return path;
+    }
+    function oval(x,y,a,b,fill,outline=null,width=2.2) {
+      const d = new Path2D();
+      d.ellipse(x,y,a,b,0,0,Math.PI*2);
+      return shape(d,fill,outline,width);
+    }
+    const stroke = (d,color,w) => shape(d,null,color,w);
+    return { shape, oval, stroke };
+  }
+
+  // 奶油色软凳。脚架的落点固定在草地上，凳垫只在承重的一刻压下去。
+  function stool(ctx,p) {
+    const open = p.stool;
+    if (!open) return;
+    ctx.save();
+    const { shape, oval, stroke } = brush(ctx);
+    ctx.globalAlpha *= ramp(open,.02,.76);
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.translate(308-66*(1-open),609-12*(1-open));
+    ctx.scale(.8+.2*open,.83+.17*open);
+    const shade = ctx.createRadialGradient(0,0,1,0,0,156);
+    shade.addColorStop(0,'#6b39376e');
+    shade.addColorStop(.7,'#88473f42');
+    shade.addColorStop(1,'#78383800');
+    ctx.save();
+    ctx.scale(1,.128);
+    oval(0,0,156,156,shade);
+    ctx.restore();
+    for (const side of [-1,1]) {
+      ctx.save();
+      ctx.scale(side,1);
+      // 后脚稍短，退入坐垫下的阴影。
+      shape('M70-121L88-119L95-20Q85-14 77-19Z','#d89970','#9e5b44');
+      ctx.restore();
+    }
+    shape('M-111-119H111L101-76Q1-94-101-76Z',
+      colors(ctx,0,-116,0,-76,['#a9654b','#ecc094','#fcdcb6']),'#9e604d',3);
+    for (const side of [-1,1]) {
+      ctx.save();
+      ctx.scale(side,1);
+      oval(112,0,21,5.5,'#71333937');
+      const wood = colors(ctx,87,-64,119,-57,['#c37f58','#f4bc88','#ffdfaf','#f4bb8d']);
+      shape('M79-110Q90-118 108-112L124-4Q123 4 104 2Q100 0 99-6Z',wood,'#955641',3.2);
+      stroke('M105-81Q108-60 111-47M113-33L115-17','#fff3cf',3.3);
+      shape('M98-14Q112-11 122-15L124-4Q123 4 104 2Q100 0 99-6Z','#ef9b93','#a65b50',2.2);
+      oval(97,-87,4.6,4.6,'#ffe3ad','#b06d49',2);
+      ctx.restore();
+    }
+    shape('M-123-132Q0-155 123-132L122-111Q121-99 111-97Q0-84-111-97Q-122-98-123-111Z',
+      colors(ctx,0,-123,0,-90,['#ca7955','#ffcb95','#ffdfa7']),'#94523f',3.2);
+    stroke('M-111-104Q-2-92 109-104','#fff1ca',3.1);
+    ctx.translate(0,.7*p.press);
+    const cushion = colors(ctx,0,-152,0,-102,['#fff9e6','#fff3cd','#ffdeb4','#f2a686']);
+    shape('M-131-130C-132-151-69-156 0-156C64-156 132-152 131-130L131-122Q131-107 113-106Q0-94-113-106Q-132-108-131-122Z',
+      cushion,'#ac6152',3.6);
+    oval(0,-132,127,20,colors(ctx,-105,-146,128,-116,['#fff5dc','#fffbea','#ffefce']),'#efc297',2.4);
+    stroke('M-121-133Q-118-140-94-142M85-143Q108-141 116-136','#fff',4);
+    // 兔子身下的接触阴影，随重心移动和衣摆沉降。
+    oval(p.sway*3,-130,73+27*p.seat,11+5*p.seat,'rgba(131,65,57,'+(.07+.22*p.seat)+')');
+    ctx.setLineDash([3,6]);
+    stroke('M-125-119Q-112-106 0-106Q112-106 125-119','#fffce4',2.2);
+    ctx.setLineDash([]);
+    for (const side of [-1,1]) {
+      ctx.save();
+      ctx.translate(side*113,-121);
+      shape('M0 7C-17-2-7-14 0-7C6-15 17-3 0 7Z','#ffb0b5','#b86663',1.9);
+      oval(-3.2,-4.4,1.8,1.4,'#fff9ef');
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // 下班的小用品。坐下后从凳边拿起，抓握点取自左腕；方向不随翻腕倒置。
+  function hand(ctx,p,angle,targets,scale,pad) {
+    if (!p.flask && !p.towel) return;
+    ctx.save();
+    ctx.lineCap = ctx.lineJoin = 'round';
+    const { shape, oval, stroke } = brush(ctx);
+    const a = angle*rad;
+    ctx.translate(184+23*Math.sin(a),279-23*Math.cos(a));
+    const m = ctx.getTransform();
+    ctx.rotate(-Math.atan2(m.b,m.a));
+    if (p.flask) {
+      ctx.globalAlpha *= ramp(p.flask,.04,.72);
+      ctx.translate(-5,1);
+      ctx.rotate((-8 + p.drink*11)*rad);
+      ctx.scale(.8+.2*p.flask,.8+.2*p.flask);
+      const inverse = ctx.getTransform().inverse();
+      const x = (targets.mouth[0]+pad)*scale, y = (targets.mouth[1]+pad)*scale;
+      const contact = ramp(p.sip,0,.96);
+      const tipX = mix(21,inverse.a*x+inverse.c*y+inverse.e,contact);
+      const tipY = mix(-68,inverse.b*x+inverse.d*y+inverse.f,contact);
+      const straw = new Path2D();
+      straw.moveTo(3,-42);
+      straw.lineTo(3,-54);
+      straw.quadraticCurveTo(3,-60,tipX,tipY);
+      stroke(straw,'#975963',9);
+      stroke(straw,'#ffb9bd',5.5);
+      stroke('M20-24Q40-23 34-5Q33 4 22 8','#955663',8.2);
+      stroke('M20-24Q40-23 34-5Q33 4 22 8','#ffbfc6',4.3);
+      shape('M-23-32Q-25-24-26-12L-25 20Q-25 29-13 30H15Q26 30 26 18L25-16Q25-27 20-32Z',
+        colors(ctx,-26,2,26,2,['#88cece','#d9fff0','#a5ebe5','#8cd4d5']),'#558c90',3);
+      shape('M-23-43Q-22-48-12-48H15Q23-48 24-41L25-31Q1-27-25-31Z',
+        colors(ctx,-24,-39,24,-39,['#f699ac','#ffdae0','#ff8ca5']),'#a45666',3);
+      stroke('M-18-41H-9M-17-22L-17-8','#fff',3.8);
+      oval(1,2,16,16,'#fff5d8','#fffae6',2.2);
+      shape('M1 11C-18-1-6-13 1-5C9-14 19-1 1 11Z','#ff91a5','#c36071',2);
+      oval(-2,-4,1.7,1.3,'#fff9df');
+      // 手指压在水壶前面。
+      shape('M-32-4Q-32-17-21-14Q-13-13-14-4Q-14 6-24 10Q-32 9-32-4Z','#fff9f2','#b47260',2.2);
+    }
+    if (p.towel) {
+      ctx.globalAlpha *= ramp(p.towel,.02,.74);
+      ctx.rotate((-16+34*p.wipe)*rad);
+      const towel = colors(ctx,-22,-9,21,5,['#f5b39d','#fffde5','#fff4d3','#ffd7af']);
+      shape('M-18-13Q-23 12-43 41Q-38 52-16 56Q-9 38 9 22L21 7Z',towel,'#ab6854',2.6);
+      stroke('M-36 37Q-29 46-17 46','#ed9c97',4);
+      shape('M-22-18Q-16-34 7-33Q25-34 28-15Q26-2 23 15Q18 24-1 20L-21 15Q-30 12-22-18Z',
+        colors(ctx,0,-31,0,20,['#fffdf0','#fff7dd','#ffdac3']),'#b36a55',2.7);
+      stroke('M-14-20Q-6-27 6-24','#fff',4.3);
+      stroke('M-21 4Q2 14 21 7','#f59ca5',5);
+      oval(-9,-9,4,4,'#ffabb1');
+      for (const [x,y] of [[-14,-14],[-9,-17],[-4,-14]]) oval(x,y,1.9,2.5,'#ffabb1');
+    }
+    ctx.restore();
+  }
+
+  // 取衣片或毛发的局部。所有长度为原画像素，图集为两倍分辨率。
+  function strip(ctx, part, a, b, side, top=a, bottom=b, width=1, offset=0) {
+    if (!part || b <= a) return;
+    const {x,y,w,h,image,sx=0,sy=0} = part;
+    const ymin = Math.max(a,y), ymax = Math.min(b,y+h);
+    if (ymax <= ymin) return;
+    const xmin = side === 1 ? 308 : x;
+    const xmax = side === -1 ? 308 : x+w;
+    const dy = (bottom-top)/(b-a);
+    ctx.drawImage(image,(sx+xmin-x)*2,(sy+ymin-y)*2,(xmax-xmin)*2,(ymax-ymin)*2,
+      305+(xmin-305)*width+offset,top+(ymin-a)*dy,(xmax-xmin)*width,(ymax-ymin)*dy);
+  }
+  // 膝头从大腿前方转出来时补足圆边。长裤有独立的折线与高光。
+  const trousers = {
+    dance:  ['#43265c','#69407e','#9253a1','#aa74b3'],
+    snow:   ['#46689e','#6997cc','#96d3ff','#b7e0ff'],
+    sprint: ['#2a315a','#46578e','#51639a','#7a8ccc'],
+    cloud:  ['#9164ad','#bf92dd','#d9b2fa','#f4ddff']
+  };
+  function knee(ctx,id,side,x,amount,material) {
+    if (amount <= 0) return;
+    ctx.save();
+    const cloth = trousers[id];
+    ctx.globalAlpha *= ramp(amount,.09,.77);
+    ctx.translate(x,496);
+    ctx.scale(side < 0 ? 1 : -1,1);
+    const { shape, stroke } = brush(ctx);
+    ctx.lineCap = 'round';
+    const tone = cloth || ['#ac7464','#f5cec4','#fff9ef','#fffefd'];
+    const w = cloth ? 31 : 24.5;
+    const d = new Path2D();
+    d.moveTo(-w+1,7);
+    d.bezierCurveTo(-w-2,-16,-w*.66,-29,-4,-28);
+    d.bezierCurveTo(w*.61,-28,w+1,-16,w,4);
+    d.lineTo(w-2,6); d.quadraticCurveTo(0,9,-w+1,7); d.closePath();
+    ctx.save();
+    ctx.clip(d);
+    ctx.scale(side < 0 ? 1 : -1,1);
+    ctx.translate(-x,-496);
+    strip(ctx,material,464,509,side);
+    ctx.restore();
+    const edge = new Path2D();
+    edge.moveTo(-w+1,7);
+    edge.bezierCurveTo(-w-2,-16,-w*.66,-29,-4,-28);
+    edge.bezierCurveTo(w*.61,-28,w+1,-16,w,4);
+    const seam = colors(ctx,0,-9,0,7,[tone[0],tone[0],tone[0]+'00']);
+    stroke(edge,seam,cloth?3.5:1.7);
+    if (cloth) {
+      stroke('M-23-6Q-22-16-10-19','#ffffff85',4.2);
+      stroke('M13 0Q22-4 28-10',tone[0]+'97',2.6);
+    } else {
+      const light=ctx.createRadialGradient(0,-10,2,0,-10,25);
+      light.addColorStop(0,'#ffffff99');
+      light.addColorStop(1,'#fff9f000');
+      shape(d,light,null);
+    }
+    ctx.restore();
+  }
+
+  // 髋部下移、大腿朝前、膝盖遮住大腿。小腿从膝轴独立前后摆动，
+  // 鞋底始终保留厚度，系带、轮子、袜口各跟随自己的关节。
+  function legs(ctx,rabbit,suit,id,p,targets,base,draw,point,scale) {
+    const amount = p.seat;
+    const hip = sitY(p);
+    const avgHang = (p.hangL+p.hangR)*.5;
+    const cut = looks[id]?.[0];
+    const narrow = cut === 'gown' || cut === 'shell';
+    const pointToe = id === 'lilac';
+    const heavy = id === 'skate' || id === 'snow' || id === 'rain';
+    const upper = base ? rabbit.leg : suit.legs;
+    const mid = 496 - 17*avgHang;
+    if (upper) {
+      // 从侧面露出的尾巴仍保持蓬松，随腰移动，触到凳面才向上翘起。
+      const seated = ramp(amount,.08,.89);
+      if (base) {
+        ctx.save();
+        ctx.globalAlpha *= seated;
+        ctx.translate(-3*amount,.69*hip);
+        draw(ctx,rabbit.tuft);
+        ctx.restore();
+      }
+      const waist = base ? 389 : 382;
+      const top = 405+hip;
+      const rim = mix(518,490,seated);
+      const half = mix(111,63.5,ramp(amount,.02,.51));
+      const rounded = ramp(amount,.58,.96);
+      const d = new Path2D();
+      d.moveTo(305-half,waist+hip-1);
+      d.lineTo(305+half,waist+hip-1);
+      d.lineTo(305+half,top);
+      d.quadraticCurveTo(305+half,rim-2,346,rim-1);
+      d.quadraticCurveTo(305,rim+5,264,rim-1);
+      d.quadraticCurveTo(305-half,rim-1,305-half,top);
+      d.closePath();
+      ctx.save();
+      ctx.clip(d);
+      if (seated > 0 && (id==='original' || !base)) {
+        ctx.save();
+        ctx.globalAlpha *= rounded;
+        ctx.fillStyle = base ? '#fff7f0' : trousers[id][2];
+        ctx.fillRect(211,top+1,198,91);
+        ctx.restore();
+      }
+      const joint = 416;
+      strip(ctx,upper,waist,joint+1,0,waist+hip,joint+1+hip);
+      const end = mix(mid+2,513,seated);
+      strip(ctx,upper,joint,499,0,joint+hip,end,1+.018*amount);
+      ctx.restore();
+      if (seated && (id === 'original' || !base)) {
+        ctx.save();
+        ctx.globalAlpha *= rounded;
+        ctx.beginPath();
+        // 裤边用膝盖自身的包边，只有两腿之间需要补画后侧轮廓。
+        if (base) ctx.rect(210,top,198,100);
+        else ctx.rect(281,top+6,52,100);
+        ctx.clip();
+        ctx.strokeStyle = base ? '#b87962' : trousers[id][0];
+        ctx.lineWidth = base ? 1.65 : 3.4;
+        ctx.stroke(d);
+        ctx.restore();
+      }
+    }
+    for (const side of [-1,1]) {
+      const left = side === -1;
+      const hang = left ? p.hangL : p.hangR;
+      const kick = left ? p.kickL : p.kickR;
+      const x = left ? 270 : 347;
+      const angle = ((left ? -6.9 : 10.8) * hang * (narrow ? .65 : 1) + side * (1.7*kick-1.12*amount))*rad;
+      const projected = 1 - hang*.035 - .135*Math.max(0,kick) - .035*Math.max(0,-kick);
+      const y = 496 - (left ? 16.2 : 18.5)*hang - 4.4*kick;
+      const dx = -side * (2.15*amount+(narrow ? 4.1 : 1.6)*hang);
+      ctx.save();
+      ctx.translate(x+dx,y);
+      ctx.rotate(angle);
+      ctx.scale(1,projected);
+      ctx.translate(-x,-496);
+      if (upper) {
+        // 长裤上方由圆膝盖住，裤缝沿外侧收进，避免留下切片的方角。
+        ctx.save();
+        if (!base && trousers[id]) {
+          const fit = ramp(amount,.15,.76);
+          ctx.translate(x,496);
+          ctx.scale(left ? 1 : -1,1);
+          ctx.beginPath();
+          ctx.moveTo(-75,-16);
+          ctx.lineTo(-75+45.2*fit,-2);
+          ctx.lineTo(-75+44*fit,5);
+          ctx.lineTo(-75+36*fit,29);
+          ctx.lineTo(-75,42);
+          ctx.lineTo(-75,132);
+          ctx.lineTo(75,132);
+          ctx.lineTo(75,-16);
+          ctx.clip();
+          ctx.scale(left ? 1 : -1,1);
+          ctx.translate(-x,-496);
+        }
+        strip(ctx,upper,494,627,side);
+        ctx.restore();
+        if (!base) knee(ctx,id,side,x,amount,upper);
+      }
+      if (!base) {
+        if (!trousers[id]) knee(ctx,id,side,x,amount,rabbit.leg);
+        if (left && id === 'sprint') {
+          ctx.save();
+          ctx.globalAlpha *= ramp(amount,.1,.78);
+          ctx.fillStyle = '#2c345d';
+          ctx.fill(new Path2D('M246 541H293L292 551H247Z'));
+          ctx.restore();
+        }
+        draw(ctx,suit.socks,side);
+        // 以脚踝补偿摆腿带来的透视缩短。鞋尖稍晚抬起，落地前摆正。
+        const ankle = left ? 264 : 366;
+        ctx.translate(ankle,566);
+        ctx.scale(1,1/projected);
+        const toe = pointToe ? 8.6*hang - 6.8*kick : heavy ? 1.55*hang - 3*kick : 2.8*hang - 4.75*kick;
+        ctx.rotate(side*toe*rad);
+        ctx.translate(-ankle,-566);
+        draw(ctx,suit.feet,side);
+        draw(ctx,suit.front,side);
+        targets[left ? 'leftShoe' : 'rightShoe'] = point(ctx,left?257:375,590,scale);
+      }
+      ctx.restore();
+    }
+  }
+
+  // 上衣与腰带原位保留。腰下的布料越过膝盖以后再垂落，裙摆在两侧展开。
+  // 每套使用原来的印花、包袋与滚边，按版型分别计算坐姿收省和散开的宽度。
+  function dress(ctx,suit,id,p,draw) {
+    const part = suit.body;
+    if (!part) return;
+    const [cut,end,tuck,spread] = looks[id] || looks.original;
+    if (!p.lap || !tuck) return draw(ctx,part);
+    const progress = p.lap;
+    const belt = cut === 'gown' ? 409 : 402;
+    const span = end-belt;
+    const roll = p.kickL-p.kickR;
+    strip(ctx,part,part.y,belt+.25,0);
+    // 腰头固定，过膝处的褶量最大。横向每道衣褶都与上一道共边。
+    const pitch = cut === 'gown' || cut === 'shell' ? 2.5 : 3;
+    const bands = Math.ceil((end+12-belt)/pitch);
+    let height = belt;
+    for(let i=0;i<bands;i++) {
+      const a = belt+i*pitch, b=a+pitch;
+      const u=(b-belt)/span;
+      const drape = u - Math.sin(2*Math.PI*u)*.057;
+      const next = b - progress*tuck*drape;
+      const width = 1 + progress*spread*.007*ramp(u,0,1.1);
+      const off = (.88*roll + 1.15*p.hem)*progress*u*u;
+      strip(ctx,part,a,b,0,height-.29,next+.29,width,off);
+      height=next;
+    }
+    // 膝头托起衣摆，受力的一侧先起褶。短裤、围裙和礼服的褶线位置不同。
+    const light = ramp(progress,.32,.97);
+    if (!light) return;
+    const { shape, stroke } = brush(ctx);
+    ctx.save();
+    ctx.globalAlpha *= light;
+    ctx.lineCap = 'round';
+    for (const side of [-1,1]) {
+      ctx.save();
+      ctx.translate(305, belt);
+      ctx.scale(side,1);
+      const k = side < 0 ? p.kickL : p.kickR;
+      ctx.translate(0,-1.45*k);
+      if (cut === 'short' || cut === 'apron') {
+        stroke('M15 25Q41 12 58 26','#fff4da76',3.4);
+        stroke('M10 23Q14 33 21 35','#71314450',2.6);
+      } else {
+        const lift = (cut==='gown' || cut==='shell') ? 2.1 : 1;
+        ctx.scale(1,lift);
+        shape('M7 15Q29 8 53 15Q28 10 18 30Z','#7e344219',null);
+        stroke('M25 17Q44 11 62 21','#fffbe051',2.7);
+        if (cut === 'pleat' || cut === 'gown' || cut === 'coat')
+          stroke('M50 23Q57 26 74 41','#6e30362b',2.2);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // 打卡前偶尔抻腕、点脚，替换一次原来的静候动作。
+  function warmup(t,side,p) {
+    const at = (a,b,c,d) => ramp(t,a,b)*(1-ramp(t,c,d));
+    const reach = at(.05,.94,1.94,2.95);
+    const wrist = at(.52,.93,1.12,1.55) - .72*at(1.17,1.65,1.74,2.28);
+    p.leftArm = -18*reach;
+    p.wave = 11*wrist;
+    p.rightArm = 4.2*reach;
+    p.sway = -side*.93*reach;
+    p.nod = 2.2*reach;
+    p.tilt = 2.63*side*reach;
+    p.leftEar = -3.5*reach;
+    p.rightEar = 3.4*reach - 3*wrist;
+    const step = at(.63,1.26,1.54,2.26);
+    if (side < 0) { p.leftStep = 1.62*step; p.leftToe = 4.4*step; }
+    else { p.rightStep = -1.55*step; p.rightToe = -4*step; }
+    p.lookY = 1.67*reach;
+    p.blink = at(1.81,2.03,2.14,2.36);
+    p.smile = .8*p.blink;
+  }
+
+  // 中途点了手里的道具，先收腿、压一下坐垫、再起身。无需等待整段休息结束。
+  function leave(from,p,t) {
+    const down = 1-ramp(t,0,.39);
+    const hip = 1-ramp(t,.27,1.06);
+    const lap = 1-ramp(t,.33,1.14);
+    // 先松嘴再放下杯子，避免收臂时吸管跟着嘴角一路拉长。
+    const release = 1-ramp(t,.035,.245);
+    p.sip *= release;
+    if (!from.flask) p.drink *= release;
+    p.flask *= 1-ramp(t,.31,.61);
+    p.towel *= 1-ramp(t,.4,.68);
+    p.stool = from.stool*(1-ramp(t,.96,1.54));
+    p.seat = from.seat*hip;
+    p.press = from.press*hip + from.seat*2.1*Math.sin(ramp(t,.02,.56)*Math.PI);
+    p.lap = from.lap*lap;
+    p.hangL = from.hangL*down;
+    p.hangR = from.hangR*(1-ramp(t,.05,.44));
+    p.kickL = from.kickL*down;
+    p.kickR = from.kickR*down;
+    p.nod += 3.2*from.seat*Math.sin(ramp(t,.08,.89)*Math.PI);
+    p.recess = Math.max(p.recess,from.recess*(1-ramp(t,.43,1.22)));
+  }
+  return { duration, choose, pose, notice, warmup, leave, sitY, stool, legs, dress, hand };
+})();

@@ -148,6 +148,8 @@ const bunnyLife = (() => {
     }
     cut('leg', [223, 390, 190, 230],
       'M218 423Q298 406 334 418L357 392H410V623H218Z');
+    cut('tuft',[351,389,54,72],
+      'M358 405Q390 382 401 417L402 446L382 458L364 450Z');
     cut('body', [224, 291, 190, 168],
       'M277 307Q302 308 331 308L346 319Q345 346 353 375L366 435Q300 428 218 451V379L258 355Q263 336 268 312Z',
       'M254 340Q266 303 290 294H328Q345 314 353 351L338 361H260Z');
@@ -228,10 +230,12 @@ const bunnyLife = (() => {
   const boxes = {
     prop: [374, 225, 160, 162], moving: [374, 225, 160, 162],
     detail: [374, 225, 160, 162], forearm: [330, 322, 104, 81],
+    upper: [-38,-29,76,98],
     support: [157, 256, 110, 104],
     back: [102, 64, 403, 462], head: [140, 94, 337, 284],
     ears: [95, 0, 431, 239], arms: [142, 240, 309, 173],
     body: [143, 242, 323, 352], legs: [192, 361, 241, 240],
+    socks: [229, 457, 179, 146],
     feet: [185, 439, 252, 197], front: [185, 439, 252, 197]
   };
 
@@ -566,8 +570,9 @@ const bunnyLife = (() => {
     ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
     ctx.clearRect(-PAD, -PAD, VIEW, VIEW);
     ctx.translate(p.travel, p.lift);
+    if (p.stool) bunnyRecess.stool(ctx,p);
     function torso() {
-      ctx.translate(Math.sin(p.sway * RAD) * 190, p.rise);
+      ctx.translate(Math.sin(p.sway * RAD) * 190, p.rise + bunnyRecess.sitY(p));
       turn(ctx, 305, 404, p.torso);
     }
     function neck() {
@@ -599,8 +604,51 @@ const bunnyLife = (() => {
       ctx.lineCap = 'round';
       ctx.stroke(new Path2D(seam));
     }
-    function arm(side) {
+    // 屈肘时，袖窿留在肩上，袖筒的下端跟随肘点旋转。
+    function upperFront(side) {
+      if (!p.recess) return 0;
+      if (side === -1) return between(-p.leftArm,22,53)*p.front;
+      return suit.prop ? between(p.rightArm,4,21) : 0;
+    }
+    function bentArm(side) {
+      const front = upperFront(side);
+      if (!front) return;
+      const left = side === -1;
+      const a = (left ? -11+p.leftArm : 10+p.rightArm)*RAD;
+      const x = left ? 265 : 341, y = left ? 333 : 336;
+      const dx = left ? -44 : 32, dy = left ? -18 : 27;
+      const endX = x + dx*Math.cos(a)-dy*Math.sin(a);
+      const endY = y + dx*Math.sin(a)+dy*Math.cos(a);
+      const startX = left ? 260 : 349, startY = 325;
       ctx.save();
+      ctx.globalAlpha = front;
+      ctx.translate(startX,startY);
+      ctx.rotate(Math.atan2(startX-endX,endY-startY));
+      ctx.scale(1,Math.hypot(endY-startY,endX-startX)/51);
+      if (suit.upper) {
+        if (side>0) ctx.scale(-1,1);
+        draw(ctx,suit.upper);
+      } else {
+        const fur=ctx.createLinearGradient(-20,0,21,0);
+        fur.addColorStop(0,'#f6ccbf');
+        fur.addColorStop(.32,'#fffdfa');
+        fur.addColorStop(.78,'#fff9f5');
+        fur.addColorStop(1,'#efc0bd');
+        ctx.fillStyle=fur;
+        ctx.strokeStyle='#b6755c';
+        ctx.lineWidth=1.62;
+        const arm=new Path2D('M-17-3C-20-25 15-24 16-4L19 52L-18 52Z');
+        ctx.fill(arm);
+        ctx.stroke(new Path2D('M-18 52L-17-3M16-4L19 52'));
+      }
+      ctx.restore();
+    }
+
+    function arm(side) {
+      const foldOver = upperFront(side);
+      if (foldOver >= 1 && suit.upper) return;
+      ctx.save();
+      if (suit.upper) ctx.globalAlpha *= 1-foldOver;
       if (side < 0) {
         turn(ctx, 265, 333, -11 + p.leftArm);
         ctx.save();
@@ -616,6 +664,7 @@ const bunnyLife = (() => {
           if (!suit.support && suit.arms) {
             ctx.save();
             turn(ctx, 265, 333, -11 + p.leftArm);
+            ctx.globalAlpha *= 1-foldOver;
             draw(ctx, suit.arms, -1);
             ctx.restore();
           }
@@ -680,6 +729,7 @@ const bunnyLife = (() => {
       const close = Math.max(between(p.fist, .04, .86), between(p.cradle, .13, .51));
       targets.hello = point(ctx,184+25*Math.sin(angle*RAD),279-25*Math.cos(angle*RAD),s);
       wrist(ctx, 184, 279, angle, rabbit.curl[Math.round(close * 10)]);
+      if (p.flask || p.towel) bunnyRecess.hand(ctx,p,angle,targets,s,PAD);
       wrist(ctx,184,279,-36,rabbit.cuff);
       if (suit.support) {
         before(suit.arms,-1);
@@ -731,7 +781,7 @@ const bunnyLife = (() => {
       turn(ctx, 426, 338, angle - upper - p.fold);
       targets.weight = point(ctx, 449, 316, s);
       if (p.active) targets.tip = point(ctx, 464, 279, s);
-      if (id === 'peach' && p.sip > 0) {
+      if ((id === 'peach' || id === 'soda') && p.sip > 0) {
         const m = ctx.getTransform().inverse();
         const x = (targets.mouth[0] + PAD) * s, y = (targets.mouth[1] + PAD) * s;
         p.strawX = x * m.a + y * m.c + m.e - 449;
@@ -763,6 +813,10 @@ const bunnyLife = (() => {
     }
     // 重心从脚踝到腰传递，鞋底支撑点不随呼吸漂浮。裤腰在身体上方、上衣下方。
     function feet(base) {
+      if (p.seat > 0 || p.hangL || p.hangR) {
+        bunnyRecess.legs(ctx,rabbit,suit,id,p,targets,base,draw,point,s);
+        return;
+      }
       const move = p.leftStep || p.rightStep || p.leftToe || p.rightToe || (id === 'skate' && p.active);
       ctx.save();
       turn(ctx, 309, 598, p.sway);
@@ -778,6 +832,7 @@ const bunnyLife = (() => {
         if (base) draw(ctx, rabbit.leg, side);
         else {
           draw(ctx, suit.legs, side);
+          draw(ctx, suit.socks, side);
           if (side) turn(ctx, left ? 263 : 368, 569, left ? p.leftToe : p.rightToe);
           if ((p.active || p.wheel) && side) {
             const x = left ? 257 : 375;
@@ -800,10 +855,35 @@ const bunnyLife = (() => {
     feet(true);
     ctx.save();
     torso();
+    if (p.seat) {
+      ctx.beginPath();
+      // 后腰在膝盖后收窄，与坐垫上圆弧状的臀部相接。
+      const s = p.seat, below = 451 - 28*s;
+      ctx.moveTo(210,280);
+      ctx.lineTo(416,280);
+      ctx.lineTo(416,394);
+      ctx.lineTo(416-46*s,402);
+      ctx.lineTo(416-51*s,below);
+      ctx.lineTo(210+36*s,below);
+      ctx.lineTo(210+31*s,402);
+      ctx.lineTo(210,394);
+      ctx.clip();
+    }
     draw(ctx, rabbit.body);
     ctx.restore();
     feet(false);
     torso();
+    if (p.recess && !suit.arms) {
+      ctx.save();
+      ctx.globalAlpha *= p.recess;
+      ctx.fillStyle='#fff8f3';
+      ctx.strokeStyle='#b87768';
+      ctx.lineWidth=1.45;
+      const shoulders=new Path2D('M246 334Q246 301 282 300L331 300Q370 306 363 343L344 339Q315 318 267 342Z');
+      ctx.fill(shoulders);
+      ctx.stroke(new Path2D('M246 334Q246 301 282 300'));
+      ctx.restore();
+    }
     arm(-1);
     arm(1);
     draw(ctx, rabbit.neck);
@@ -834,8 +914,10 @@ const bunnyLife = (() => {
     }
     ctx.save();
     if (p.hem) turn(ctx, 305, 345, .69 * p.hem);
-    draw(ctx, suit.body);
+    if (p.lap) bunnyRecess.dress(ctx,suit,id,p,draw);
+    else draw(ctx, suit.body);
     ctx.restore();
+    if (p.recess) { bentArm(-1); bentArm(1); }
     // 嘴角的小奶油在爪子后面，擦过时才消失。
     if (p.day > 0 && p.dab > 0) {
       ctx.save();
@@ -866,6 +948,8 @@ const bunnyLife = (() => {
       leftArm: 0, rightArm: 0, leftEar: 0, rightEar: 0,
       fold: 0, roll: 0, pull: 0, cradle: 0, wink: 0, sip: 0, hum: 0, travel: 0,
       leftStep: 0, rightStep: 0, leftToe: 0, rightToe: 0,
+      recess: 0, stool: 0, seat: 0, press: 0, lap: 0, hangL: 0, hangR: 0,
+      kickL: 0, kickR: 0, flask: 0, towel: 0, drink: 0, wipe: 0,
       day: 0, lookX: 0, lookY: 0, elbow: 0, front: 0, fist: 0, crown: 0, hem: 0,
       flap: 0, pearl: 0, dab: 0, wheel: 0, toyY: 0, heart: 0, foldWing: 0,
       glass: 0, paint: 0, lamp: 0, breath: 0,
@@ -918,11 +1002,19 @@ const bunnyLife = (() => {
   }
 
   // 时间单位为秒，角度单位为度。每个动作都有预备、动作和恢复。
-  function gesture(kind, side, t, outfit) {
+  function gesture(kind, side, t, outfit, activity) {
     const p = neutral();
+    if (kind === 'recess') {
+      bunnyRecess.pose(outfit,t,p,activity,side);
+      return p;
+    }
     if (t < 0 || t > 3.3) return p;
     if (['daydream','scratch','crown','doze','caught'].includes(kind)) {
       bunnyDaydream.pose(kind, outfit, t, p);
+      return p;
+    }
+    if (kind === 'warmup') {
+      bunnyRecess.warmup(t,side,p);
       return p;
     }
     if (kind === 'special') {
@@ -1095,6 +1187,8 @@ const bunnyLife = (() => {
     }
   }
   function onActivity(event) {
+    // WebKit 可能在衣橱合上后才送达缩略图自动滚动的尾帧。
+    if (event.type === 'scroll' && !boutique.open && boutique.contains(event.target)) return;
     if (event.type === 'pointerdown') fingers.add(event.pointerId);
     if (event.type === 'pointerup' || event.type === 'pointercancel') fingers.delete(event.pointerId);
     postpone();
@@ -1115,22 +1209,31 @@ const bunnyLife = (() => {
 
   function motion(actor, now) {
     if (!actor.cue) return neutral();
-    const { kind, side, start, from, outfit } = actor.cue;
-    const t = Math.max(0, (now - start) / 1000) * (actor.cue.speed || 1);
-    const delta = gesture(kind, side, t, outfit);
+    const { kind, side, start, from, outfit, activity, noticed } = actor.cue;
+    const elapsed = Math.max(0, (now - start) / 1000) * (actor.cue.speed || 1);
+    const t = Math.max(0, elapsed - (actor.cue.wait || 0));
+    const delta = gesture(kind, side, t, outfit, activity);
+    if (kind === 'recess') {
+      if (noticed !== undefined) bunnyRecess.notice(delta, (now - noticed)/1000);
+      if (t >= bunnyRecess.duration) actor.cue = null;
+      return delta;
+    }
     if (from) {
       // 中断时从当下的肩、肘、腕角度收回，不能把上一件小物的时间线倒放。
-      const settle = from.day ? .32 + .15 * Math.max(from.front, Math.abs(from.fold) / 180)
+      const seated = from.recess && (from.seat || from.stool);
+      const settle = seated ? .97 : from.day ? .32 + .15 * Math.max(from.front, Math.abs(from.fold) / 180)
         : from.active ? .34 + .17 * Math.max(from.cradle, Math.abs(from.fold) / 180) : .18;
-      const mix = between(t, 0, settle);
+      const mix = between(elapsed, 0, settle);
       if (mix < 1) {
         if (from.active && kind !== 'special') delta.time = from.time;
         for (const key of Object.keys(delta)) {
           if (key !== 'time') delta[key] = from[key] * (1 - mix) + delta[key] * mix;
         }
-      } else actor.cue.from = null;
+      }
+      if (seated) bunnyRecess.leave(from,delta,elapsed);
+      if (elapsed >= (seated ? 1.55 : settle)) actor.cue.from = null;
     }
-    if (t > 3.3 || (kind === 'settle' && t > .51) || (kind === 'caught' && t > 2.13)) actor.cue = null;
+    if (t > 3.3 || (kind === 'settle' && t > .51 && !actor.cue.from) || (kind === 'caught' && t > 2.13)) actor.cue = null;
     return delta;
   }
 
@@ -1141,6 +1244,14 @@ const bunnyLife = (() => {
     const outfit = actor.root.dataset.wearing;
     quiet.postpone(now);
     const cue = actor.cue;
+    if (cue?.kind === 'recess' && ['pet','belly','ear','shy','hello'].includes(kind)) {
+      const age = (now - cue.start) * cue.speed / 1000;
+      if (age < bunnyRecess.duration - 1.88) {
+        if (cue.noticed === undefined || now - cue.noticed > 1250) cue.noticed = now;
+        wake();
+        return;
+      }
+    }
     if (cue?.idle && ['daydream','scratch','doze','crown'].includes(cue.kind)
         && ['pet','belly','ear','shy'].includes(kind)) {
       const age = (now - cue.start) * cue.speed;
@@ -1152,7 +1263,8 @@ const bunnyLife = (() => {
       kind = 'special';
     }
     const from = actor.cue && now - actor.last < 250 ? motion(actor, now) : null;
-    actor.cue = { kind, side, start: now, from, outfit };
+    const wait = from?.recess && (from.stool || from.seat) ? .92 : 0;
+    actor.cue = { kind, side, start: now, from, outfit, wait };
     wake();
   }
 
@@ -1177,7 +1289,7 @@ const bunnyLife = (() => {
       }
     }
     paint(actor.ctx, actor.rabbit, actor.suit, actor.item.id, p, actor.targets);
-    const shadow = p.lift < 0 ? Math.round(100 + p.lift * 1.8) / 100 : 1;
+    const shadow = p.stool ? Math.round((1-.55*p.stool)*20)/20 : p.lift < 0 ? Math.round(100 + p.lift * 1.8) / 100 : 1;
     if (actor.shadow !== shadow) {
       actor.shadow = shadow;
       actor.root.parentElement.style.setProperty('--ground', shadow);
@@ -1192,14 +1304,22 @@ const bunnyLife = (() => {
     const actor = actors.get(boutique.open ? 'preview-bunny' : 'home-bunny');
     if (!actor?.ready || !actor.visible) return;
     if (boutique.open && (boutique.dataset.panel === 'gacha' || boutique.classList.contains('drawing'))) return;
-    // 手机锁屏或浏览器挂起之后，从可见时重新等待。
-    if (lastFrame && now - lastFrame > 1600) pauseIdle();
+    // 前台偶尔掉帧时延续之前的支撑姿势。熄屏、切后台仍走 pauseIdle。
+    const gap = lastFrame ? now - lastFrame : 0;
+    if (gap > 165 && gap < 3600 && actor.cue?.kind === 'recess') {
+      const skipped = gap - 32;
+      actor.cue.start += skipped;
+      if (actor.cue.noticed !== undefined) actor.cue.noticed += Math.min(skipped, now - actor.cue.noticed);
+      quiet.defer(skipped);
+    } else if (gap > 1600) pauseIdle();
     lastFrame = now;
     if (now >= quiet.due && !actor.cue) {
       if (fingers.size || isEditing() || (boutique.open && boutique.dataset.panel !== 'closet')) {
         quiet.postpone(now);
       } else {
-        actor.cue = quiet.take(now, actor.item.id, new Date().getHours());
+        const onHome = !boutique.open;
+        const done = onHome && actor.root.closest('#mascot-wrap')?.classList.contains('is-done');
+        actor.cue = quiet.take(now, actor.item.id, new Date().getHours(), onHome, done);
       }
     }
     const time = (now - actor.start) / 1000;
@@ -1340,14 +1460,15 @@ const bunnyLife = (() => {
     const targets = actor?.targets;
     if (!targets) return null;
     // 擦汗、掖头纱时爪子会经过脸边。额头仍然可以摸，手中的小物只在贴近脸时缩小热区。
-    const face = actor.cue?.idle && x >= .35 && x <= .64 && y > .21 && y < .495;
+    const sitting = actor.cue?.kind === 'recess';
+    const face = actor.cue?.idle && x >= .35 && x <= .64 && y > .21 && y < (sitting ? .58 : .495);
     for (const key of ['weight','hello']) {
-      if (face && key === 'hello') continue;
+      if ((sitting || face) && key === 'hello') continue;
       const center = targets[key];
       const radius = key === 'weight' ? (face ? 42 : 82) : 70;
       if (center && Math.hypot(center[0]-x*SIZE,center[1]-y*SIZE) < radius) return key;
     }
-    return null;
+    return sitting ? 'pet' : null;
   }
   return { wear, perform, hit };
 })();
