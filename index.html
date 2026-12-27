@@ -20,13 +20,26 @@
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
   <script src="./js/park.js"></script>
-  <link rel="stylesheet" href="./css/style.css?v=16">
-  <link rel="stylesheet" href="./css/park.css?v=16">
+  <link rel="stylesheet" href="./css/style.css?v=17">
+  <link rel="stylesheet" href="./css/park.css?v=17">
+  <link rel="stylesheet" href="./css/journal.css?v=17">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
   <svg width="0" height="0" class="definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
+      <symbol id="icon-notebook" viewBox="0 0 28 28">
+        <g stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45">
+          <rect x="5" y="3.5" width="18.8" height="21.4" rx="3.4" fill="#fff7d9" stroke="#934f4f"/>
+          <path d="M5.5 20.7H21.5Q23.8 20.7 23.8 18V7Q23.8 3.5 20.3 3.5H8Q5 3.5 5 6.6Z" fill="#ffacb7" stroke="#a65263"/>
+          <path d="M14.5 16.5C5 11 12.1 6.9 14.5 10.1C17.9 6.9 24 11.1 14.5 16.5Z" fill="#fffdf8" stroke="#d9627a"/>
+          <path d="M3.3 8h4M3.3 12h4M3.3 16h4" stroke="#9c634c"/>
+          <path d="M16 21v5l2-1.9 2 1.9v-5" fill="#ffde84" stroke="#ab7044"/>
+        </g>
+      </symbol>
+      <symbol id="book-back" viewBox="0 0 20 20">
+        <path d="M12.3 4.7 7 10l5.3 5.3" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
       <g id="atelier"></g>
       <symbol id="heart" viewBox="0 0 32 30">
         <path fill="currentColor" d="M16 28C12 25 0 17 1 9 2-1 13-1 16 6 21-2 31 0 31 10 31 17 19 27 16 28Z"/>
@@ -72,6 +85,7 @@
         <div class="today-date" id="today-date-label"></div>
       </div>
       <div class="stats" aria-label="打卡统计">
+        <button type="button" id="open-journal" aria-haspopup="dialog" aria-label="打开运动手帐"><svg aria-hidden="true"><use href="#icon-notebook"/></svg></button>
         <div><span>连续</span><strong id="stat-streak">0</strong>天</div>
         <div><span>累计</span><strong id="stat-total">0</strong>天</div>
       </div>
@@ -111,7 +125,8 @@
 
         <div class="today-action-area" id="today-pending-area">
           <div id="memo-wrap" class="memo-input-wrap hidden">
-            <input type="text" id="today-note-input" class="cute-input" aria-label="今天的运动备注" maxlength="60" placeholder="今天练了什么？" autocomplete="off" enterkeyhint="done">
+            <div id="pending-exercise"></div>
+            <input type="text" id="today-note-input" class="cute-input" aria-label="今天的运动备注" maxlength="60" placeholder="想记下什么？（选填）" autocomplete="off" enterkeyhint="done">
           </div>
           <div class="checkin-row">
             <button type="button" class="jelly-btn" id="checkin-today-btn">
@@ -130,13 +145,15 @@
             <span class="done-check-badge" aria-hidden="true">✓</span>
             <strong>今天已打卡</strong><time id="today-done-time"></time>
           </div>
+          <p class="done-summary hidden" id="today-exercise"></p>
           <p class="done-note hidden" id="today-done-note"></p>
           <div class="inline-edit-row hidden" id="today-edit-row">
+            <div id="done-exercise"></div>
             <input type="text" id="today-edit-input" class="cute-input" aria-label="修改运动备注" maxlength="60" placeholder="今天练了什么？" autocomplete="off" enterkeyhint="done">
             <button type="button" class="soft-pink-btn" id="today-save-note-btn">保存</button>
           </div>
           <div class="subtle-links">
-            <button type="button" id="toggle-edit-note-btn">写备注</button>
+            <button type="button" id="toggle-edit-note-btn" aria-expanded="false" aria-controls="today-edit-row">写备注</button>
             <button type="button" id="undo-today-btn">取消打卡</button>
           </div>
         </div>
@@ -146,7 +163,7 @@
         <div class="calendar-header">
           <svg class="fruit" width="27" height="27" aria-hidden="true"><use href="#berry"/></svg>
           <h2 class="cal-month-title" id="cal-month-title"></h2>
-          <span class="month-count-pill">打卡 <strong id="cal-month-count">0</strong> 天</span>
+          <button type="button" class="month-count-pill" id="month-summary" aria-haspopup="dialog">打卡 <strong id="cal-month-count">0</strong> 天<svg aria-hidden="true"><use href="#book-back"/></svg></button>
           <div class="cal-month-controls">
             <button type="button" class="back-month-btn hidden" id="cal-today-btn">本月</button>
             <button type="button" class="round-nav-btn" id="cal-prev-btn" aria-label="上个月">
@@ -191,11 +208,49 @@
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
   <!-- 补打卡极简小弹窗 -->
+  <dialog class="journal" id="journal" aria-labelledby="journal-title">
+    <div class="journal-head">
+      <h2 id="journal-title" tabindex="-1" autofocus><svg aria-hidden="true"><use href="#icon-notebook"/></svg>运动手帐</h2>
+      <button class="book-close" type="button" id="close-journal" aria-label="合上手帐">×</button>
+    </div>
+    <div id="journal-turn" role="group" aria-label="手帐范围">
+      <button type="button" data-span="day">日记</button>
+      <button type="button" data-span="month">月记</button>
+      <button type="button" data-span="year">年记</button>
+    </div>
+    <div class="journal-body" id="journal-body">
+      <div class="book-nav">
+        <button type="button" id="journal-prev" aria-label="上一篇"><svg aria-hidden="true"><use href="#book-back"/></svg></button>
+        <h3 id="journal-time" aria-live="polite"></h3>
+        <button type="button" id="journal-next" aria-label="下一篇"><svg aria-hidden="true"><use href="#book-back"/></svg></button>
+      </div>
+      <div id="journal-paper" class="journal-paper">
+        <div class="diary-photo">
+          <canvas id="journal-photo" width="960" height="532" role="img" aria-label="公园的小兔"></canvas>
+          <div class="photo-title" aria-hidden="true">
+            <span id="journal-kicker"></span>
+            <div id="journal-count"></div>
+            <span id="journal-sub"></span>
+          </div>
+          <div id="photo-seal" aria-hidden="true"></div>
+          <button id="journal-pose" type="button" aria-label="换个拍照姿势">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h3L9 4h6l2 2.5h3q2 0 2 2V18q0 2-2 2H4q-2 0-2-2V8.5q0-2 2-2Z"/><circle cx="12" cy="13" r="4.1"/></svg>
+          </button>
+        </div>
+        <div id="journal-caption"></div>
+      </div>
+      <div id="journal-content"></div>
+      <p id="journal-error" role="alert"></p>
+    </div>
+  </dialog>
+
   <dialog id="day-modal" aria-labelledby="day-modal-title">
     <div class="cute-modal">
       <svg class="modal-heart" width="36" height="34" aria-hidden="true"><use href="#heart"/></svg>
-      <h3 class="modal-title" id="day-modal-title">补打 12月22日 💗</h3>
-      <p class="modal-desc" id="day-modal-desc">确认补上这一天的运动记录吗？</p>
+      <h3 class="modal-title" id="day-modal-title" tabindex="-1" autofocus>运动记录</h3>
+      <p class="modal-desc" id="day-modal-desc" role="status"></p>
+      <div id="day-exercise"></div>
+      <input type="text" class="cute-input" id="day-note-input" maxlength="60" placeholder="写点备注（选填）" autocomplete="off" aria-label="这天的运动备注" enterkeyhint="done">
       <div class="modal-actions">
         <button type="button" class="soft-gray-btn" id="day-modal-cancel">取消</button>
         <button type="button" class="soft-pink-btn primary-sm" id="day-modal-confirm">确认打卡</button>
@@ -285,14 +340,16 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=16"></script>
-  <script src="./js/outfits.js?v=16"></script>
-  <script src="./js/props.js?v=16"></script>
+  <script src="./js/tailor.js?v=17"></script>
+  <script src="./js/outfits.js?v=17"></script>
+  <script src="./js/props.js?v=17"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=16"></script>
-  <script src="./js/daydream.js?v=16"></script>
-  <script src="./js/tricks.js?v=16"></script>
-  <script src="./js/bunny.js?v=16"></script>
-  <script src="./js/app.js?v=16"></script>
+  <script src="./js/recess.js?v=17"></script>
+  <script src="./js/daydream.js?v=17"></script>
+  <script src="./js/tricks.js?v=17"></script>
+  <script src="./js/bunny.js?v=17"></script>
+  <script src="./js/diary.js?v=17"></script>
+  <script src="./js/journal.js?v=17"></script>
+  <script src="./js/app.js?v=17"></script>
 </body>
 </html>

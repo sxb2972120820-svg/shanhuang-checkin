@@ -1,6 +1,6 @@
 /* 珊皇炼体阁 · 四季公园
    本地时钟控制光照。风景只在时间变化时重绘，小兔和衣橱仍使用原来的穿搭数据。 */
-(() => {
+const parkPainting = (() => {
   'use strict';
 
   const html = document.documentElement;
@@ -302,18 +302,15 @@
     pane.dataset.frame = String(revision);
   }
 
-  function draw(light) {
-    if (!ctx || !currentImage) return;
-    ctx.setTransform(view.width / 400, 0, 0, view.height / 400, 0, 0);
-    ctx.drawImage(currentImage, 0, 0, 400, 400);
+  function paintPark(ctx,light,photo,lights) {
+    ctx.drawImage(photo, 0, 0, 400, 400);
     tint(ctx, light);
     if (light.lamps > .01) {
-      reflected ||= highlights(currentImage);
-      if (reflected) {
+      if (lights) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
         ctx.globalAlpha = light.lamps * (light.season === 'winter' ? .49 : .24);
-        ctx.drawImage(reflected, 0, 0, 400, 400);
+        ctx.drawImage(lights, 0, 0, 400, 400);
         ctx.restore();
       }
     }
@@ -321,6 +318,50 @@
     moonlight(ctx, light.night);
     lightPost(ctx, 103, 292, .96, light);
     lightPost(ctx, 298, 288, .77, light);
+  }
+
+  // 手帐的日期独立于首页。只保留最后打开的一个季节，快速翻页不会改变首页的光线。
+  let pageArt;
+  async function picture(canvas,date) {
+    const light = lightAt(date);
+    const src = light.art.src;
+    let image = currentImage;
+    if (!image || image.dataset.src !== src) {
+      if (pageArt?.src !== src) {
+        const img = new Image();
+        const ready = new Promise((resolve,reject) => {
+          img.onload = () => resolve(img);
+          img.onerror = () => {
+            if (pageArt?.img === img) pageArt = null;
+            reject(new Error('未载入公园配图'));
+          };
+        });
+        pageArt = { src, img, ready };
+        img.src = './icons/' + light.art.src + '.webp';
+      }
+      image = await pageArt.ready;
+    }
+    const c = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height, side = Math.max(w,h);
+    const dy = h*.67-side*.65;
+    c.save();
+    c.translate((w-side)*.5,Math.min(0,Math.max(h-side,dy)));
+    c.scale(side/400,side/400);
+    let lamps;
+    if (light.lamps > .01) {
+      if (image === currentImage) lamps = reflected ||= highlights(image);
+      else lamps = highlights(image);
+    }
+    paintPark(c,light,image,lamps);
+    if (lamps && lamps !== reflected) lamps.width = lamps.height = 0;
+    c.restore();
+    return { season: light.season, night: light.night, gold:light.gold };
+  }
+  function draw(light) {
+    if (!ctx || !currentImage) return;
+    ctx.setTransform(view.width / 400, 0, 0, view.height / 400, 0, 0);
+    if (light.lamps > .01) reflected ||= highlights(currentImage);
+    paintPark(ctx,light,currentImage,reflected);
     revision++;
     view.dataset.season = light.season;
     copyWindow();
@@ -416,4 +457,5 @@
     document.head.appendChild(preload);
     document.addEventListener('DOMContentLoaded', mount, { once: true });
   } else mount();
+  return { picture, lightAt };
 })();

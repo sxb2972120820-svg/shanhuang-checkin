@@ -264,9 +264,10 @@ const bunnyLife = (() => {
   }
   const clothes = new Map();
   // 连续滑动时主动释放不再显示的旧图集。首页和试衣间可能还在等同一套衣服。
+  const portraitUsers = new Map();
   function trimClothes() {
     if (clothes.size <= 2) return;
-    const inUse = new Set();
+    const inUse = new Set(portraitUsers.keys());
     for (const actor of actors.values()) {
       inUse.add(actor.item?.id);
       inUse.add(actor.ticket?.outfit);
@@ -1166,7 +1167,7 @@ const bunnyLife = (() => {
   let still = reduced.matches;
   const actors = new Map();
   const boutique = document.getElementById('boutique');
-  const covers = [document.getElementById('day-modal'), document.getElementById('name-dialog')].filter(Boolean);
+  const covers = [...document.querySelectorAll('dialog:not(#boutique)')];
   let base, frame;
 
   // 仅在正在看的小兔上取样，不在预览和首页各建一只计时器。
@@ -1470,5 +1471,30 @@ const bunnyLife = (() => {
     }
     return sitting ? 'pet' : null;
   }
-  return { wear, perform, hit };
+  // 按当时的衣服和姿势绘制一张独立的手帐配图，不改变首页或衣橱的穿搭。
+  async function portrait(canvas,item,pose=0) {
+    const id=item.id;
+    portraitUsers.set(id,(portraitUsers.get(id)||0)+1);
+    try {
+      const original = document.getElementById('rabbit-art');
+      base ||= loadPortrait(original).catch(err=>{base=null;throw err;});
+      const [rabbit,suit] = await Promise.all([base,costume(item)]);
+      const p = [
+        () => gesture('hello',1,.73,id),
+        () => gesture('recess',1,4.93,id,'rest'),
+        () => gesture('pet',1,.64,id),
+        () => gesture('recess',-1,5.88,id),
+        () => gesture('show',1,.98,id),
+        () => gesture('recess',-1,7.45,id,'nap')
+      ][pose % 6]();
+      if (pose === 0) { p.tilt -= 3.8; p.blush += .4; }
+      paint(canvas.getContext('2d'),rabbit,suit,id,p);
+    } finally {
+      const users=portraitUsers.get(id)-1;
+      if (users) portraitUsers.set(id,users);
+      else portraitUsers.delete(id);
+      trimClothes();
+    }
+  }
+  return { wear, perform, hit, portrait };
 })();

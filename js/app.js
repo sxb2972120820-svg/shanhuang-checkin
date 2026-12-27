@@ -66,17 +66,26 @@
   }
 
   // ---------------- Storage ----------------
+  let storedRaw, unreadable=false, savedExtras = {};
   function loadData() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
+      storedRaw = raw;
+      unreadable = false;
+      savedExtras = {};
+      if (raw !== null) {
         const parsed = JSON.parse(raw);
         if (parsed?.records && typeof parsed.records === 'object' && !Array.isArray(parsed.records)) {
-          state.records = parsed.records;
-          state.wardrobe = readWardrobe(parsed.wardrobe);
+          const { records, wardrobe, ...rest } = parsed;
+          savedExtras = rest;
+          state.records = records;
+          state.wardrobe = readWardrobe(wardrobe);
           return;
         }
+        throw new Error('记录格式无效');
       }
+      state.records = {};
+      state.wardrobe = readWardrobe();
       // 兼容平滑迁移（如果有上一版打卡记录）
       const legacy = localStorage.getItem(LEGACY_KEY);
       if (legacy) {
@@ -95,23 +104,41 @@
         }
       }
     } catch (err) {
-      console.warn('读取记录失败:', err);
+      // 不让损坏或暂时无法读取的记录被一份空存档覆盖。
+      unreadable=true;
+      showToast('暂时读不到原记录，已暂停写入。请重新打开页面。',8500);
     }
   }
 
   function saveData(records = state.records, wardrobe = state.wardrobe) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ records, wardrobe }));
+      if (unreadable) {
+        reportFailure('未能读取原记录，本次未写入。请重新打开页面。');
+        return false;
+      }
+      if (localStorage.getItem(STORAGE_KEY)!==storedRaw) {
+        loadData();
+        renderAll();
+        reportFailure('记录刚在另一页更新，请核对后再试。');
+        return false;
+      }
+      const raw = JSON.stringify({ ...savedExtras, records, wardrobe });
+      localStorage.setItem(STORAGE_KEY,raw);
+      storedRaw = raw;
       state.records = records;
       state.wardrobe = wardrobe;
       return true;
     } catch (err) {
-      const msg = '保存失败，请检查浏览器存储空间或隐私设置';
-      if ($('boutique').open) $('boutique-error').textContent = msg;
-      else if ($('day-modal').open) $('day-modal-desc').textContent = msg;
-      else showToast(msg);
+      reportFailure('保存失败，请检查浏览器存储空间或隐私设置');
       return false;
     }
+  }
+
+  function reportFailure(msg) {
+    if ($('day-modal').open) $('day-modal-desc').textContent = msg;
+    else if ($('boutique').open) $('boutique-error').textContent = msg;
+    else if ($('journal').open) $('journal-error').textContent = msg;
+    else showToast(msg,5000);
   }
 
   // ---------------- Stats ----------------
@@ -303,8 +330,7 @@
     $('switch-panel').textContent = closet ? (available ? `去扭蛋 · ${available} 次` : '去扭蛋') : '去衣橱换装';
     $('switch-panel').className = !closet && !available ? 'jelly-btn' : 'link-pill';
     if (!dialog.open) {
-      clearTimeout(state.toastTimer);
-      $('toast').classList.add('hidden');
+      hideToast();
       dialog.showModal();
     }
     if (closet) {
@@ -493,10 +519,16 @@
   }
 
   // ---------------- Render ----------------
+  const pending = rabbitDiary.editor('pending-exercise');
+  const doneEditor = rabbitDiary.editor('done-exercise');
+  const dayEditor = rabbitDiary.editor('day-exercise');
+  let editingRecord, inlineRecord;
+  const noteOf = rec => typeof rec?.note === 'string' ? rec.note : '';
   function renderHeader() {
     const { total, streak } = computeStats();
     $('stat-streak').textContent = String(streak);
     $('stat-total').textContent = String(total);
+    $('open-journal').setAttribute('aria-label','运动手帐，连续 '+streak+' 天，累计 '+total+' 天');
 
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     $('ios-tip').classList.toggle('hidden', isStandalone);
@@ -537,6 +569,9 @@
       const hm = formatTimeHM(rec.checkedAt);
       $('today-done-time').textContent = hm || '刚刚';
 
+      const facts = rabbitDiary.describe(rec);
+      $('today-exercise').textContent=facts;
+      $('today-exercise').classList.toggle('hidden', !facts);
       const noteEl = $('today-done-note');
       if (typeof rec.note === 'string' && rec.note.trim()) {
         noteEl.textContent = `“${rec.note.trim()}”`;
@@ -544,9 +579,12 @@
         $('toggle-edit-note-btn').textContent = '修改备注';
       } else {
         noteEl.classList.add('hidden');
-        $('toggle-edit-note-btn').textContent = '写备注';
+        $('toggle-edit-note-btn').textContent = facts ? '编辑记录' : '写备注';
       }
-      $('today-edit-row').classList.add('hidden');
+      if (!inlineRecord || inlineRecord.date!==todayKey) {
+        $('today-edit-row').classList.add('hidden');
+        $('toggle-edit-note-btn').setAttribute('aria-expanded','false');
+      } else $('toggle-edit-note-btn').textContent='收起';
     }
   }
 
@@ -569,6 +607,8 @@
       if (k.startsWith(monthPrefix)) monthCount++;
     }
     $('cal-month-count').textContent = String(monthCount);
+    $('month-summary').disabled=monthPrefix>todayKey;
+    $('month-summary').setAttribute('aria-label',year+'年'+(month+1)+'月打卡 '+monthCount+' 天，查看月记');
 
     // Build grid (Monday first)
     const firstDay = new Date(year, month, 1);
@@ -624,16 +664,17 @@
     const btn = $('sel-action-btn');
 
     if (done) {
-      noteText.textContent = typeof rec.note === 'string' && rec.note.trim()
-        ? rec.note.trim()
-        : '这天已完成运动。';
-      btn.textContent = '取消打卡';
-      btn.classList.add('is-undo');
+      noteText.textContent = [rabbitDiary.describe(rec,2),noteOf(rec).trim()].filter(Boolean).join(' · ') || '这天已完成运动。';
+      btn.textContent = '看手帐';
+      btn.setAttribute('aria-haspopup','dialog');
+      btn.classList.remove('is-undo');
     } else {
       noteText.textContent = key === todayKey
         ? '运动后可以在这里打卡。'
         : '这天运动过的话，可以补打卡。';
       btn.textContent = key === todayKey ? '去打卡' : '补打卡';
+      if (key===todayKey) btn.removeAttribute('aria-haspopup');
+      else btn.setAttribute('aria-haspopup','dialog');
       btn.classList.remove('is-undo');
     }
   }
@@ -643,76 +684,158 @@
     renderTodayCard();
     renderRewards();
     renderCalendar();
+    rabbitJournal.refresh();
   }
 
   // ---------------- Actions ----------------
-  function addCheckin(key, note, message) {
-    if (state.records[key] || key > getTodayKey()) return;
+  function addCheckin(key, note, message, fields = {}) {
+    const today=getTodayKey();
+    if (!isDay(key) || state.records[key] || key > today) return;
     const before = rewards().available;
-    const record = { date: key, note, checkedAt: new Date().toISOString() };
+    const now=new Date();
+    const record = { date:key, note, checkedAt:now.toISOString(), ...fields };
+    if (key===today) {
+      record.look=state.wardrobe.wearing;
+      record.atMinute=now.getHours()*60+now.getMinutes();
+    } else record.backfilled=true;
     if (!saveData({ ...state.records, [key]: record })) return;
-    if (key === getTodayKey()) selectToday();
+    if (key === today) selectToday();
     else state.selectedDate = key;
     renderAll();
-    if (key === getTodayKey()) {
-      companion?.perform('home-bunny', 'done');
-    }
+    if (key === today) companion?.perform('home-bunny', 'done');
     launchCuteConfetti();
     showToast(rewards().available > before ? '打卡成功！获得 1 次扭蛋机会 💗' : message);
     return true;
   }
 
   function checkinToday() {
-    if (!addCheckin(getTodayKey(), $('today-note-input').value.trim(), '今天已打卡')) return;
-    $('today-note-input').value = '';
-    setMemoOpen(false);
+    const fields = pending.read();
+    if (!fields) {
+      setMemoOpen(true);
+      pending.root.querySelector('input').focus();
+      return;
+    }
+    if (!addCheckin(getTodayKey(),$('today-note-input').value.trim(),'今天已打卡',fields)) return;
+    clearDraft();
   }
 
   function setMemoOpen(open) {
     $('memo-wrap').classList.toggle('hidden', !open);
     $('add-note-btn').setAttribute('aria-expanded', String(open));
     $('add-note-btn').querySelector('span').textContent = open ? '收起' :
-      $('today-note-input').value.trim() ? '已写' : '备注';
-    if (open) $('today-note-input').focus();
+      $('today-note-input').value.trim() || pending.hasValue() ? '已写' : '备注';
+    if (open) revealEditor($('today-pending-area'));
   }
 
+  function revealEditor(el) {
+    requestAnimationFrame(()=>{
+      const rect=el.getBoundingClientRect();
+      if (rect.bottom>innerHeight-8 || rect.top<0) el.scrollIntoView({block:'nearest',behavior:'instant'});
+    });
+  }
+  function clearDraft() {
+    $('today-note-input').value='';
+    pending.reset();
+    setMemoOpen(false);
+  }
+
+  function endInline() {
+    inlineRecord=null;
+    $('today-edit-row').classList.add('hidden');
+    $('toggle-edit-note-btn').setAttribute('aria-expanded','false');
+  }
   function undoCheckin(dateKey) {
+    const rec = state.records[dateKey];
+    if (!rec) return;
     const records = { ...state.records };
     delete records[dateKey];
     if (!saveData(records)) return;
+    if (dateKey===getTodayKey()) endInline();
     renderAll();
-    showToast(dateKey === getTodayKey() ? '已取消今日打卡' : `已取消 ${formatShortDate(dateKey)} 的打卡`);
+    showToast(dateKey === getTodayKey() ? '已取消今日打卡' : '已取消 '+formatShortDate(dateKey)+' 的打卡',9500,()=>{
+      if (state.records[dateKey]) return showToast('当天已有新记录，已保留原样');
+      if (!saveData({ ...state.records, [dateKey]:rec })) return;
+      toDate(dateKey);
+      showToast('已恢复这一天的记录');
+    });
   }
 
   function openBackfillModal(dateKey) {
+    if (!isDay(dateKey)||dateKey>getTodayKey()) return;
     state.modalDate = dateKey;
-    $('day-modal-title').textContent = `补打 ${formatShortDate(dateKey)}`;
-    $('day-modal-desc').textContent = '确认补上这一天的运动记录吗？';
+    editingRecord=state.records[dateKey]||null;
+    $('day-modal-title').textContent=(editingRecord?'编辑 ':'补打 ')+formatShortDate(dateKey);
+    $('day-modal-desc').textContent=editingRecord?'运动和时长可以留空':'确认运动过就能补打，下面都可以不填。';
+    $('day-modal-confirm').textContent=editingRecord?'保存修改':'确认打卡';
+    $('day-note-input').value=noteOf(editingRecord);
+    dayEditor.reset(editingRecord);
     $('day-modal').showModal();
+    $('day-modal').scrollTop=0;
   }
-
   function closeBackfillModal() {
     $('day-modal').close();
-    state.modalDate = null;
+    editingRecord=null;
+    state.modalDate=null;
   }
-
   function confirmBackfill() {
-    if (!state.modalDate) return;
-    const key = state.modalDate;
-    if (addCheckin(key, '', `已补打 ${formatShortDate(key)}`)) closeBackfillModal();
+    const key=state.modalDate;
+    if (!key) return;
+    const fields=dayEditor.read();
+    if (!fields) return;
+    const note=$('day-note-input').value.trim();
+    if (JSON.stringify(state.records[key]||null)!==JSON.stringify(editingRecord)) {
+      reportFailure('这条记录刚有变化，请关闭后再打开核对。');
+      return;
+    }
+    if (editingRecord) {
+      const next = rabbitDiary.change(editingRecord,fields,note);
+      if (!saveData({...state.records,[key]:next})) return;
+      if (key===getTodayKey()) endInline();
+      renderAll();
+      closeBackfillModal();
+    } else if (addCheckin(key,note,'已补打 '+formatShortDate(key),fields)) closeBackfillModal();
   }
 
-  function showToast(msg) {
-    const el = $('toast');
-    el.textContent = msg;
+  function hideToast() {
+    clearTimeout(state.toastTimer);
+    $('toast').classList.add('hidden');
+    $('toast').replaceChildren();
+  }
+  function showToast(msg, duration=2300, restore) {
+    const el=$('toast');
+    el.textContent=msg;
+    if (restore) {
+      const button=document.createElement('button');
+      button.type='button';
+      button.id='restore-checkin';
+      button.textContent='恢复';
+      button.addEventListener('click',restore,{once:true});
+      el.append(button);
+    }
     el.classList.remove('hidden');
     clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(() => {
-      el.classList.add('hidden');
-    }, 2300);
+    state.toastTimer=setTimeout(hideToast,duration);
   }
 
-  // ---------------- Pastel Hearts & Stars Confetti ----------------
+  function toDate(key) {
+    const d=parseDateKey(key);
+    state.calYear=d.getFullYear();
+    state.calMonth=d.getMonth();
+    state.selectedDate=key;
+    renderAll();
+  }
+  function toToday() {
+    window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    $('checkin-today-btn').focus({preventScroll:true});
+  }
+  function turnMonth(delta) {
+    const date=new Date(state.calYear,state.calMonth+delta,1);
+    if (date.getFullYear()<1000 || date.getFullYear()>9999) return;
+    state.calYear=date.getFullYear();
+    state.calMonth=date.getMonth();
+    renderCalendar();
+  }
+
   function launchCuteConfetti() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const canvas = $('confetti-canvas');
@@ -842,6 +965,9 @@
       const today = getTodayKey();
       if (currentDay !== today) {
         currentDay = today;
+        clearDraft();
+        endInline();
+        if ($('journal').open) $('journal').close();
         closeBackfillModal();
         if ($('name-dialog')?.open) $('name-dialog').close();
         if ($('boutique').open) $('boutique').close();
@@ -867,7 +993,7 @@
     $('mascot-wrap').addEventListener('click', pet);
     window.addEventListener('storage', e => {
       if (e.key === NAME_KEY) return readName();
-      if (e.key !== STORAGE_KEY || !e.newValue) return;
+      if (e.key !== STORAGE_KEY && e.key !== null) return;
       finishDraw();
       loadData();
       renderAll();
@@ -875,36 +1001,44 @@
     });
     $('checkin-today-btn').addEventListener('click', checkinToday);
     $('today-note-input').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
         checkinToday();
       }
     });
 
     $('toggle-edit-note-btn').addEventListener('click', () => {
-      const row = $('today-edit-row');
-      const isHidden = row.classList.contains('hidden');
-      row.classList.toggle('hidden');
-      if (isHidden) {
-        const rec = state.records[getTodayKey()];
-        const input = $('today-edit-input');
-        input.value = rec?.note || '';
-        input.focus();
-      }
+      if (inlineRecord) { endInline(); renderTodayCard(); return; }
+      const rec = state.records[getTodayKey()];
+      if (!rec) return;
+      inlineRecord=rec;
+      doneEditor.reset(rec);
+      $('today-edit-input').value=noteOf(rec);
+      $('today-edit-row').classList.remove('hidden');
+      $('toggle-edit-note-btn').textContent='收起';
+      $('toggle-edit-note-btn').setAttribute('aria-expanded','true');
+      revealEditor($('today-done-area'));
     });
 
     function saveTodayNote() {
       const todayKey = getTodayKey();
-      if (!state.records[todayKey]) return;
-      const edited = { ...state.records[todayKey], note: $('today-edit-input').value.trim() };
+      if (!inlineRecord) return;
+      if (JSON.stringify(state.records[todayKey])!==JSON.stringify(inlineRecord)) {
+        showToast('记录刚有变化，请收起后再核对。',4300);
+        return;
+      }
+      const fields=doneEditor.read();
+      if (!fields) return;
+      const edited = rabbitDiary.change(inlineRecord,fields,$('today-edit-input').value);
       if (!saveData({ ...state.records, [todayKey]: edited })) return;
+      endInline();
       renderAll();
-      showToast('备注已更新 ✨');
+      showToast('记录已更新');
     }
 
     $('today-save-note-btn').addEventListener('click', saveTodayNote);
     $('today-edit-input').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
         saveTodayNote();
       }
@@ -913,22 +1047,17 @@
     $('undo-today-btn').addEventListener('click', () => undoCheckin(getTodayKey()));
 
     // Calendar navigation
-    $('cal-prev-btn').addEventListener('click', () => {
-      state.calMonth--;
-      if (state.calMonth < 0) {
-        state.calMonth = 11;
-        state.calYear--;
-      }
-      renderCalendar();
-    });
-
-    $('cal-next-btn').addEventListener('click', () => {
-      state.calMonth++;
-      if (state.calMonth > 11) {
-        state.calMonth = 0;
-        state.calYear++;
-      }
-      renderCalendar();
+    $('cal-prev-btn').addEventListener('click', () => turnMonth(-1));
+    $('cal-next-btn').addEventListener('click', () => turnMonth(1));
+    rabbitDiary.swipe($('cal-grid'),turnMonth);
+    $('cal-grid').addEventListener('keydown',event=>{
+      const offset={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[event.key];
+      if (!offset || !event.target.dataset.date) return;
+      event.preventDefault();
+      const key=shiftDateKey(event.target.dataset.date,offset);
+      if (!isDay(key)||key>getTodayKey()) return;
+      toDate(key);
+      $('cal-grid').querySelector('[data-date="'+key+'"]')?.focus();
     });
 
     $('cal-today-btn').addEventListener('click', () => {
@@ -939,18 +1068,19 @@
     $('cal-grid').addEventListener('click', (e) => {
       const cell = e.target.closest('.cal-cell');
       if (!cell || !cell.dataset.date || cell.disabled) return;
-      state.selectedDate = cell.dataset.date;
+      const key=cell.dataset.date;
+      state.selectedDate = key;
       renderCalendar();
+      if (!e.detail) $('cal-grid').querySelector('[data-date="'+key+'"]')?.focus();
     });
 
     $('sel-action-btn').addEventListener('click', () => {
       const key = state.selectedDate || getTodayKey();
       const todayKey = getTodayKey();
       if (state.records[key]) {
-        undoCheckin(key);
+        rabbitJournal.open('day',key);
       } else if (key === todayKey) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        $('checkin-today-btn').focus();
+        toToday();
       } else {
         openBackfillModal(key);
       }
@@ -959,7 +1089,10 @@
     // Backfill modal
     $('day-modal-cancel').addEventListener('click', closeBackfillModal);
     $('day-modal-confirm').addEventListener('click', confirmBackfill);
-    $('day-modal').addEventListener('cancel', () => { state.modalDate = null; });
+    $('day-note-input').addEventListener('keydown',e=>{
+      if (e.key==='Enter' && !e.isComposing && e.keyCode!==229) {e.preventDefault();confirmBackfill();}
+    });
+    $('day-modal').addEventListener('cancel', () => { state.modalDate = null; editingRecord=null; });
     $('day-modal').addEventListener('click', (e) => {
       if (e.target === $('day-modal')) closeBackfillModal();
     });
@@ -975,6 +1108,8 @@
     loadData();
     readName();
     state.selectedDate = getTodayKey();
+    rabbitJournal.bind({ state, collection, getTodayKey, checkinDays, formatDateKey, parseDateKey,
+      shiftDateKey, isDay, edit:openBackfillModal, remove:undoCheckin, toDate, toToday });
     bindEvents();
     renderAll();
     welcome();
