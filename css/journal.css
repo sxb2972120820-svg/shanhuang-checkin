@@ -228,3 +228,29 @@
 @media(max-width:360px) {
   #resume-draft:not([hidden]) { gap:4px; font-size:13px; padding-inline:8px; }
 }
+
+/* 在照片下方保留一行穿搭和可撤销的换装按钮。相纸沿用白底。 */
+.photo-foot.has-look { padding-left:5px; justify-content:space-between; min-height:44px; }
+.photo-foot.has-look #journal-caption {
+  display:flex; align-items:center; gap:5px; text-align:left; padding-block:4px;
+  flex-wrap:wrap; row-gap:0; min-width:0;
+}
+#journal-caption .photo-jewel { display:inline-flex; align-items:center; gap:2px; font-size:11px; color:#8d6262; font-weight:550; }
+#journal-caption canvas { width:24px; height:18px; flex:none; }
+#journal-wear {
+  display:flex; align-items:center; justify-content:center; flex:none; gap:3px; min-height:44px;
+  font-size:12px; font-weight:700; line-height:1.2; color:#aa3053; padding-inline:10px; border-radius:16px;
+  position:relative; isolation:isolate;
+}
+#journal-wear::before { content:""; position:absolute; z-index:-1; inset:7px 0; border-radius:16px; background:#ffedf0; }
+#journal-wear[hidden],#journal-wear[data-mode=undo] .wear-dress,#journal-wear[data-mode=same] .wear-dress,
+#journal-wear:not([data-mode=undo]) .wear-back,#journal-wear:not([data-mode=same]) .wear-same { display:none; }
+#journal-wear svg { width:18px; height:18px; }
+#journal-wear[data-mode=undo],#journal-wear[data-mode=same] { color:#347669; }
+#journal-wear[data-mode=undo]::before,#journal-wear[data-mode=same]::before { background:#e5f8f0; }
+#journal-wear[data-mode=same] { opacity:1; }
+#journal-worn { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media (max-width:355px) {
+  .photo-foot.has-look #journal-caption { flex-direction:column; align-items:flex-start; padding-left:3px; }
+  #journal-wear { padding-inline:7px; }
+}

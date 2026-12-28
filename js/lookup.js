@@ -45,19 +45,24 @@ function rabbitLookup(app) {
       const rec=source[key],tags=diary.tags(rec),minutes=diary.minutes(rec);
       const note=typeof rec.note==='string'?rec.note.trim():'';
       const fn=rec.look;
-      let look='',extras='';
+      let look='',extras='',crown='';
       if(looks.has(fn)) {
         const ref=fn+(rec.tone===1?'-alt':'');
         if(!style.has(ref))style.set(ref,rabbitPalette.title(fn,rec.tone)||looks.get(fn));
         look=style.get(ref);
         extras=looks.get(fn)+' '+(props[fn]||'');
+        const gem=rabbitCrowns.find(rec.crown===undefined?'gold':rec.crown);
+        if(gem&&!rec.backfilled){
+          crown=gem.name;
+          extras+=' '+crown+' 皇冠 头饰';
+        }
       }
       const month=key.slice(5,7),day=key.slice(-2),y=key.slice(0,4);
       const week='日一二三四五六'[app.parseDateKey(key).getDay()];
       const cn=(+month)+'月'+(+day)+'日';
       const when=[key,y+'年'+cn,month+'月'+day+'日','星期'+week,'周'+week,week==='日'?'周天 星期天':''].join(' ');
       const meta=[tags.map(id=>diary.kinds[id][0]).join(' '),minutes?minutes+'分钟':'',rec.backfilled?'补打':''].join(' ');
-      return {key,y,month,tags,minutes,note,look,other:normalize(look+' '+extras),
+      return {key,y,month,tags,minutes,note,look,crown,other:normalize(look+' '+extras),
         search:normalize([when,meta,note,look,extras].join(' '))};
     });
     return true;
@@ -92,7 +97,7 @@ function rabbitLookup(app) {
   }
 
   function row(entry){
-    const {key,note,look,other}=entry;
+    const {key,note,look,crown,other}=entry;
     const button=app.entry(key,()=>{
       if(!app.state.records[key]){render(false);return;}
       selected=true;
@@ -130,13 +135,14 @@ function rabbitLookup(app) {
       marked(time,entry.minutes+' 分钟');
       first.replaceChildren(activity,time);
     } else marked(first,details||note||look||'运动打卡');
-    const second=showLook?look:details&&note?note:details||note?look:'';
+    const byCrown=showLook&&crown&&terms.some(t=>(crown+' 皇冠 头饰').includes(t));
+    const second=byCrown?crown+' · '+look:showLook?look:details&&note?note:details||note?look:'';
     if(second&&second!==first.textContent){
       const caption=words.querySelector('small')||document.createElement('small');
       marked(caption,second);
       words.append(caption);
     }
-    button.setAttribute('aria-label',[key,diary.describe(source[key],10),note,look].filter(Boolean).join('，'));
+    button.setAttribute('aria-label',[key,diary.describe(source[key],10),note,look,crown].filter(Boolean).join('，'));
     return button;
   }
   function append(start) {

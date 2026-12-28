@@ -600,6 +600,35 @@
     $('switch-panel').disabled = false;
   }
 
+  // 只在手帐停留的这一页保留一次换装的前后状态，旧页不能覆盖别处的新选择。
+  function savedStyle(key) {
+    const rec=state.records[key],before=state.wardrobe;
+    if (!rec?.look || rec.backfilled || key>getTodayKey()) return;
+    const id=rec.look, crown=rec.crown===undefined?'gold':rec.crown;
+    if (id!==original.id && !before.owned.includes(id)) return;
+    if (![undefined,0,1].includes(rec.tone) || id===original.id && rec.tone===1) return;
+    if (!rabbitCrowns.owns(before,crown)) return;
+    const current=wearingItem();
+    if (current.id===id && (current.tone||0)===(rec.tone||0) && (current.crown||'gold')===crown)
+      return {same:true};
+    const next={...before,wearing:id};
+    if (crown!=='gold') next.crown=crown;
+    else delete next.crown;
+    const colors=before.tones||[];
+    if (rec.tone===1 && !colors.includes(id)) next.tones=[...colors,id];
+    if (rec.tone!==1 && colors.includes(id)) {
+      next.tones=colors.filter(other=>other!==id);
+      if (!next.tones.length) delete next.tones;
+    }
+    const valid=wardrobe=>state.wardrobe===wardrobe && state.records[key]===rec && key<=getTodayKey();
+    function wear(from,to) {
+      if (!valid(from) || !saveData(state.records,to)) return false;
+      renderRewards();
+      return true;
+    }
+    return {apply:()=>wear(before,next),undo:()=>wear(next,before),active:()=>valid(next)};
+  }
+
   function wearFromCloset(id) {
     if (!$('boutique').open || $('boutique').dataset.panel !== 'closet') return;
     if (id !== original.id && !state.wardrobe.owned.includes(id)) return;
@@ -1493,7 +1522,7 @@
     loadData();
     readName();
     state.selectedDate = getTodayKey();
-    rabbitJournal.bind({ state, collection, portraitPosition, wearingItem, goal, setGoal, getTodayKey, checkinDays, formatDateKey, parseDateKey,
+    rabbitJournal.bind({ state, collection, portraitPosition, wearingItem, savedStyle, goal, setGoal, getTodayKey, checkinDays, formatDateKey, parseDateKey,
       shiftDateKey, isDay, edit:openBackfillModal, remove:undoCheckin, toDate, toToday });
     bindEvents();
     rabbitFriends.bind({state,respond:(guest,at)=>companion?.perform('home-bunny','duet',-1,guest,at),pick:guest=>{

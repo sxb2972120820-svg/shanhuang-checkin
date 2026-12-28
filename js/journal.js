@@ -53,6 +53,7 @@ const rabbitJournal = (() => {
       cursor = last || cursor;
     }
     pose=0;
+    forgetStyle();
     render(true);
   }
 
@@ -121,17 +122,70 @@ const rabbitJournal = (() => {
         out.setAttribute('aria-label',seasons[Math.floor((date.getMonth()+1)/3)]+'公园 · '+item.name);
         $('journal-pose').hidden=false;
         paper.classList.remove('unpainted');
+        const wear=$('journal-wear');
+        wear.disabled=wear.hidden||wear.dataset.mode==='same';
       } catch {
         if (ticket===revision) {
           out.getContext('2d').clearRect(0,0,art.width,art.height);
           $('journal-paper').classList.add('unpainted');
           $('journal-pose').hidden=true;
+          forgetStyle();
         }
       } finally {
         art.width=art.height=bunny.width=bunny.height=0;
       }
     }
     rendering=false;
+  }
+
+  // 日记里只有拍到了、而且当前拥有的造型可以再穿。翻页便放下撤销状态。
+  let fitting;
+  function forgetStyle() {
+    fitting=null;
+    const button=$('journal-wear');
+    button.onclick=null;
+    button.hidden=true;
+    button.parentNode.classList.remove('has-look');
+    $('journal-worn').textContent='';
+  }
+  function offerStyle(key,item,caption) {
+    const button=$('journal-wear'), title=$('journal-caption');
+    title.textContent=caption;
+    if (fitting && (fitting.key!==key || !fitting.change.active())) forgetStyle();
+    const change=scope==='day' && (fitting?.change || app.savedStyle(key));
+    if (!change) {forgetStyle();return;}
+    const label=rabbitPalette.title(item.id,item.tone)||item.name;
+    const gem=rabbitCrowns.find(item.crown||'gold');
+    const jewel=el('span','photo-jewel');
+    const mark=el('canvas','');
+    mark.width=96;mark.height=72;
+    mark.setAttribute('aria-hidden','true');
+    rabbitCrowns.paint(mark,gem.id);
+    jewel.append(mark,gem.name);
+    title.replaceChildren(el('span','',label),jewel);
+    button.parentNode.classList.add('has-look');
+    button.hidden=false;
+    const details=label+'，'+gem.name;
+    const update=()=>{
+      const mode=fitting?'undo':change.same?'same':'apply';
+      const text={undo:'换回去',same:'正穿着',apply:'再穿一次'}[mode];
+      button.dataset.mode=mode;
+      button.querySelector('span').textContent=text;
+      button.disabled=change.same===true;
+      button.setAttribute('aria-label',fitting?'换回之前的穿搭和皇冠':text+'，'+details);
+    };
+    update();
+    // 翻页时先等相纸换好，避免在上一张还可见时穿错衣服。
+    button.disabled=true;
+    button.onclick=()=>{
+      if (!dialog.open || scope!=='day' || key!==cursor || button.disabled || button.hidden || change.same) return;
+      const back=!!fitting;
+      $('journal-error').textContent='';
+      if (!(back?change.undo():change.apply())) return;
+      fitting=back?null:{key,change};
+      update();
+      $('journal-worn').textContent=back?'已换回之前的穿搭和皇冠':'已穿上'+details;
+    };
   }
 
   function present(key,keys,summary) {
@@ -159,8 +213,9 @@ const rabbitJournal = (() => {
       summary.count===0 ? '等第一颗爱心' : '最长连续 '+summary.longest+' 天';
     const theme=seasons[Math.floor(m/3)];
     $('photo-seal').textContent=theme;
-    $('journal-caption').textContent = !rec ? '小兔的四季公园' : rec.look && item.id===rec.look ?
+    const caption = !rec ? '小兔的四季公园' : rec.look && item.id===rec.look ?
       (day ? '打卡穿搭' : m+'月'+dayNumber+'日')+' · '+(rabbitPalette.title(item.id,item.tone)||item.name) : '公园插画 · 原装小兔';
+    offerStyle(sample,item,caption);
     const start = rec ? (date.getHours()>=21||date.getHours()<5 ? 5 : (dayNumber+m)%5) : 0;
     const position=(start+pose)%6;
     currentPhoto={date,item,position};
@@ -268,6 +323,7 @@ const rabbitJournal = (() => {
     if (lookup.route(scope,cursor,reset)){
       ++revision;
       queued=null;
+      forgetStyle();
       rabbitGarden.close();
       $('journal-content').replaceChildren();
       $('journal-error').textContent='';
@@ -378,6 +434,7 @@ const rabbitJournal = (() => {
       queued=null;
       rabbitGarden.close();
       currentPhoto=null;
+      forgetStyle();
       rabbitMemory.offer('closed');
       lookup.clear();
       rabbitWeek.hide();

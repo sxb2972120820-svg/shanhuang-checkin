@@ -15,6 +15,7 @@ const bunnyLife = (() => {
   const beat = (t, a, b, c, d) => between(t, a, b) * (1 - between(t, c, d));
 
   function canvas(width, height) {
+    if(typeof document==='undefined')return new OffscreenCanvas(width,height);
     const c = document.createElement('canvas');
     c.width = width;
     c.height = height;
@@ -568,7 +569,7 @@ const bunnyLife = (() => {
   function paint(ctx, rabbit, suit, id, p, targets = {}, bodyClip=null) {
     const s = ctx.canvas.width / VIEW;
     ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
-    ctx.clearRect(-PAD, -PAD, VIEW, VIEW);
+    if(!p.trace)ctx.clearRect(-PAD, -PAD, VIEW, VIEW);
     ctx.translate(p.travel, p.lift);
     // 胸章只裁去框外的衣身、凳子和腿。手臂和小物可以自然越过纸边。
     function clipToBody(){
@@ -1245,6 +1246,21 @@ const bunnyLife = (() => {
     return p;
   }
 
+  // 在动图线程里只绘制一套穿搭。这里直接接收本机已栅格化的画稿，不挂首页事件。
+  if(typeof document==='undefined'){
+    let rabbit,suit;
+    return {
+      prepare({base,clothes,hat}){
+        rabbit=Object.assign(buildRabbit(base),hat);
+        suit=clothes;
+      },
+      portrait(canvas,item,pose,stillFrame,matte){
+        const p=stillFrame(gesture,item.id,pose,!!suit.prop);
+        paint(canvas.getContext('2d'),rabbit,suit,item.id,p,{},matte);
+      }
+    };
+  }
+
   const reduced = rabbitScenes.motion;
   // 首页、衣橱、陪练共用同一套动画偏好。
   let still = reduced.matches;
@@ -1680,6 +1696,41 @@ const bunnyLife = (() => {
     }
     return sitting ? 'pet' : null;
   }
+  // 主页面和工作线程各持一份贴图，转交时不会把正在穿着的衣服摘掉。
+  async function filmLayers(item){
+    const fabric=rabbitPalette.key(item),copies=[];
+    const copy=async image=>{
+      const bitmap=await createImageBitmap(image);
+      copies.push(bitmap);
+      return bitmap;
+    };
+    portraitUsers.set(fabric,(portraitUsers.get(fabric)||0)+1);
+    try{
+      const suit=await costume(item);
+      const base=await copy(document.getElementById('rabbit-art'));
+      const clothes={pantsColor:suit.pantsColor};
+      const atlas=Object.values(suit)[0]?.image;
+      if(atlas){
+        const image=await copy(atlas);
+        for(const [key,layer] of Object.entries(suit))clothes[key]={...layer,image};
+      }
+      const hat=rabbitCrowns.dressed({},item.crown,item.id);
+      if(hat.tiara)hat.tiara={...hat.tiara,image:await copy(hat.tiara.image)};
+      return {art:{base,clothes,hat},copies};
+    }catch(error){
+      copies.forEach(c=>c.close());
+      throw error;
+    }finally{
+      releasePortrait(fabric);
+    }
+  }
+  function releasePortrait(fabric){
+    const users=portraitUsers.get(fabric)-1;
+    if(users)portraitUsers.set(fabric,users);
+    else portraitUsers.delete(fabric);
+    trimClothes();
+  }
+
   // 按当时的衣服和姿势绘制一张独立的手帐配图，不改变首页或衣橱的穿搭。
   async function portrait(canvas,item,pose=0,stillFrame=null,matte=null) {
     const id=item.id;
@@ -1700,14 +1751,15 @@ const bunnyLife = (() => {
       ][pose % 6]();
       if (!stillFrame && pose === 0) { p.tilt -= 3.8; p.blush += .4; }
       const ctx=canvas.getContext('2d');
-      paint(ctx,rabbit,suit,id,p);
-      if(matte)paint(ctx,rabbit,suit,id,p,{},matte(canvas));
+      // 动图共用一张量好的裁片。静态特写先画全身，再按当帧轮廓裁剪。
+      if(matte&&typeof matte!=='function')paint(ctx,rabbit,suit,id,p,{},matte);
+      else {
+        paint(ctx,rabbit,suit,id,p);
+        if(matte)paint(ctx,rabbit,suit,id,p,{},matte(canvas));
+      }
     } finally {
-      const users=portraitUsers.get(fabric)-1;
-      if (users) portraitUsers.set(fabric,users);
-      else portraitUsers.delete(fabric);
-      trimClothes();
+      releasePortrait(fabric);
     }
   }
-  return { wear, perform, hit, portrait };
+  return { wear, perform, hit, portrait, filmLayers };
 })();

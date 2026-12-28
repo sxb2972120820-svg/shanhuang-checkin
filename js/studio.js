@@ -12,7 +12,7 @@ const rabbitStudio = (() => {
   let crown,sky=0,bouquet=0,border=0,cut=0;
   const hours=['晨光','白天','夕阳','夜晚'];
   let app, preset, list=[], tones, style, pose, index, date, light,friend;
-  let photoUrl, file, pending, timer, revision=0, drawing=false;
+  let photoUrl, file, pending, timer, revision=0, drawing=false, animation=false;
 
   function outfit() {
     const item=list[index];
@@ -38,6 +38,15 @@ const rabbitStudio = (() => {
     const url=canvas.toDataURL('image/png');
     if(!url.startsWith('data:image/png;base64,'))throw new Error('没有生成照片');
     return url;
+  }
+  // 离线时，连本机的临时文件也可能读不回。直接用已编码的数据，不再读取文件。
+  function inlineGif(bytes){
+    const chunks=[];
+    // 每块按 3 字节对齐，只有最后一块允许出现补位。
+    for(let i=0;i<bytes.length;i+=12288){
+      chunks.push(btoa(String.fromCharCode(...bytes.subarray(i,i+12288))));
+    }
+    return 'data:image/gif;base64,'+chunks.join('');
   }
   function drop(url){
     if(url?.startsWith('blob:'))URL.revokeObjectURL(url);
@@ -65,6 +74,7 @@ const rabbitStudio = (() => {
   function reset() {
     if(chooser.open)chooser.close();
     clearTimeout(timer);
+    rabbitAnimated.cancel();
     revision++;
     pending=null;
     disableSave();
@@ -74,6 +84,7 @@ const rabbitStudio = (() => {
     $('photo').hidden=false;
     $('system').hidden=true;
     list=[];
+    animation=false;
     preset=tones=crown=null;
   }
 
@@ -88,29 +99,47 @@ const rabbitStudio = (() => {
       const canvas=document.createElement('canvas');
       let temp;
       try {
-        await rabbitPrint.draw(canvas,task,undefined,alive);
-        if (!alive()) continue;
-        // 不必等编码完成就能看到新造型。预览画布即将编码的原图。
-        canvas.setAttribute('aria-hidden','true');
-        $('photo').hidden=true;
-        $('zoom').append(canvas);
-        $('loading').hidden=true;
-        let blob;
-        if(navigator.onLine===false) {
-          temp=inPage(canvas);
-        } else {
-          blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-          if(!blob)throw new Error('没有生成照片');
-          if(!alive()) continue;
-          try { temp=URL.createObjectURL(blob); } catch { temp=inPage(canvas); }
+        let blob,bytes;
+        const inline=()=>task.moving?inlineGif(bytes):inPage(canvas);
+        if(task.moving){
+          let shown=0;
+          bytes=await rabbitAnimated.render({...task,bytesOnly:true},alive,value=>{
+            if(!alive()||value<shown+5)return;
+            shown=value;
+            $('loading').textContent='在画动图 '+value+'%';
+            $('loading').setAttribute('aria-valuenow',String(value));
+            $('loading').style.setProperty('--done',value+'%');
+          });
+          if(!alive())continue;
+          if(!bytes?.length)throw new Error('没有生成动图');
+          blob=new Blob([bytes],{type:'image/gif'});
+        }else{
+          await rabbitPrint.draw(canvas,task,undefined,alive);
+          if(!alive())continue;
+          // 不必等编码完成就能看到新造型。预览画布即将编码的原图。
+          canvas.setAttribute('aria-hidden','true');
+          $('photo').hidden=true;
+          $('zoom').append(canvas);
+          $('loading').hidden=true;
+          if(navigator.onLine!==false){
+            blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+            if(!blob)throw new Error('没有生成照片');
+            if(!alive())continue;
+          }
         }
+        if(navigator.onLine===false||!blob)temp=await inline();
+        else {
+          try { temp=URL.createObjectURL(blob); } catch { temp=await inline(); }
+        }
+        if(!alive())continue;
         const image=new Image();
         image.src=temp;
         try { await image.decode(); } catch(err) {
           if(!alive()) continue;
           if(!temp.startsWith('blob:')) throw err;
           drop(temp);
-          temp=inPage(canvas);
+          temp=await inline();
+          if(!alive())continue;
           image.src=temp;
           await image.decode();
         }
@@ -133,6 +162,13 @@ const rabbitStudio = (() => {
         if(task.style==='sticker'){
           image.dataset.border=String(task.border);
           image.dataset.cut=String(task.cut);
+          if(task.moving){
+            image.dataset.animated='yes';
+            image.alt='会动的'+image.alt;
+            $('motion').querySelector('span').textContent='静图';
+            $('motion').setAttribute('aria-label','返回静态贴纸');
+            $('guide').textContent=rabbitDecals.titles[task.pose]+' · 透明 GIF，换造型会回到静图。';
+          }
           image.alt+=' · '+cuts[task.cut]+' · '+edges[task.border]+' · '+rabbitDecals.titles[task.pose];
         }
         image.dataset.print=task.style;
@@ -143,16 +179,16 @@ const rabbitStudio = (() => {
         photoUrl=temp;
         temp=null;
         const when=task.style==='calendar'?'-'+image.dataset.year+'-'+image.dataset.month.padStart(2,'0'):'';
-        const name='小兔'+labels[task.style]+when+'.png';
+        const name=task.moving?'小兔贴纸-'+rabbitDecals.titles[task.pose]+'.gif':'小兔'+labels[task.style]+when+'.png';
         $('file').href=photoUrl;
-        $('file').textContent='下载原图';
+        $('file').textContent=task.moving?'下载动图':'下载原图';
         $('file').download=name;
         $('file').setAttribute('aria-disabled','false');
         $('zoom').disabled=false;
         $('system').hidden=true;
         try {
           if(navigator.share&&navigator.canShare){
-            const output=blob?new File([blob],name,{type:'image/png'}):fileFromImage(photoUrl,name);
+            const output=blob?new File([blob],name,{type:task.moving?'image/gif':'image/png'}):fileFromImage(photoUrl,name);
             if(navigator.canShare({files:[output]})){
               $('system').hidden=$('system').disabled=false;
               file=output;
@@ -165,7 +201,11 @@ const rabbitStudio = (() => {
           $('photo').removeAttribute('src');
           $('file').textContent='下载原图';
           $('retry').hidden=false;
-          $('error').textContent='照片暂时没画好，稍后再试一次。';
+          $('error').textContent=task.moving?'动图暂时没画好。可重试，或点静图。':'照片暂时没画好，稍后再试一次。';
+          if(task.moving){
+            $('motion').querySelector('span').textContent='静图';
+            $('motion').setAttribute('aria-label','返回静态贴纸');
+          }
         }
       } finally {
         drop(temp);
@@ -181,9 +221,15 @@ const rabbitStudio = (() => {
     drawing=false;
   }
 
-  function compose() {
+  function compose(moving=false) {
     if (!dialog.open || !list.length) return;
     disableSave();
+    rabbitAnimated.cancel();
+    if(animation){
+      release();
+      $('photo').removeAttribute('src');
+    }
+    animation=moving===true&&style==='sticker';
     const item=outfit();
     const caption=rabbitPalette.title(item.id,item.tone)||item.name;
     const month=date.getMonth()+1;
@@ -201,6 +247,10 @@ const rabbitStudio = (() => {
     }
     if(isCard)$('month').setAttribute('aria-haspopup','dialog');
     else $('month').removeAttribute('aria-haspopup');
+    $('motion').hidden=!sticker;
+    $('motion').setAttribute('aria-pressed',String(animation));
+    $('motion').querySelector('span').textContent=animation?'取消':'动图';
+    $('motion').setAttribute('aria-label',animation?'取消制作动图':'制作透明动图');
     $('light').hidden=style!=='park'&&!isCard;
     $('scene').hidden=$('light').hidden&&!seasons&&!sticker;
     $('scene').querySelector('span').textContent=names[sky];
@@ -218,12 +268,24 @@ const rabbitStudio = (() => {
     $('tone').setAttribute('aria-pressed',String(item.tone===1));
     $('prev').hidden=$('next').hidden=list.length<2;
     $('caption').textContent=caption;
-    $('guide').textContent=sticker?'点'+edges[border]+'换边框，点'+cuts[cut]+'换构图。透明底 PNG。':seasons?'春夏秋冬各一张，点换花可以换一组花。':isCard?'点月份选择年月，图片只含插画和月历。':labels[style]+' · '+(list.length<2?'点图放大，长按存图。':'左右滑试穿，点图放大，长按存图。');
-    $('loading').hidden=!!photoUrl;
+    $('guide').textContent=sticker?rabbitDecals.titles[pose]+' · 透明 PNG，点纸边或构图可切换。':seasons?'春夏秋冬各一张，点换花可以换一组花。':isCard?'点月份选择年月，图片只含插画和月历。':labels[style]+' · '+(list.length<2?'点图放大，长按存图。':'左右滑试穿，点图放大，长按存图。');
+    const progress=$('loading');
+    progress.setAttribute('role',animation?'progressbar':'status');
+    progress.style.removeProperty('--done');
+    if(animation){
+      progress.setAttribute('aria-label','在本机制作动图');
+      progress.setAttribute('aria-valuenow','0');
+    }else{
+      progress.removeAttribute('aria-label');
+      progress.removeAttribute('aria-valuenow');
+    }
+    progress.hidden=!animation&&!!photoUrl;
+    progress.textContent=animation?'在画动图…':'正在画…';
+    if(animation)$('guide').textContent='只在本机制作，点「取消」可回到静图。';
     $('retry').hidden=true;
     $('error').textContent='';
     $('frame').setAttribute('aria-busy','true');
-    pending={item,date:new Date(date),pose,style,friend,caption,bouquet,border,cut,scene:sticker||$('scene').hidden?'season':scenery[sky],rev:++revision};
+    pending={moving:animation,item,date:new Date(date),pose,style,friend,caption,bouquet,border,cut,scene:sticker||$('scene').hidden?'season':scenery[sky],rev:++revision};
     clearTimeout(timer);
     timer=setTimeout(next,56);
   }
@@ -335,7 +397,11 @@ const rabbitStudio = (() => {
     $('friend').onclick=()=>rabbitFriends.open('photo',friend,id=>{partner(id);compose();});
     $('prev').onclick=()=>turn(-1);
     $('next').onclick=()=>turn(1);
-    $('retry').onclick=compose;
+    $('retry').onclick=()=>compose(animation);
+    $('motion').onclick=()=>{if(style==='sticker')compose(!animation);};
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden&&animation&&dialog.open&&$('frame').getAttribute('aria-busy')==='true')compose();
+    });
     bindYear();
     $('scene').onclick=()=>{
       if(style==='sticker')cut=1-cut;

@@ -73,8 +73,8 @@ const rabbitDecals=(()=>{
     const ax=500-k*(left+right)/2,ay=500-k*(a.y0*ka+431);
     return {ax,ay,ka:ka*k,bx:ax+x*k,by:ay+y*k,kb:kb*k};
   }
-  function full(g,a,b){
-    const {ax,ay,ka,bx,by,kb}=sideBySide(a,b);
+  function full(g,a,b,layout=sideBySide(a,b)){
+    const {ax,ay,ka,bx,by,kb}=layout;
     drawLayer(g,a,ax,ay,ka);
     if(b)drawLayer(g,b,bx,by,kb);
   }
@@ -86,9 +86,8 @@ const rabbitDecals=(()=>{
     ['#f2e8ff','#d8bfff','#a68ad1'],['#e7f0ff','#b5cdf7','#738ec4']
   ];
   const cx=500,cy=565,r=355;
-  function fit(canvas){
-    const a=measure(canvas);
-    const k=Math.min(1460/canvas.width,866/a.w);
+  function fit(canvas,a=measure(canvas),zoom=1460){
+    const k=Math.min(zoom/canvas.width,866/a.w);
     const x=Math.max(64-a.x0*k,Math.min(936-(a.x1+1)*k,504-canvas.width*.493*k));
     const y=67-a.y0*k;
     const matte=new Path2D();
@@ -97,8 +96,8 @@ const rabbitDecals=(()=>{
     return {canvas,k,x,y,matte};
   }
   // 两只都探出画框。沿小兔两侧找落脚处，优先露出伙伴的脸和小兔挥动的爪子。
-  function corner(a,b){
-    const {left,right,x1,y1}=measure(a.canvas);
+  function corner(a,b,outline=measure(a.canvas)){
+    const {left,right,x1,y1}=outline;
     const maxX=new Float32Array(952),mirror=new Float32Array(952);
     for(let j=96;j<maxX.length;j++){
       let bound=500,other=500;
@@ -112,16 +111,19 @@ const rabbitDecals=(()=>{
       maxX[j]=bound-8;
       mirror[j]=other-8;
     }
-    for(const size of [226,210,194,178,162]){
+    // 大侧帽和上扬的尾巴可能占住常用位置，最后再沿圆周细找一遍。
+    const usual=[891,915,935,502,456,549,401,616,370,683];
+    const fine=Array.from({length:64},(_,i)=>939-i*10);
+    for(const size of [226,210,194,178,162,152,140,128]){
       const m=Math.min(size/b.h,(size+10)/b.w);
-      for(const side of [maxX,mirror])for(const floor of [891,915,935,502,456,549,401,616,370,683]){
+      for(const side of [maxX,mirror])for(const floor of (size>162?usual:fine)){
         const y=floor-(b.y1+1)*m;
         let x=208-(b.x0+b.w/2)*m;
         for(let i=b.y0;i<=b.y1;i++){
           if(b.right[i]<b.left[i])continue;
           x=Math.min(x,side[Math.round(y+i*m)]-(b.right[i]+1)*m);
         }
-        if(x+b.x0*m<64)continue;
+        if(x+b.x0*m<(size>162?64:50))continue;
         // 伙伴也要搭在圆框上。左爪正抱着东西时，换到另一片留白。
         for(let i=b.y0;i<=b.y1;i++){
           const dx=cx-x-b.right[i]*m,dy=cy-y-i*m;
@@ -132,7 +134,7 @@ const rabbitDecals=(()=>{
     const m=154/Math.max(b.w,b.h);
     return {x:80-b.x0*m,y:472-(b.y1+1)*m,m};
   }
-  function closeup(g,a,b,pose) {
+  function closeup(g,a,b,pose,layout) {
     const {line,disk,twinkle}=rabbitFlowers.brush(g);
     const [light,dark,rim]=fabrics[pose];
     const hoop=new Path2D();
@@ -161,7 +163,7 @@ const rabbitDecals=(()=>{
       twinkle(x,y,z,'#fff7bc');
     drawLayer(g,a,a.x,a.y,a.k);
     if(b){
-      const {x,y,m,flip}=corner(a,b);
+      const {x,y,m,flip}=layout||corner(a,b);
       g.save();
       if(flip){g.translate(1000,0);g.scale(-1,1);}
       drawLayer(g,b,x,y,m);
@@ -171,10 +173,7 @@ const rabbitDecals=(()=>{
 
   // 求到最近实色像素的欧氏距离。先沿每行找最近点，再按列取各个抛物线的下包络。
   // 纸边压在原图底下，不依赖浏览器的滤镜，也不会让小兔原本的笔触变粗。
-  function paper(g,border,under){
-    const w=g.canvas.width,h=g.canvas.height;
-    const image=g.getImageData(0,0,w,h);
-    const data=image.data;
+  function paperPixels(data,w,h,border,merge=false){
     const radius=20*w/1000,band=(border===1?4.6:1.9)*w/1000;
     const limit=Math.ceil(radius+2);
     const dist=new Uint16Array(w*h);
@@ -194,7 +193,7 @@ const rabbitDecals=(()=>{
         if(dist[i]>d*d)dist[i]=d*d;
       }
     }
-    data.fill(0);
+    if(!merge)data.fill(0);
     const fill=border===1?[255,175,189]:[255,255,252];
     const rim=border===1?[210,88,116]:[231,190,181];
     for(let x=0;x<w;x++){
@@ -224,12 +223,27 @@ const rabbitDecals=(()=>{
         if(coverage<=0)continue;
         const a=Math.max(0,Math.min(1,coverage-band));
         const i=(y*w+x)*4;
+        // 动图直接在小帧的像素里垫入纸边，透明区域不用往返画布。
+        if(merge&&data[i+3]){
+          if(data[i+3]!==255){
+            const top=data[i+3]/255,below=(1-top)*Math.min(1,coverage);
+            const alpha=top+below;
+            for(let c=0;c<3;c++)data[i+c]=(top*data[i+c]+below*(rim[c]+(fill[c]-rim[c])*a))/alpha;
+            data[i+3]=alpha*255;
+          }
+          continue;
+        }
         data[i]=rim[0]+(fill[0]-rim[0])*a;
         data[i+1]=rim[1]+(fill[1]-rim[1])*a;
         data[i+2]=rim[2]+(fill[2]-rim[2])*a;
         data[i+3]=255*coverage;
       }
     }
+  }
+  function paper(g,border,under){
+    const w=g.canvas.width,h=g.canvas.height;
+    const image=g.getImageData(0,0,w,h);
+    paperPixels(image.data,w,h,border);
     under.getContext('2d').putImageData(image,0,0);
     g.save();
     g.resetTransform();
@@ -273,5 +287,5 @@ const rabbitDecals=(()=>{
       if(edge)free(edge);
     }
   }
-  return {draw,titles};
+  return {draw,titles,motion:{measure,fit,corner,sideBySide,full,closeup,paperPixels}};
 })();

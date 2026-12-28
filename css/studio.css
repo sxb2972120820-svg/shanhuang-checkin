@@ -56,7 +56,7 @@
   background:var(--mild); border:1px solid var(--line); white-space:nowrap;
 }
 .shoot-tools svg { width:20px; height:20px; fill:none; stroke:#8d5858; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; }
-#studio-tone[aria-pressed=true] { background:var(--rose-wash); border-color:var(--pink-main); }
+#studio-motion[aria-pressed=true],#studio-tone[aria-pressed=true] { background:var(--rose-wash); border-color:var(--pink-main); }
 .print-look { min-height:44px; display:flex; align-items:center; justify-content:center; margin-top:4px; }
 .print-look button { width:44px; height:44px; border-radius:50%; color:var(--ink-sub); display:grid; place-items:center; }
 .print-look svg { width:20px; height:20px; }
@@ -125,9 +125,9 @@
 #studio:is([data-print=calendar],[data-print=seasons]) :is(#studio-photo,#studio-zoom canvas) { border-radius:10px; }
 #studio-scene svg { stroke:none; }
 #studio :is(.print-types,.shoot-tools) button { min-width:0; }
-#studio:is([data-print=park],[data-print=calendar]) .shoot-tools { gap:4px; }
-#studio:is([data-print=park],[data-print=calendar]) .shoot-tools button { font-size:12px; gap:2px; }
-#studio:is([data-print=park],[data-print=calendar]) .shoot-tools svg { width:17px; }
+#studio:is([data-print=park],[data-print=calendar],[data-print=sticker]) .shoot-tools { gap:4px; }
+#studio:is([data-print=park],[data-print=calendar],[data-print=sticker]) .shoot-tools button { font-size:12px; gap:2px; }
+#studio:is([data-print=park],[data-print=calendar],[data-print=sticker]) .shoot-tools svg { width:17px; }
 #choose-month {
   width:min(356px,calc(100vw - 28px)); max-width:none; margin:auto; padding:0 14px 16px;
   top:var(--safe-top); bottom:var(--safe-bottom); max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px);
@@ -150,11 +150,11 @@
 @media(max-width:368px),(max-height:480px) {
   #studio .print-types button { font-size:12px; }
   #studio[data-print=seasons] .shoot-tools button { font-size:12px; }
-  #studio:is([data-print=park],[data-print=calendar]) :is(#studio-tone,#studio-pose) svg {display:none;}
+  #studio:is([data-print=park],[data-print=calendar],[data-print=sticker]) :is(#studio-tone,#studio-pose) svg {display:none;}
 }
 @media(max-width:322px){
   #studio .shoot-tools button { gap:1px; }
-  #studio:is([data-print=park],[data-print=calendar]) #studio-month svg { display:none; }
+  #studio:is([data-print=park],[data-print=calendar],[data-print=sticker]) #studio-month svg { display:none; }
 }
 @media(max-height:428px) and (min-width:556px){
   #choose-month { width:min(490px,calc(100vw - 100px)); padding:0 12px 10px; }
@@ -180,6 +180,19 @@
 }
 #studio[data-print=sticker][data-edge="1"] #studio-month::before { border-color:#ffbac7; background:#fff7ee; }
 #studio[data-print=sticker][data-edge="2"] #studio-month::before { border:none; box-shadow:none; }
+#studio-motion[aria-pressed=true] .film-play,#studio-motion[aria-pressed=false] .film-stop { display:none; }
+#studio-loading[role=progressbar] {
+  position:absolute; bottom:8px; min-width:138px; padding:8px 14px 12px;
+  font-size:12px; font-variant-numeric:tabular-nums;
+}
+#studio-loading[role=progressbar]::after {
+  content:''; position:absolute; bottom:6px; left:14px; right:14px; height:3px; border-radius:6px;
+  background:linear-gradient(90deg,var(--pink-main) var(--done,0%),var(--line) var(--done,0%));
+}
+@media(max-width:389px),(max-height:460px) and (max-width:699px){
+  #studio[data-print=sticker] #studio-month::before,
+  #studio[data-print=sticker] :is(#studio-tone,#studio-pose,#studio-motion) svg { display:none; }
+}
 /* 竖屏保持固定的六个等宽页签，点按后不挪位。 */
 #studio .print-types span { display:none; }
 @media(orientation:landscape) and (max-height:480px) and (min-width:720px){
@@ -187,7 +200,4 @@
 }
 @media(max-width:333px) {
   #studio .print-types { margin-inline:-5px; }
-}
-@media(max-width:356px) {
-  #studio[data-print=sticker] #studio-month::before { display:none; }
 }
