@@ -5,7 +5,7 @@ const rabbitAnimated=(()=>{
   const script=background?null:document.currentScript?.src;
   if(background){
     // 只复用同一路径、同一版号的画笔。离线时也能从已有缓存中读取。
-    const names=['recess','daydream','tricks','bunny','botany','fauna','decals','gif'];
+    const names=['recess','daydream','tricks','cheers','bunny','botany','fauna','decals','gif'];
     importScripts(...names.map(k=>'./'+k+'.js'+self.location.search));
   }
   const art=rabbitDecals.motion;
@@ -53,7 +53,8 @@ const rabbitAnimated=(()=>{
 
   function frame(g,id,pose,hasProp,cut,u){
     let p;
-    if(pose===1)p=id==='original'?g('weight',1,u*2.21,id):g('special',1,u*3.3,id);
+    if(pose>=6)p=bunnyCheers.motion(g,id,pose,u);
+    else if(pose===1)p=id==='original'?g('weight',1,u*2.21,id):g('special',1,u*3.3,id);
     else if(pose===2||pose===5)p=seated(g,id,u,pose===5);
     else if(pose===3)p=g('warm',1,u*3.3,id);
     else if(pose===4)p=g('done',1,u*1.83,id);
@@ -62,7 +63,7 @@ const rabbitAnimated=(()=>{
       const tip=ease(.03,.32,u)-ease(.46,.91,u);
       p.tilt-=3.72*tip;p.blush+=.35*tip;
     }
-    if(!hasProp&&cut&&pose!==1)p.raise=Math.max(p.raise,pose===2?.68:.47);
+    if(!hasProp&&cut&&pose!==1&&pose<6)p.raise=Math.max(p.raise,pose===2?.68:.47);
     p.noGround=true;
     return p;
   }
@@ -77,7 +78,7 @@ const rabbitAnimated=(()=>{
   async function draw({item,month,pose,friend,cut,border},alive,report){
     const rabbit=layer(488),guest=friend==='none'?null:layer(236);
     const group=7,out=layer(side,side*group);
-    const ctx=out.getContext('2d'),count=counts[pose];
+    const ctx=out.getContext('2d'),count=counts[pose]??60;
     let tick=performance.now();
     async function pause(value){
       if(!alive())return;
@@ -112,7 +113,7 @@ const rabbitAnimated=(()=>{
       }
       // 翻书和抱小熊时手腕绕过膝头，滑雪时雪花在耳尖上方。给上下两端一起留白。
       const wide=pose===1&&['cocoa','teddy','snow'].includes(item.id);
-      const a=cut?art.fit(rabbit,undefined,wide?1320:1460):art.measure(rabbit);
+      const a=cut?art.fit(rabbit,undefined,wide?1320:bunnyCheers.zoom(item.id,pose)):art.measure(rabbit);
       const pal=guest?art.measure(guest):null;
       let layout;
       if(cut&&guest){

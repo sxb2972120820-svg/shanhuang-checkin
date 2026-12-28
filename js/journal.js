@@ -44,8 +44,9 @@ const rabbitJournal = (() => {
     const next=pageDate(delta);
     if (available(next)) go(scope,next);
   }
-  function go(span, key) {
+  function go(span,key,back) {
     if (!app.isDay(key)) return;
+    expanded=back?.field||'';
     scope=span;
     cursor=dateInMonth(key);
     if (span==='day' && !app.state.records[cursor]) {
@@ -55,6 +56,16 @@ const rabbitJournal = (() => {
     pose=0;
     forgetStyle();
     render(true);
+    if(back){
+      const body=$('journal-body');
+      body.scrollTop=back.top;
+      const first=[...body.querySelectorAll('[data-filter]')].find(el=>el.dataset.filter===back.anchor);
+      const fallback=body.querySelector('.tally-field[aria-expanded="true"]')||$('journal-title');
+      const target=first||fallback;
+      target.focus({preventScroll:true});
+      const r=target.getBoundingClientRect(),box=body.getBoundingClientRect();
+      if(r.top<box.top||r.bottom>box.bottom)target.scrollIntoView({block:'nearest',behavior:'instant'});
+    }
   }
 
   function pageLight(key, rec) {
@@ -256,18 +267,98 @@ const rabbitJournal = (() => {
     }),control('book-primary','编辑记录',()=>app.edit(key)));
     parent.append(note,actions);
   }
-  function stats(parent,summary) {
-    const line = el('div','book-tally');
-    for (const [label,n,unit] of [
-      ['填过时长',summary.timed||'—','天'],
-      ['已记时长',summary.timed?summary.total.toLocaleString('zh-CN'):'—','分钟'],
-      ['运动种类',summary.sports.length||'—','种']
-    ]) {
-      const field=el('div','');
+  // 月记和年记共用这三列，明细只在点击时展开，不留存筛选。
+  let expanded='';
+  function explore(sport='',range=null,anchor=''){
+    if(!dialog.open||(scope!=='month'&&scope!=='year'))return;
+    lookup.browse({scope,key:cursor,field:expanded,anchor,top:$('journal-body').scrollTop},sport,range);
+  }
+  function stats(parent,summary,keys) {
+    const line=el('div','book-tally');
+    const chart=el('section','tally-breakdown');
+    chart.id='tally-breakdown';
+    chart.hidden=true;
+    const fields=[];
+    const titles={days:'查看时长填写情况',time:'按每天的时长查看',sports:'按运动种类查看'};
+    for(const [type,label,n,unit,enabled]of [
+      ['days','填过时长',summary.timed||'—','天',summary.count],
+      ['time','已记时长',summary.timed?summary.total.toLocaleString('zh-CN'):'—','分钟',summary.timed],
+      ['sports','运动种类',summary.sports.length||'—','种',summary.count]
+    ]){
+      const field=control('tally-field','',()=>{
+        expanded=expanded===type?'':type;
+        draw();
+        if(expanded){
+          const container=$('journal-body');
+          const bounds=container.getBoundingClientRect();
+          const a=line.getBoundingClientRect(),b=chart.getBoundingClientRect();
+          if(a.top<bounds.top||b.bottom>bounds.bottom){
+            container.scrollTop+=a.top-bounds.top-6;
+          }
+        }
+      });
+      field.dataset.field=type;
+      field.disabled=!enabled;
+      field.setAttribute('aria-controls',chart.id);
+      field.setAttribute('aria-label',label+'，'+(enabled?(n==='—'?'暂无数据':n+' '+unit)+'，'+titles[type]:'暂无数据'));
       field.append(el('small','',label),el('strong','',String(n)),unit);
-      line.append(field);
+      if(String(n).length>5)field.classList.add('long-number');
+      fields.push(field);line.append(field);
     }
-    parent.append(line);
+    function draw(){
+      if(!fields.some(b=>b.dataset.field===expanded&&!b.disabled))expanded='';
+      for(const button of fields)button.setAttribute('aria-expanded',String(button.dataset.field===expanded));
+      chart.replaceChildren();
+      chart.hidden=!expanded;
+      chart.dataset.field=expanded;
+      if(!expanded)return;
+      const note=el('p','tally-context');
+      chart.append(note);
+      function row(label,count,of,{kind='',range=null,color='var(--pink-main)'}={}){
+        if(!count)return;
+        const marker=kind||'minutes-'+range.from;
+        const btn=control('tally-line','',()=>explore(kind,range,marker));
+        btn.dataset.filter=marker;
+        btn.setAttribute('aria-label',label+'，'+count+' 天，查看记录');
+        const name=el('span','tally-label');
+        if(diary.kinds[kind])name.innerHTML=diary.glyph(kind);
+        name.append(label);
+        const track=el('span','tally-track');
+        const bar=el('i');
+        bar.style.width=(count/of*100)+'%';
+        bar.style.backgroundColor=color;
+        track.append(bar);
+        btn.append(name,track,el('strong','',count+' 天'));
+        chart.append(btn);
+      }
+      function byTime(label,from,to,count,of,color){
+        row(label,count,of,{range:{label,from,to},color});
+      }
+      if(expanded==='days'){
+        chart.setAttribute('aria-label','时长填写情况');
+        note.textContent='打卡 '+summary.count+' 天，时长可选填';
+        byTime('填过时长',1,1440,summary.timed,summary.count);
+        byTime('未填时长',0,0,summary.count-summary.timed,summary.count,'var(--ink-sub)');
+      }else if(expanded==='time'){
+        chart.setAttribute('aria-label','每天的运动时长');
+        const average=+(summary.total/summary.timed).toFixed(1);
+        note.textContent='填过时长的 '+summary.timed+' 天，平均 '+average+' 分钟';
+        const minutes=keys.map(key=>diary.minutes(app.state.records[key]));
+        for(const [label,from,to]of [['1–14 分钟',1,14],['15–29 分钟',15,29],['30–59 分钟',30,59],['60 分钟及以上',60,1440]]){
+          const count=minutes.filter(n=>n>=from&&n<=to).length;
+          byTime(label,from,to,count,summary.timed);
+        }
+      }else{
+        chart.setAttribute('aria-label','每种运动的打卡天数');
+        const empty=keys.filter(key=>!diary.tags(app.state.records[key]).length).length;
+        const multi=summary.sports.reduce((sum,[,n])=>sum+n,0)>summary.count-empty;
+        note.textContent=multi?'按天统计，同一天可选多项运动':'打卡 '+summary.count+' 天，按运动查看';
+        for(const [kind,n]of summary.sports)row(diary.kinds[kind][0],n,summary.count,{kind,color:diary.kinds[kind][1]});
+        row('未选运动',empty,summary.count,{kind:'untagged',color:'var(--ink-sub)'});
+      }
+    }
+    draw();
+    parent.append(line,chart);
   }
   function entry(key,activate) {
     const row=control('entry','',activate);
@@ -376,14 +467,16 @@ const rabbitJournal = (() => {
     }
     if (day) dayView(panel,cursor);
     else {
-      stats(panel,info);
+      stats(panel,info,keys);
       if (!year)rabbitWeek.teaser(panel,cursor);
       if (year) {
         yearView(panel,prefix,keys);
         if (info.sports.length) {
           const favorites=el('div','year-sports');
           for (const [id,n] of info.sports.slice(0,3)) {
-            const chip=el('span','');
+            const chip=control('year-kind','',()=>explore(id,null,'year-'+id));
+            chip.dataset.filter='year-'+id;
+            chip.setAttribute('aria-label',diary.kinds[id][0]+' '+n+' 天，查看记录');
             chip.innerHTML=diary.glyph(id);
             chip.append(diary.kinds[id][0]+' '+n+' 天');
             favorites.append(chip);
@@ -408,7 +501,10 @@ const rabbitJournal = (() => {
     rabbitMemory.bind({...app,go,pageLight});
     rabbitWeek.bind({...app,go,page,pick:key=>{cursor=key;}});
     rabbitStudio.bind({state:app.state,collection:app.collection,scene:()=>{
-      if (scope==='day' && app.state.records[cursor]) return currentPhoto;
+      if (scope==='day' && app.state.records[cursor]) {
+        const [sport]=diary.tags(app.state.records[cursor]);
+        return {...currentPhoto,cheer:bunnyCheers.sticker(sport)};
+      }
       if (scope==='garden'||scope==='month'||scope==='week') {
         const date=new Date();
         const target=app.parseDateKey(cursor);
@@ -434,6 +530,7 @@ const rabbitJournal = (() => {
       queued=null;
       rabbitGarden.close();
       currentPhoto=null;
+      expanded='';
       forgetStyle();
       rabbitMemory.offer('closed');
       lookup.clear();

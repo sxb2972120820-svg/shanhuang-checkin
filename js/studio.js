@@ -12,6 +12,7 @@ const rabbitStudio = (() => {
   let crown,sky=0,bouquet=0,border=0,cut=0;
   const hours=['晨光','白天','夕阳','夜晚'];
   let app, preset, list=[], tones, style, pose, index, date, light,friend;
+  let stickerPose, photoPose;
   let photoUrl, file, pending, timer, revision=0, drawing=false, animation=false;
 
   function outfit() {
@@ -85,7 +86,7 @@ const rabbitStudio = (() => {
     $('system').hidden=true;
     list=[];
     animation=false;
-    preset=tones=crown=null;
+    preset=tones=crown=stickerPose=photoPose=null;
   }
 
   // 快速换姿势时合并请求，始终只解码最后一张，离开即释放预览图。
@@ -314,6 +315,7 @@ const rabbitStudio = (() => {
     light=timePreset(date);
     sky=remembered?0:Math.max(0,scenery.indexOf(rabbitScenes.scene));
     pose=preset?.position??0;
+    stickerPose=preset?.cheer;
     style=preset?.garden?'room':'park';
     partner(rabbitFriends.selected());
     dialog.showModal();
@@ -418,7 +420,12 @@ const rabbitStudio = (() => {
       compose();
     };
     $('light').onclick=()=>{ light=(light+1)%4;timeOfDay();compose(); };
-    $('pose').onclick=()=>{ pose=(pose+1)%6;compose(); };
+    $('pose').onclick=()=>{
+      // 从有运动标签的日记来时，贴纸多一个与这天对应的动作。其他版式独立记住原姿势。
+      const special=style==='sticker' ? preset?.cheer : null;
+      pose=pose>=6 ? 0 : pose===5 ? (special??0) : pose+1;
+      compose();
+    };
     $('tone').onclick=()=>{
       const id=list[index].id;
       if (id==='original')return;
@@ -427,6 +434,10 @@ const rabbitStudio = (() => {
     };
     for (const b of dialog.querySelectorAll('[data-print]')) b.onclick=()=>{
       if (style===b.dataset.print) return;
+      if(preset?.cheer!=null){
+        if(b.dataset.print==='sticker') {photoPose=pose;pose=stickerPose;}
+        else if(style==='sticker'){stickerPose=pose;pose=photoPose;}
+      }
       style=b.dataset.print;
       compose();
     };

@@ -77,3 +77,8 @@
   #find-order { font-size:12px; }
   #find-text::placeholder { font-size:13px; }
 }
+
+#find-path:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; margin:-5px 0 5px; }
+#find-path button { color:var(--pink-deep); padding:0 5px; border-radius:12px; font-weight:700; font-size:13px; min-height:42px; }
+#find-range { background:var(--rose-wash); margin-left:auto; }
+#find-note { margin:0 3px 8px; font-size:12px; line-height:1.6; color:var(--ink-sub); }

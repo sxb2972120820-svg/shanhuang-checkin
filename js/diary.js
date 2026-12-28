@@ -65,6 +65,60 @@ const rabbitDiary = (() => {
     };
   }
 
+  // 只在已有时长的记录内加练。输入框始终是当日合计，未按保存前不写入记录。
+  function addMinutes(root,amount,preview){
+    const bar=document.createElement('div');
+    bar.className='extra-minutes';
+    bar.hidden=true;
+    bar.setAttribute('role','group');
+    bar.setAttribute('aria-label','在当前时长上增加分钟');
+    bar.innerHTML='<span role="status" aria-live="polite"></span>'+
+      [5,10,15].map(n=>'<button type="button" data-add="'+n+'" aria-label="再加 '+n+' 分钟">+'+n+'</button>').join('')+
+      '<button type="button" data-back aria-label="撤回上一次加时"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h10a5 5 0 1 1 0 10H9m0-5-5-5 5-5"/></svg></button>';
+    root.querySelector('.duration').after(bar);
+    const total=bar.querySelector('span');
+    const choices=bar.querySelectorAll('[data-add]');
+    const back=bar.querySelector('[data-back]');
+    let enabled=false;
+    const steps=[];
+    function sync(){
+      const n=parseMinutes(amount.value);
+      if(steps.length && amount.value!==steps.at(-1).after)steps.length=0;
+      bar.hidden=!enabled||!n;
+      if(bar.hidden)return;
+      const text=(steps.length?'合计 ':'已填 ')+n+' 分钟';
+      if(total.textContent!==text)total.textContent=text;
+      for(const b of choices)b.disabled=n+Number(b.dataset.add)>1440;
+      back.disabled=!steps.length;
+      bar.classList.toggle('changed',!!steps.length);
+      const last=steps.at(-1);
+      back.setAttribute('aria-label',last?'撤回上一次加时，回到 '+parseMinutes(last.before)+' 分钟':'撤回上一次加时');
+    }
+    bar.addEventListener('click',event=>{
+      const b=event.target.closest('button');
+      if(!b||bar.hidden||b.disabled)return;
+      const n=parseMinutes(amount.value);
+      if(!enabled||!n)return;
+      if(b===back){
+        const last=steps.at(-1);
+        if(!last||last.after!==amount.value)return sync();
+        amount.value=steps.pop().before;
+      } else {
+        const add=Number(b.dataset.add);
+        if(![5,10,15].includes(add)||n+add>1440)return;
+        const after=String(n+add);
+        steps.push({before:amount.value,after});
+        amount.value=after;
+      }
+      preview();
+    });
+    return {
+      sync,
+      reset(rec){enabled=!!minutes(rec);steps.length=0;},
+      clear(){steps.length=0;}
+    };
+  }
+
   function editor(id) {
     const root = document.getElementById(id);
     root.className = 'exercise-editor';
@@ -79,6 +133,7 @@ const rabbitDiary = (() => {
     const error = root.querySelector('.exercise-error');
     const buttons = [...root.querySelectorAll('[data-sport]')];
     const lengthKeys = [...root.querySelectorAll('[data-minutes]')];
+    const extra=['done-exercise','day-exercise'].includes(id)?addMinutes(root,amount,preview):null;
     const reuse=document.createElement('button');
     reuse.hidden=true;
     reuse.type='button';
@@ -100,6 +155,7 @@ const rabbitDiary = (() => {
       refresh();
     }
     function refresh(){
+      extra?.sync();
       const raw=snapshot();
       if(undo&&!same(raw,undo.after))undo=null;
       const entry=undo?.used||request(raw);
@@ -164,16 +220,18 @@ const rabbitDiary = (() => {
         refresh();
       }
       if (b.dataset.minutes) {
+        extra?.clear();
         amount.value = pressed ? '' : b.dataset.minutes;
         preview();
       }
     });
-    amount.addEventListener('input',preview);
+    amount.addEventListener('input',()=>{extra?.clear();preview();});
     amount.addEventListener('keydown',e => {
       if (!e.isComposing && e.key === 'Enter') { e.preventDefault(); amount.blur(); }
     });
     function reset(rec) {
       find=undo=target=null;
+      extra?.reset(rec);
       select(tags(rec));
       amount.value = String(minutes(rec) || '');
       preview();
@@ -182,8 +240,9 @@ const rabbitDiary = (() => {
       const sports=buttons.filter(b => b.getAttribute('aria-pressed')==='true').map(b => b.dataset.sport);
       return {sports,amount:amount.value,note};
     }
-    function resume(raw) {
-      reset(raw);
+    function resume(raw,record) {
+      reset(record);
+      select(raw.sports);
       amount.value=raw.amount;
       preview();
     }
@@ -205,10 +264,15 @@ const rabbitDiary = (() => {
   }
 
   function change(rec,fields,note) {
-    const next = { ...rec, note: note.trim() };
+    const text=note.trim();
+    const next={...rec,note:typeof rec.note==='string'&&rec.note.trim()===text?rec.note:text};
     delete next.minutes;
     delete next.sports;
-    return Object.assign(next,fields);
+    Object.assign(next,fields);
+    // 只改时长时沿用以前的项目顺序，保留那天的第一个运动和对应的贴纸。
+    if(fields.sports&&Array.isArray(rec.sports)&&rec.sports.length===fields.sports.length&&
+       fields.sports.every(id=>rec.sports.includes(id)))next.sports=rec.sports;
+    return next;
   }
 
   // 只合计填写过的时长。多项运动同一天也只计一次，跨月时从当前这一页重新计算。

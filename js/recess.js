@@ -577,6 +577,42 @@ const bunnyRecess = (() => {
 
   // 髋部下移、大腿朝前、膝盖遮住大腿。小腿从膝轴独立前后摆动，
   // 鞋底始终保留厚度，系带、轮子、袜口各跟随自己的关节。
+  // 站着提膝。大腿从髋点转出，小腿绕膝盖回收，鞋袜随踝关节抬起。
+  function stepLeg(ctx,rabbit,suit,id,p,targets,base,draw,point,scale,side,amount) {
+    const left=side<0, x=left?270:347, hip=left?274:345;
+    const stride=left?p.leftStep:p.rightStep;
+    const shoe=left?264:366;
+    const upper=base?rabbit.leg:suit.legs;
+    const y=496-13.6*amount, length=1-.155*amount;
+    ctx.translate(hip,435);
+    ctx.rotate(1.85*stride*rad);
+    ctx.translate(-hip,-435);
+    if(upper){
+      strip(ctx,upper,350,436,side);
+      strip(ctx,upper,435,500,side,435,y+4);
+    }
+    ctx.translate(x,y);
+    ctx.rotate(side*13.1*amount*rad);
+    ctx.scale(1,length);
+    ctx.translate(-x,-496);
+    if(upper)strip(ctx,upper,493,568,side);
+    if(!base){
+      if(trousers[id])knee(ctx,id,side,x,amount,upper,suit.pantsColor);
+      else knee(ctx,id,side,x,amount,rabbit.leg);
+      draw(ctx,suit.socks,side);
+    }
+    ctx.translate(shoe,566);
+    ctx.scale(1,1/length);
+    ctx.rotate((left?p.leftToe:p.rightToe)*rad);
+    ctx.translate(-shoe,-566);
+    if(upper)strip(ctx,upper,566,627,side);
+    if(!base){
+      draw(ctx,suit.feet,side);
+      draw(ctx,suit.front,side);
+      targets[left?'leftShoe':'rightShoe']=point(ctx,left?257:375,590,scale);
+    }
+  }
+
   function legs(ctx,rabbit,suit,id,p,targets,base,draw,point,scale) {
     const amount = p.seat;
     const hip = sitY(p);
@@ -888,5 +924,5 @@ const bunnyRecess = (() => {
     p.nod += 3.2*from.seat*Math.sin(ramp(t,.08,.89)*Math.PI);
     p.recess = Math.max(p.recess,from.recess*(1-ramp(t,.43,1.22)));
   }
-  return { duration, choose, intervals, pose, cool, warm, mist, notice, warmup, leave, sitY, stool, legs, dress, hand };
+  return { duration, choose, intervals, pose, cool, warm, mist, notice, warmup, leave, sitY, stool, legs, stepLeg, dress, hand };
 })();

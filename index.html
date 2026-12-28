@@ -19,26 +19,27 @@
   <link rel="manifest" href="./manifest.json">
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
-  <script src="./js/park.js?v=43"></script>
-  <link rel="stylesheet" href="./css/style.css?v=43">
-  <link rel="stylesheet" href="./css/park.css?v=43">
-  <link rel="stylesheet" href="./css/journal.css?v=43">
-  <link rel="stylesheet" href="./css/closet.css?v=43">
-  <link rel="stylesheet" href="./css/garden.css?v=43">
-  <link rel="stylesheet" href="./css/coach.css?v=43">
-  <link rel="stylesheet" href="./css/backup.css?v=43">
-  <link rel="stylesheet" href="./css/studio.css?v=43">
-  <link rel="stylesheet" href="./css/friends.css?v=43">
-  <link rel="stylesheet" href="./css/offline.css?v=43">
-  <link rel="stylesheet" href="./css/lookup.css?v=43">
-  <link rel="stylesheet" href="./css/week.css?v=43">
-  <link rel="stylesheet" href="./css/interval.css?v=43">
-  <link rel="stylesheet" href="./css/scenery.css?v=43">
-  <link rel="stylesheet" href="./css/stamps.css?v=43">
-  <link rel="stylesheet" href="./css/memory.css?v=43">
-  <link rel="stylesheet" href="./css/distance.css?v=43">
-  <link rel="stylesheet" href="./css/moonlight.css?v=43">
-  <link rel="stylesheet" href="./css/crowns.css?v=43">
+  <script src="./js/park.js?v=47"></script>
+  <link rel="stylesheet" href="./css/style.css?v=47">
+  <link rel="stylesheet" href="./css/park.css?v=47">
+  <link rel="stylesheet" href="./css/journal.css?v=47">
+  <link rel="stylesheet" href="./css/closet.css?v=47">
+  <link rel="stylesheet" href="./css/garden.css?v=47">
+  <link rel="stylesheet" href="./css/coach.css?v=47">
+  <link rel="stylesheet" href="./css/backup.css?v=47">
+  <link rel="stylesheet" href="./css/studio.css?v=47">
+  <link rel="stylesheet" href="./css/friends.css?v=47">
+  <link rel="stylesheet" href="./css/offline.css?v=47">
+  <link rel="stylesheet" href="./css/lookup.css?v=47">
+  <link rel="stylesheet" href="./css/week.css?v=47">
+  <link rel="stylesheet" href="./css/interval.css?v=47">
+  <link rel="stylesheet" href="./css/scenery.css?v=47">
+  <link rel="stylesheet" href="./css/stamps.css?v=47">
+  <link rel="stylesheet" href="./css/months.css?v=47">
+  <link rel="stylesheet" href="./css/memory.css?v=47">
+  <link rel="stylesheet" href="./css/distance.css?v=47">
+  <link rel="stylesheet" href="./css/moonlight.css?v=47">
+  <link rel="stylesheet" href="./css/crowns.css?v=47">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -225,7 +226,7 @@
       <section class="calendar-card" aria-label="打卡日历">
         <div class="calendar-header">
           <button type="button" class="fruit" id="open-stamps" aria-haspopup="dialog" aria-label="打卡印章"><svg width="27" height="27" aria-hidden="true"><use href="#berry"/></svg></button>
-          <h2 class="cal-month-title" id="cal-month-title"></h2>
+          <h2 class="cal-month-title"><button type="button" id="cal-month-title" aria-haspopup="dialog" aria-controls="month-picker"></button></h2>
           <button type="button" class="month-count-pill" id="month-summary" aria-haspopup="dialog"><span>打卡</span> <strong id="cal-month-count">0</strong> 天<svg aria-hidden="true"><use href="#book-back"/></svg></button>
           <div class="cal-month-controls">
             <button type="button" class="back-month-btn hidden" id="cal-today-btn">本月</button>
@@ -289,6 +290,27 @@
     <p id="crown-tip" aria-live="polite"></p>
     <p id="crown-error" role="alert"></p>
     <button type="button" id="crown-use" class="jelly-btn">戴上这顶</button>
+  </dialog>
+
+  <dialog id="month-picker" aria-label="选择月份">
+    <div class="month-tools">
+      <button type="button" id="month-before" aria-label="上一年">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
+      </button>
+      <label>
+        <select id="month-years" aria-label="选择年份"></select>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </label>
+      <button type="button" id="month-after" aria-label="下一年">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg>
+      </button>
+      <button type="button" id="month-exit" aria-label="关闭月份选择" autofocus>×</button>
+    </div>
+    <div id="month-pages" role="group" aria-label="十二个月"></div>
+    <div class="month-footer">
+      <span id="month-total" role="status" aria-live="polite"></span>
+      <button type="button" id="month-home">回到本月</button>
+    </div>
   </dialog>
 
   <dialog id="stamp-book" aria-labelledby="stamp-book-title">
@@ -440,6 +462,10 @@
     </div>
     <div class="journal-body" id="journal-body">
       <section id="find-page" hidden aria-label="查找过去的打卡">
+        <div id="find-path" hidden>
+          <button type="button" id="find-source" hidden></button>
+          <button type="button" id="find-range" hidden></button>
+        </div>
         <div class="find-line">
           <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
             <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
@@ -461,6 +487,7 @@
           <button type="button" id="find-reset" hidden>重置</button>
           <button type="button" id="find-order"><svg width="14" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12M2 8h8M2 13h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>最新</span></button>
         </div>
+        <p id="find-note" hidden>同一天有多项运动时，显示当天的总时长。</p>
         <button type="button" id="find-jump" hidden></button>
         <div id="find-results"></div>
         <button type="button" id="find-more" hidden>查看更多</button>
@@ -894,47 +921,49 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=43"></script>
-  <script src="./js/palette.js?v=43"></script>
-  <script src="./js/outfits.js?v=43"></script>
-  <script src="./js/props.js?v=43"></script>
+  <script src="./js/tailor.js?v=47"></script>
+  <script src="./js/palette.js?v=47"></script>
+  <script src="./js/outfits.js?v=47"></script>
+  <script src="./js/props.js?v=47"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=43"></script>
-  <script src="./js/daydream.js?v=43"></script>
-  <script src="./js/tricks.js?v=43"></script>
-  <script src="./js/sky-art.js?v=43"></script>
-  <script src="./js/scenery.js?v=43"></script>
-  <script src="./js/duet.js?v=43"></script>
-  <script src="./js/nuzzle.js?v=43"></script>
-  <script src="./js/crowns.js?v=43"></script>
-  <script src="./js/bunny.js?v=43"></script>
-  <script src="./js/diary.js?v=43"></script>
-  <script src="./js/botany.js?v=43"></script>
-  <script src="./js/fauna.js?v=43"></script>
-  <script src="./js/friends.js?v=43"></script>
-  <script src="./js/garden.js?v=43"></script>
-  <script src="./js/calendar-art.js?v=43"></script>
-  <script src="./js/seasons-art.js?v=43"></script>
-  <script src="./js/decals.js?v=43"></script>
-  <script src="./js/prints.js?v=43"></script>
-  <script src="./js/gif.js?v=43"></script>
-  <script src="./js/animated.js?v=43"></script>
-  <script src="./js/studio.js?v=43"></script>
-  <script src="./js/lookup.js?v=43"></script>
-  <script src="./js/week-art.js?v=43"></script>
-  <script src="./js/week.js?v=43"></script>
-  <script src="./js/memory.js?v=43"></script>
-  <script src="./js/journal.js?v=43"></script>
-  <script src="./js/interval.js?v=43"></script>
-  <script src="./js/distance.js?v=43"></script>
-  <script src="./js/cues.js?v=43"></script>
-  <script src="./js/coach.js?v=43"></script>
-  <script src="./js/stamps.js?v=43"></script>
-  <script src="./js/archive.js?v=43"></script>
-  <script src="./js/backup.js?v=43"></script>
-  <script src="./js/offline.js?v=43"></script>
-  <script src="./js/drafts.js?v=43"></script>
-  <script src="./js/keepsake.js?v=43"></script>
-  <script src="./js/app.js?v=43"></script>
+  <script src="./js/recess.js?v=47"></script>
+  <script src="./js/daydream.js?v=47"></script>
+  <script src="./js/tricks.js?v=47"></script>
+  <script src="./js/sky-art.js?v=47"></script>
+  <script src="./js/scenery.js?v=47"></script>
+  <script src="./js/duet.js?v=47"></script>
+  <script src="./js/nuzzle.js?v=47"></script>
+  <script src="./js/crowns.js?v=47"></script>
+  <script src="./js/cheers.js?v=47"></script>
+  <script src="./js/bunny.js?v=47"></script>
+  <script src="./js/diary.js?v=47"></script>
+  <script src="./js/botany.js?v=47"></script>
+  <script src="./js/fauna.js?v=47"></script>
+  <script src="./js/friends.js?v=47"></script>
+  <script src="./js/garden.js?v=47"></script>
+  <script src="./js/calendar-art.js?v=47"></script>
+  <script src="./js/seasons-art.js?v=47"></script>
+  <script src="./js/decals.js?v=47"></script>
+  <script src="./js/prints.js?v=47"></script>
+  <script src="./js/gif.js?v=47"></script>
+  <script src="./js/animated.js?v=47"></script>
+  <script src="./js/studio.js?v=47"></script>
+  <script src="./js/lookup.js?v=47"></script>
+  <script src="./js/week-art.js?v=47"></script>
+  <script src="./js/week.js?v=47"></script>
+  <script src="./js/memory.js?v=47"></script>
+  <script src="./js/journal.js?v=47"></script>
+  <script src="./js/interval.js?v=47"></script>
+  <script src="./js/distance.js?v=47"></script>
+  <script src="./js/cues.js?v=47"></script>
+  <script src="./js/coach.js?v=47"></script>
+  <script src="./js/stamps.js?v=47"></script>
+  <script src="./js/months.js?v=47"></script>
+  <script src="./js/archive.js?v=47"></script>
+  <script src="./js/backup.js?v=47"></script>
+  <script src="./js/offline.js?v=47"></script>
+  <script src="./js/drafts.js?v=47"></script>
+  <script src="./js/keepsake.js?v=47"></script>
+  <script src="./js/app.js?v=47"></script>
 </body>
 </html>

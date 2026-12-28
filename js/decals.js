@@ -1,13 +1,14 @@
 /* 透明贴纸。沿用动画里的关节、衣片和道具，在本机定格，不画地面阴影。 */
 const rabbitDecals=(()=>{
   'use strict';
-  const titles=['招招手','穿搭彩蛋','吹吹风','暖暖爪','好开心','打个盹'];
+  const titles=['招招手','穿搭彩蛋','吹吹风','暖暖爪','好开心','打个盹',...bunnyCheers.names];
   function still(g,id,pose){
     const p=frameAt(g,id,pose);
     p.noGround=true;
     return p;
   }
   function frameAt(g,id,pose) {
+    if(pose>=6)return bunnyCheers.still(g,id,pose);
     if(pose===1)return id==='original'?g('weight',1,.71,id):g('special',1,1.38,id);
     if(pose===2)return g('recess',-1,5.87,id,'fan');
     if(pose===3)return g('warm',1,1.61,id);
@@ -83,7 +84,8 @@ const rabbitDecals=(()=>{
   const fabrics=[
     ['#ffe8e4','#ffbdc6','#da778d'],['#fff2cc','#ffd298','#d58a57'],
     ['#ddf7f0','#9ee0dc','#5caaaa'],['#ffe8e3','#f7b2a9','#d87e76'],
-    ['#f2e8ff','#d8bfff','#a68ad1'],['#e7f0ff','#b5cdf7','#738ec4']
+    ['#f2e8ff','#d8bfff','#a68ad1'],['#e7f0ff','#b5cdf7','#738ec4'],
+    ...bunnyCheers.fabric
   ];
   const cx=500,cy=565,r=355;
   function fit(canvas,a=measure(canvas),zoom=1460){
@@ -260,10 +262,10 @@ const rabbitDecals=(()=>{
       g.setTransform(width/1000,0,0,width/1000,0,0);
       g.imageSmoothingQuality='high';
       let a,b;
-      const matte=canvas=>{a=fit(canvas);return a.matte;};
+      const matte=canvas=>{a=fit(canvas,undefined,bunnyCheers.zoom(item.id,pose));return a.matte;};
       const portrait=(g,id,n,hasProp)=>{
         const p=still(g,id,n);
-        if(!hasProp&&cut)p.raise=Math.max(p.raise,n===2?.68:.47);
+        if(!hasProp&&cut&&n<6)p.raise=Math.max(p.raise,n===2?.68:.47);
         return p;
       };
       await bunnyLife.portrait(rabbit,item,pose,portrait,cut?matte:null);
@@ -271,7 +273,7 @@ const rabbitDecals=(()=>{
       if(!cut)a=measure(rabbit);
       if(friend!=='none'){
         guest=sheet(544);
-        const t=[1.09,1.48,.66,1.32,.48,.21][pose];
+        const t=[1.09,1.48,.66,1.32,.48,.21][pose]??.74;
         rabbitFauna.draw(guest.getContext('2d'),friend,date.getMonth()+1,t,272,488,328,true,false);
         b=measure(guest);
       }

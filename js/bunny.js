@@ -686,7 +686,7 @@ const bunnyLife = (() => {
         draw(ctx, suit.arms, side);
         const angle = (-23 + p.wave) * RAD;
         targets.hello = point(ctx, 184 + 27 * Math.sin(angle), 279 - 27 * Math.cos(angle), s);
-        if (p.active) targets.palm = point(ctx, 184 + 47 * Math.sin(angle), 279 - 47 * Math.cos(angle), s);
+        if (p.active || p.toss) targets.palm = point(ctx, 184 + 47 * Math.sin(angle), 279 - 47 * Math.cos(angle), s);
       } else if (suit.prop) {
         // 持物的上臂停在身体后方。下半袖和爪子稍后从手肘接上。
         turn(ctx, 341, 336, 10 + p.rightArm - 18 * p.raise);
@@ -829,11 +829,19 @@ const bunnyLife = (() => {
       }
       const move = p.leftStep || p.rightStep || p.leftToe || p.rightToe || (id === 'skate' && p.active);
       ctx.save();
-      turn(ctx, 309, 598, p.sway);
+      const planted=between(Math.max(p.leftKnee,p.rightKnee),0,.25);
+      const pivot=309+(p.leftKnee>p.rightKnee?66:-52)*planted;
+      turn(ctx, pivot, 598, p.sway);
       function half(side) {
         const left = side < 0;
         ctx.save();
         if (side) {
+          const bent=left?p.leftKnee:p.rightKnee;
+          if(bent>0){
+            bunnyRecess.stepLeg(ctx,rabbit,suit,id,p,targets,base,draw,point,s,side,bent);
+            ctx.restore();
+            return;
+          }
           const step = left ? p.leftStep : p.rightStep;
           ctx.translate(0, -Math.abs(step) * 1.65);
           turn(ctx, left ? 274 : 345, 435, step);
@@ -960,6 +968,10 @@ const bunnyLife = (() => {
       ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
       bunnyRecess.mist(ctx,p,targets);
     }
+    if (p.toss > .001) {
+      ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
+      bunnyCheers.ball(ctx,p,targets.palm);
+    }
     if (p.spark > .001) {
       ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
       souvenir(ctx, p, ...targets.hello);
@@ -968,10 +980,10 @@ const bunnyLife = (() => {
 
   function neutral() {
     return {
-      lift: 0, rise: 0, sway: 0, torso: 0, tilt: 0, nod: 0,
+      lift: 0, rise: 0, sway: 0, torso: 0, tilt: 0, nod: 0, toss: 0, ballTime: 0,
       leftArm: 0, rightArm: 0, leftEar: 0, rightEar: 0,
       fold: 0, roll: 0, pull: 0, cradle: 0, wink: 0, sip: 0, hum: 0, travel: 0,
-      leftStep: 0, rightStep: 0, leftToe: 0, rightToe: 0,
+      leftStep: 0, rightStep: 0, leftToe: 0, rightToe: 0, leftKnee: 0, rightKnee: 0,
       recess: 0, stool: 0, seat: 0, press: 0, lap: 0, hangL: 0, hangR: 0,
       kickL: 0, kickR: 0, flask: 0, towel: 0, drink: 0, wipe: 0,
       fan: 0, spin: 0, wind: 0, fanTilt: 0, mist: 0, purse: 0,
@@ -1197,6 +1209,7 @@ const bunnyLife = (() => {
       p.blink = blinkAt(t - 1.02);
     }
     if (kind === 'done') {
+      if (bunnyCheers.perform(p,activity,outfit,t)) return p;
       // 蹬地后的飞行段按抛物线运动，落地时先屈身，耳朵最后落稳。
       const prep = pulse(0, .15, .17, .3);
       const land = pulse(.53, .67, .7, .99);
@@ -1378,6 +1391,7 @@ const bunnyLife = (() => {
           if (key !== 'time') delta[key] = from[key] * (1 - mix) + delta[key] * mix;
         }
         // 收势时继续吹散余下的白气，不能让它倒飞回嘴边。
+        if (from.toss && kind!=='done') delta.ballTime=from.ballTime+elapsed;
         if (from.mist) delta.mist=Math.min(1,from.mist+elapsed*1.7);
       }
       if (seated) bunnyRecess.leave(from,delta,elapsed);

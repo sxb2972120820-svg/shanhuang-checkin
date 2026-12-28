@@ -823,7 +823,7 @@
       if (typeof rec.note === 'string' && rec.note.trim()) {
         noteEl.textContent = `“${rec.note.trim()}”`;
         noteEl.classList.remove('hidden');
-        $('toggle-edit-note-btn').textContent = '修改备注';
+        $('toggle-edit-note-btn').textContent = facts ? '编辑记录' : '修改备注';
       } else {
         noteEl.classList.add('hidden');
         $('toggle-edit-note-btn').textContent = facts ? '编辑记录' : '写备注';
@@ -845,6 +845,8 @@
     if (!state.selectedDate) state.selectedDate = todayKey;
 
     $('cal-month-title').textContent = `${year}年${month + 1}月`;
+    $('cal-month-title').setAttribute('aria-label',$('cal-month-title').textContent+'，选择月份');
+    rabbitMonths.refresh();
     const isCurrentMonth = year === now.getFullYear() && month === now.getMonth();
     $('cal-today-btn').classList.toggle('hidden', isCurrentMonth);
 
@@ -955,7 +957,7 @@
     else state.selectedDate = key;
     renderAll(key);
     if(key===today){
-      companion?.perform('home-bunny','done');
+      companion?.perform('home-bunny','done',1,rabbitDiary.tags(record)[0]);
       rabbitFriends.cheer();
     }
     launchCuteConfetti();
@@ -1090,7 +1092,7 @@
     const resumed=entry||drafts.first(dateKey);
     drafts.present(dateKey,resumed,editingRecord);
     $('day-note-input').value=resumed?resumed.raw.note:noteOf(editingRecord);
-    if (resumed)dayEditor.resume(resumed.raw);
+    if (resumed)dayEditor.resume(resumed.raw,editingRecord);
     else dayEditor.reset(editingRecord);
     dayEditor.offer(dateKey,earlier(dateKey));
     $('day-modal').showModal();
@@ -1522,6 +1524,14 @@
     loadData();
     readName();
     state.selectedDate = getTodayKey();
+    rabbitMonths.bind({state,getTodayKey,checkinDays,jump:(y,m)=>{
+      if(y===undefined)selectToday();
+      else {
+        state.calYear=y;
+        state.calMonth=m;
+      }
+      renderCalendar();
+    }});
     rabbitJournal.bind({ state, collection, portraitPosition, wearingItem, savedStyle, goal, setGoal, getTodayKey, checkinDays, formatDateKey, parseDateKey,
       shiftDateKey, isDay, edit:openBackfillModal, remove:undoCheckin, toDate, toToday });
     bindEvents();

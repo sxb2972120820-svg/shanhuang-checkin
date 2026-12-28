@@ -22,6 +22,8 @@ function rabbitLookup(app) {
   const option=(select,text,value)=>select.add(new Option(text,value));
   for(let i=1;i<=12;i++)option(month,i+' 月',pad(i));
   for(const [id,[name]] of Object.entries(diary.kinds))option(sport,name,id);
+  option(sport,'未选运动','untagged');
+  let from=null,range=null;
   let source,asOf,rows=[],hits=[],terms=[],limit=setSize,early=false,composing=false;
   let selected=false,lastScroll=0,lastKey='',revision=0;
   const isHere=()=>dialog.open&&dialog.dataset.span==='find';
@@ -79,7 +81,8 @@ function rabbitLookup(app) {
     });
     const y=year.value,m=month.value,kind=sport.value;
     hits=rows.filter(row=>(!y||y===row.y)&&(!m||m===row.month)&&
-      (!kind||row.tags.includes(kind))&&terms.every(t=>row.search.includes(t)));
+      (!kind||(kind==='untagged'?!row.tags.length:row.tags.includes(kind)))&&
+      (!range||row.minutes>=range.from&&row.minutes<=range.to)&&terms.every(t=>row.search.includes(t)));
     if(early)hits.reverse();
   }
 
@@ -196,7 +199,9 @@ function rabbitLookup(app) {
     match();
     const sum=hits.reduce((s,r)=>s+r.minutes,0);
     $('find-summary').textContent=hits.length+' 天'+(sum?' · 已记 '+sum.toLocaleString('zh-CN')+' 分钟':'');
-    $('find-reset').hidden=!(input.value||year.value||month.value||sport.value||early);
+    updatePath();
+    $('find-note').hidden=!(sport.value&&hits.some(hit=>hit.minutes&&hit.tags.length>1));
+    $('find-reset').hidden=!(input.value||year.value||month.value||sport.value||early||range);
     const jump=$('find-jump');
     const prefix=year.value+'-'+month.value;
     jump.hidden=!year.value||!month.value||prefix>asOf.slice(0,7);
@@ -229,6 +234,7 @@ function rabbitLookup(app) {
   }
 
   function reset() {
+    range=null;
     input.value=year.value=month.value=sport.value='';
     early=composing=false;
     lastKey='';
@@ -237,7 +243,10 @@ function rabbitLookup(app) {
   }
   function clear(){
     ++revision;
+    from=null;
     reset();
+    updatePath();
+    $('find-note').hidden=true;
     selected=false;
     rows=[];hits=[];terms=[];
     source=asOf=null;
@@ -255,6 +264,10 @@ function rabbitLookup(app) {
     const find=scope==='find',back=$('back-results');
     const returning=selected&&find;
     if(scope!=='day')selected=false;
+    if(!find&&!selected&&from){
+      from=null;
+      updatePath();
+    }
     $('find-page').hidden=!find;
     $('journal-time').hidden=selected;
     back.hidden=!selected;
@@ -273,6 +286,50 @@ function rabbitLookup(app) {
     }
     return false;
   }
+
+  function updatePath(){
+    const bar=$('find-path'),origin=$('find-source'),remove=$('find-range');
+    bar.hidden=!from&&!range;
+    origin.hidden=!from;
+    remove.hidden=!range;
+    origin.textContent=from?'‹  '+(from.scope==='year'?from.key.slice(0,4)+' 年 · 年记':Number(from.key.slice(5,7))+' 月 · 月记'):'';
+    origin.setAttribute('aria-label',from?'回到'+(from.scope==='year'?'年记':'月记')+'的统计':'返回统计');
+    remove.textContent=range?range.label+'  ×':'';
+    remove.setAttribute('aria-label',range?'取消筛选，'+range.label:'取消时长筛选');
+  }
+  function preset(y,m,s){
+    index();
+    if(y&&![...year.options].some(o=>o.value===y))option(year,y+' 年',y);
+    year.value=y;
+    month.value=m;
+    sport.value=s;
+  }
+  // 暂时借用查找页。回到统计时，恢复之前输入的条件。
+  function browse(origin,kind,minutes){
+    const previous={q:input.value,y:year.value,m:month.value,s:sport.value,early,range,lastKey,lastScroll,limit};
+    reset();
+    from={...origin,previous};
+    range=minutes;
+    preset(origin.key.slice(0,4),origin.scope==='month'?origin.key.slice(5,7):'',kind);
+    app.go('find',origin.key);
+    $('find-source').focus({preventScroll:true});
+  }
+  $('find-source').onclick=()=>{
+    if(!from||!isHere())return;
+    const origin=from,prior=from.previous;
+    from=null;
+    reset();
+    input.value=prior.q;
+    preset(prior.y,prior.m,prior.s);
+    ({early,range,lastKey,lastScroll,limit}=prior);
+    updatePath();
+    app.go(origin.scope,origin.key,origin);
+  };
+  $('find-range').onclick=()=>{
+    range=null;
+    render();
+    ($('find-source').hidden?sport:$('find-source')).focus({preventScroll:true});
+  };
 
   $('back-results').onclick=()=>app.go('find',lastKey||app.getTodayKey());
   $('find-reset').onclick=()=>{reset();render();};
@@ -301,5 +358,5 @@ function rabbitLookup(app) {
     if(e.key==='Escape'&&input.value){e.preventDefault();input.value='';render();}
   });
   for(const field of [year,month,sport])field.onchange=()=>render();
-  return {route,move,clear,selected:()=>selected};
+  return {route,move,clear,browse,selected:()=>selected};
 }
