@@ -43,3 +43,20 @@
   .vase-label { font-size:11px; }
   .vase-label strong { font-size:13px; }
 }
+
+#garden-gift { position:absolute; width:100%; height:100%; inset:0; pointer-events:none; }
+#garden-gift[hidden],#garden-give[hidden] { display:none; }
+#garden-give {
+  display:flex; align-items:center; justify-content:center; gap:4px; min-height:42px;
+  margin:-8px 0 -8px auto; padding:0 7px; border-radius:14px;
+  color:var(--pink-deep); font-size:13px; font-weight:650; white-space:nowrap;
+}
+#garden-give:active { background:var(--rose-wash); }
+#garden-friend,#bouquet-title { white-space:nowrap; }
+@media(max-width:365px) {
+  #garden-give { padding:0 3px; gap:2px; }
+  #garden-give svg { width:15px; }
+  #garden-card .vase-label { padding-inline:1px; gap:1px; }
+  #garden-card #garden-friend { padding-inline:3px; gap:0; }
+  #garden-card #garden-friend,#garden-give,#bouquet-title { font-size:12px; }
+}

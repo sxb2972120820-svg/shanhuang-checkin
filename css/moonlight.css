@@ -66,6 +66,11 @@
   [data-sky=dark] #open-coach[data-phase=running][data-step=work] {
     background:var(--rose-wash); color:var(--pink-deep);
   }
+  [data-sky=dark] #open-coach[data-phase=running][data-step=ready] { background:#504365; color:#eedbff; }
+  [data-sky=dark] #coach.distance[data-step=ready] { --clock-tint:#ebd4ff; }
+  [data-sky=dark] #coach[data-step=ready] #coach-time,
+  [data-sky=dark] #coach[data-step=ready] #coach-line svg { color:#ebd4ff; }
+  [data-sky=dark] #coach[data-step=ready] #coach-line { background:#513f67; }
   [data-sky=dark] #open-coach[data-phase=review] { background:#524057; color:var(--honey); }
   [data-sky=dark] #coach-awake svg { color:var(--honey); }
   [data-sky=dark] #more-coach[data-phase=running][data-step=rest],
@@ -81,7 +86,8 @@
   [data-sky=dark] #coach-pin[aria-pressed=true] svg { stroke:#ffe695; }
 
   /* 试衣和桌上的小物保留自身颜色，包括选中与锁住状态。 */
-  [data-sky=dark] #garden-friend { color:#a32d53; }
+  [data-sky=dark] :is(#garden-friend,#garden-give) { color:#a32d53; }
+  [data-sky=dark] #garden-give:active { background:#ffe5ee; }
   [data-sky=dark] #week-days button:disabled { color:#907773; }
   [data-sky=dark] #memory-play { background:linear-gradient(#cf4467,#ae254f); }
   [data-sky=dark] #name-bunny { background:var(--porcelain); }

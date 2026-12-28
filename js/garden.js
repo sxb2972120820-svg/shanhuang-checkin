@@ -10,6 +10,48 @@ const rabbitGarden=(()=>{
   const pad=n=>String(n).padStart(2,'0');
   let last,homeMonth,homeTotal,homeFrame,month,birdFrame,quietPose=false;
   let yearTag='',visible=false;
+  const portrait=$('garden-portrait'),give=$('garden-give'),gift=$('garden-gift');
+  let wearing,giftMonth='',vaseLabel='',stillPose=false;
+  function restore(){
+    rabbitSprig.cancel();
+    giftMonth='';
+    stillPose=false;
+    gift.hidden=true;
+    gift.removeAttribute('data-phase');
+    gift.width=gift.height=0;
+    give.setAttribute('aria-pressed','false');
+    give.querySelector('span').textContent='送一枝';
+    give.setAttribute('aria-label','送小兔一枝'+flowers.names[month-1]);
+    portrait.setAttribute('aria-label',vaseLabel);
+  }
+  function showGift(animate=true){
+    if(!visible||give.hidden)return;
+    $('journal-error').textContent='';
+    if(birdFrame)settle();
+    const vase=$('garden-vase'),item=wearing();
+    const n=Number(vase.dataset.count);
+    if(!n){restore();return;}
+    if(!gift.width){gift.width=vase.width;gift.height=vase.height;}
+    giftMonth=vase.dataset.month;
+    give.setAttribute('aria-pressed','true');
+    give.querySelector('span').textContent='看花瓶';
+    give.setAttribute('aria-label','回到花瓶');
+    describeGift();
+    rabbitSprig.play(gift,item,month,n,rabbitFriends.selected(),animate&&!reduced.matches,stillPose?1.95:undefined,()=>{
+      restore();
+      $('journal-error').textContent='小兔还没准备好，可以再试一次。';
+    });
+  }
+  function describeGift(){
+    const who=flowers.names[month-1];
+    portrait.setAttribute('aria-label','小兔捧着'+who+(reduced.matches?'，点一下换姿势。':'，点一下再闻一次。'));
+  }
+  function replay(){
+    if(!giftMonth)return visit();
+    if(gift.dataset.phase!=='still')return;
+    stillPose=reduced.matches&&!stillPose;
+    showGift();
+  }
   function bed(side,growth=1){
     flowers.meadow(plots[side],homeMonth,homeTotal,side,growth);
   }
@@ -122,6 +164,7 @@ const rabbitGarden=(()=>{
     month=Number(cursor.slice(5,7));
     const ym=cursor.slice(0,7);
     const n=days.filter(key=>key.startsWith(ym)).length;
+    const continued=n>0&&giftMonth===ym;
     const title=flowers.names[month-1];
     $('bouquet-title').textContent=title+' · '+(n?n+' 枝':'小花苗');
     const vase=$('garden-vase');
@@ -129,7 +172,9 @@ const rabbitGarden=(()=>{
     vase.dataset.count=String(n);
     const friend=rabbitFriends.selected();
     const action=friend==='none'?'点一下，选一位小伙伴。':'点一下，逗逗'+rabbitFauna.names[friend]+'。';
-    $('garden-portrait').setAttribute('aria-label',month+' 月花瓶，'+(n?n+' 枝'+title:title+'花苗')+'。'+action);
+    vaseLabel=month+' 月花瓶，'+(n?n+' 枝'+title:title+'花苗')+'。'+action;
+    give.hidden=!n;
+    if(continued)showGift(false);else restore();
     $('garden-friend').querySelector('span').textContent=friend==='none'?'选伙伴':'换伙伴';
     flowers.postcard(vase,month,n);
     rabbitFriends.garden($('garden-bird'),month);
@@ -139,12 +184,14 @@ const rabbitGarden=(()=>{
     if (!visible) return;
     visible=false;
     settle();
+    restore();
     for (const id of ['garden-vase','garden-bird']) {
       const canvas=$(id);
       canvas.width=canvas.width;
     }
   }
-  function bind({show,page}){
+  function bind({show,page,wearingItem}){
+    wearing=wearingItem;
     if (!canDraw) {
       home.hidden=plots[1].hidden=true;
       document.querySelector('#journal-turn [data-span=garden]').hidden=true;
@@ -159,11 +206,21 @@ const rabbitGarden=(()=>{
       const key=yearTag+'-'+pad(el.dataset.bloom)+'-01';
       show(key);
     });
-    $('garden-portrait').onclick=visit;
+    portrait.onclick=replay;
+    give.onclick=()=>{
+      if(giftMonth)restore();else showGift();
+    };
     rabbitDiary.swipe($('garden-card'),page);
-    document.addEventListener('visibilitychange',settle);
-    window.addEventListener('pagehide',settle);
-    reduced.addEventListener('change',settle);
+    const finish=()=>{
+      settle();
+      rabbitSprig.finish();
+    };
+    document.addEventListener('visibilitychange',finish);
+    window.addEventListener('pagehide',finish);
+    reduced.addEventListener('change',()=>{
+      if(giftMonth)describeGift();
+      finish();
+    });
   }
-  return {bind,refresh,open,close};
+  return {bind,refresh,open,close,holding:()=>visible&&!!giftMonth};
 })();

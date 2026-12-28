@@ -12,7 +12,8 @@ const rabbitStudio = (() => {
   let crown,sky=0,bouquet=0,border=0,cut=0;
   const hours=['晨光','白天','夕阳','夜晚'];
   let app, preset, list=[], tones, style, pose, index, date, light,friend;
-  let stickerPose, photoPose;
+  let stickerPose, photoPose, gift=false, tall=false;
+  const specialSticker=()=>preset?.gift?rabbitDecals.giftPose:preset?.cheer;
   let photoUrl, file, pending, timer, revision=0, drawing=false, animation=false;
 
   function outfit() {
@@ -146,7 +147,9 @@ const rabbitStudio = (() => {
         }
         if (!alive()) continue;
         image.id='studio-photo';
-        image.alt=labels[task.style]+' · '+task.caption;
+        const subject=task.tall?'花房壁纸':labels[task.style];
+        image.alt=subject+' · '+task.caption;
+        if(task.tall)image.dataset.tall='yes';
         image.draggable=false;
         image.dataset.outfit=task.item.id;
         image.dataset.tone=String(task.item.tone||0);
@@ -172,6 +175,10 @@ const rabbitStudio = (() => {
           }
           image.alt+=' · '+cuts[task.cut]+' · '+edges[task.border]+' · '+rabbitDecals.titles[task.pose];
         }
+        if(task.gift){
+          image.dataset.gift='yes';
+          image.alt+=' · 手捧'+rabbitFlowers.names[task.date.getMonth()];
+        }
         image.dataset.print=task.style;
         image.dataset.friend=task.friend;
         if (task.friend!=='none') image.alt+='和'+rabbitFauna.names[task.friend];
@@ -180,7 +187,7 @@ const rabbitStudio = (() => {
         photoUrl=temp;
         temp=null;
         const when=task.style==='calendar'?'-'+image.dataset.year+'-'+image.dataset.month.padStart(2,'0'):'';
-        const name=task.moving?'小兔贴纸-'+rabbitDecals.titles[task.pose]+'.gif':'小兔'+labels[task.style]+when+'.png';
+        const name=task.moving?'小兔贴纸-'+rabbitDecals.titles[task.pose]+'.gif':'小兔'+subject+when+'.png';
         $('file').href=photoUrl;
         $('file').textContent=task.moving?'下载动图':'下载原图';
         $('file').download=name;
@@ -235,6 +242,11 @@ const rabbitStudio = (() => {
     const caption=rabbitPalette.title(item.id,item.tone)||item.name;
     const month=date.getMonth()+1;
     dialog.dataset.print=style;
+    const wallpaper=style==='room'&&tall;
+    dialog.dataset.tall=wallpaper?'yes':'no';
+    $('format').hidden=style!=='room';
+    $('format').querySelector('span').textContent=tall?'合照':'壁纸';
+    $('format').setAttribute('aria-label',tall?'换成花房合照':'换成花房壁纸');
     dialog.dataset.edge=String(border);
     for (const btn of dialog.querySelectorAll('[data-print]')) {
       btn.setAttribute('aria-pressed',String(btn.dataset.print===style));
@@ -270,6 +282,16 @@ const rabbitStudio = (() => {
     $('prev').hidden=$('next').hidden=list.length<2;
     $('caption').textContent=caption;
     $('guide').textContent=sticker?rabbitDecals.titles[pose]+' · 透明 PNG，点纸边或构图可切换。':seasons?'春夏秋冬各一张，点换花可以换一组花。':isCard?'点月份选择年月，图片只含插画和月历。':labels[style]+' · '+(list.length<2?'点图放大，长按存图。':'左右滑试穿，点图放大，长按存图。');
+    if(wallpaper)$('guide').textContent='花房壁纸 · 为时间留白，点月份换花。';
+    const holding=style==='room'&&gift||sticker&&pose===rabbitDecals.giftPose;
+    if(holding&&sticker){
+      const name=rabbitFlowers.names[month-1];
+      $('guide').textContent='闻闻花 · '+name+'，点「动图」看动作。';
+      $('pose').setAttribute('aria-label','闻闻花，'+name+'，换姿势');
+    }else if(holding){
+      $('guide').textContent='手捧'+rabbitFlowers.names[month-1]+' · 点月份换花，点姿势换动作。';
+      $('pose').setAttribute('aria-label','手捧'+rabbitFlowers.names[month-1]+'，换姿势');
+    }
     const progress=$('loading');
     progress.setAttribute('role',animation?'progressbar':'status');
     progress.style.removeProperty('--done');
@@ -286,7 +308,7 @@ const rabbitStudio = (() => {
     $('retry').hidden=true;
     $('error').textContent='';
     $('frame').setAttribute('aria-busy','true');
-    pending={moving:animation,item,date:new Date(date),pose,style,friend,caption,bouquet,border,cut,scene:sticker||$('scene').hidden?'season':scenery[sky],rev:++revision};
+    pending={moving:animation,gift:holding,tall:wallpaper,item,date:new Date(date),pose,style,friend,caption,bouquet,border,cut,scene:sticker||$('scene').hidden?'season':scenery[sky],rev:++revision};
     clearTimeout(timer);
     timer=setTimeout(next,56);
   }
@@ -311,12 +333,14 @@ const rabbitStudio = (() => {
     index=Math.max(0,list.findIndex(s=>s.id===(remembered?.id||closet.wearing)));
     date=new Date(preset?.date||Date.now());
     border=cut=0;
+    tall=false;
     bouquet=(date.getMonth()+1)%3;
     light=timePreset(date);
     sky=remembered?0:Math.max(0,scenery.indexOf(rabbitScenes.scene));
     pose=preset?.position??0;
-    stickerPose=preset?.cheer;
+    stickerPose=specialSticker();
     style=preset?.garden?'room':'park';
+    gift=!!preset?.gift;
     partner(rabbitFriends.selected());
     dialog.showModal();
     dialog.querySelector('.studio-body').scrollTop=0;
@@ -405,6 +429,11 @@ const rabbitStudio = (() => {
       if(document.hidden&&animation&&dialog.open&&$('frame').getAttribute('aria-busy')==='true')compose();
     });
     bindYear();
+    $('format').onclick=()=>{
+      if(style!=='room')return;
+      tall=!tall;
+      compose();
+    };
     $('scene').onclick=()=>{
       if(style==='sticker')cut=1-cut;
       else sky=(sky+1)%names.length;
@@ -421,8 +450,10 @@ const rabbitStudio = (() => {
     };
     $('light').onclick=()=>{ light=(light+1)%4;timeOfDay();compose(); };
     $('pose').onclick=()=>{
-      // 从有运动标签的日记来时，贴纸多一个与这天对应的动作。其他版式独立记住原姿势。
-      const special=style==='sticker' ? preset?.cheer : null;
+      // 日记的运动和花园的捧花各带来一个专属贴纸。其他版式独立记住原姿势。
+      if(style==='room'&&gift){gift=false;pose=0;compose();return;}
+      if(style==='room'&&pose===5&&preset?.gift){gift=true;compose();return;}
+      const special=style==='sticker' ? specialSticker() : null;
       pose=pose>=6 ? 0 : pose===5 ? (special??0) : pose+1;
       compose();
     };
@@ -434,7 +465,7 @@ const rabbitStudio = (() => {
     };
     for (const b of dialog.querySelectorAll('[data-print]')) b.onclick=()=>{
       if (style===b.dataset.print) return;
-      if(preset?.cheer!=null){
+      if(specialSticker()!=null){
         if(b.dataset.print==='sticker') {photoPose=pose;pose=stickerPose;}
         else if(style==='sticker'){stickerPose=pose;pose=photoPose;}
       }

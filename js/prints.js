@@ -1,4 +1,4 @@
-/* 小兔照相馆 · 两张 1179 × 2556 壁纸、三种 4:5 卡片与方形透明贴纸。画面只接收造型、日期和姿势。 */
+/* 小兔照相馆 · 三张 1179 × 2556 壁纸、三种 4:5 卡片与方形透明贴纸。画面只接收造型、日期和姿势。 */
 const rabbitPrint = (() => {
   'use strict';
   const tau=Math.PI*2;
@@ -50,9 +50,9 @@ const rabbitPrint = (() => {
     if(friend!=='none'&&friend!=='bird')spec.guestSize*=1.16;
     return spec;
   }
-  function together(g,photo,id,month,pose,friend,night){
+  function together(g,photo,id,month,pose,friend,night,shift=0){
     const s=layout(id,friend);
-    figure(g,photo,s.x,s.y,s.size,night);
+    figure(g,photo,s.x+shift,s.y,s.size,night);
     companion(g,friend,month,pose,s.guestX,s.guestY,s.guestSize,s.flip);
   }
   function sprig(g,m,x,y,s,a) {
@@ -250,7 +250,7 @@ const rabbitPrint = (() => {
   }
 
   // 温室的拱窗、木地板和花架；相片四周只保留纸边和胶带，不印日期和笔记。
-  function room(g,photo,date,pose,friend) {
+  function room(g,photo,date,pose,friend,gift) {
     const m=date.getMonth()+1,rand=rng(483+m);
     const [milk,pink,rim]=accents[m-1];
     const {shape,pen,place,line,wash,oval,disk,twinkle,leaf}=flowers.brush(g);
@@ -329,7 +329,8 @@ const rabbitPrint = (() => {
     free(vase);
     g.restore();
     for(const [x,y,r] of [[208,352,14],[171,182,9],[778,293,13],[103,697,8],[903,851,14],[438,459,8]])twinkle(x,y,r);
-    together(g,photo,'room',m,pose,friend);
+    // 手捧花时留出花瓶最外侧的叶尖。
+    together(g,photo,'room',m,pose,friend,0,gift?22:0);
     g.restore();
     const frame=new Path2D();
     frame.roundRect(38,49,924,1100,21);
@@ -362,9 +363,9 @@ const rabbitPrint = (() => {
     g.fillRect(0,0,width,height);
     free(film);
   }
-  async function draw(out,{item,date,pose,style,friend='bird',scene='season',bouquet=0,cut=0,border=0},width,alive=()=>true) {
+  async function draw(out,{item,date,pose,style,friend='bird',scene='season',bouquet=0,cut=0,border=0,gift=false,tall=false},width,alive=()=>true) {
     if(style==='sticker')return rabbitDecals.draw(out,{item,date,pose,friend,cut,border},width||1200,{sheet,free,alive});
-    const card=style==='room'||style==='calendar'||style==='seasons';
+    const card=style==='room'&&!tall||style==='calendar'||style==='seasons';
     const w=width || (card?1440:1179);
     out.width=w;out.height=Math.round(w*(card?1.25:paperHeight/1000));
     const g=out.getContext('2d',{alpha:false});
@@ -377,8 +378,12 @@ const rabbitPrint = (() => {
     }
     const photo=sheet(Math.max(646,Math.min(1254,Math.round(w*.93))));
     try {
-      await bunnyLife.portrait(photo,item,pose);
-      if(style==='room')room(g,photo,date,pose,friend);
+      const holding=style==='room'&&gift?rabbitSprig.freeze(date.getMonth()+1):null;
+      await bunnyLife.portrait(photo,item,pose,holding);
+      if(style==='room'&&tall)rabbitSunroom.draw(g,photo,date.getMonth()+1,pose,friend,{
+        sheet,free,accent:accents[date.getMonth()],rng,figure,companion
+      });
+      else if(style==='room')room(g,photo,date,pose,friend,gift);
       else if(style==='cream')cream(g,photo,date,pose,friend);
       else if(style==='calendar')await rabbitCalendarArt.draw(g,photo,date,pose,friend,scene,{
         accent:accents[date.getMonth()],sheet,free,figure,companion,ribbon,heart

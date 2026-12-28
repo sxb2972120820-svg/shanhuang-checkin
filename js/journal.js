@@ -509,10 +509,10 @@ const rabbitJournal = (() => {
         const date=new Date();
         const target=app.parseDateKey(cursor);
         date.setFullYear(target.getFullYear(),target.getMonth(),15);
-        return {date,garden:scope==='garden'};
+        return {date,garden:scope==='garden',gift:scope==='garden'&&rabbitGarden.holding()};
       }
     }});
-    rabbitGarden.bind({show:key=>open('garden',key||app.getTodayKey()),page});
+    rabbitGarden.bind({show:key=>open('garden',key||app.getTodayKey()),page,wearingItem:app.wearingItem});
     $('open-journal').onclick=()=>open('month',app.getTodayKey());
     $('month-summary').onclick=()=>{
       const {calYear,calMonth}=app.state;

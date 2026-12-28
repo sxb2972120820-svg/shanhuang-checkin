@@ -5,7 +5,7 @@ const rabbitCoach=(()=>{
   const dialog=$('coach');
   const key='shanhuang_practice_v1';
   const intervals=rabbitIntervals;
-  const minute=60*1000,day=1440*minute;
+  const minute=60*1000,day=1440*minute,runway=5000;
   const pad=n=>String(n).padStart(2,'0');
   const set=(id,value)=>{
     const el=$(id);
@@ -39,7 +39,10 @@ const rabbitCoach=(()=>{
     const full=ms===(session.goal||day);
     const end=session.end||(full?session.since+ms-session.base:0);
     const group=session.v===2?intervals.describe(session.interval,ms):null;
-    return {phase:end?'review':session.since?'running':'paused',ms,end,full,group};
+    // 准备只把起跑点放到未来，不占用任何运动或休息秒数。旧版照常从 since 算起。
+    const ready=session.lead===runway&&session.since===session.start&&!session.base
+      ?Math.max(0,Math.min(runway,session.since-at)):0;
+    return {phase:end?'review':session.since?'running':'paused',ms,end,full,group,ready};
   }
   function display(seconds,compact=false){
     const h=Math.floor(seconds/3600),m=Math.floor(seconds/60)%60,s=seconds%60;
@@ -48,6 +51,7 @@ const rabbitCoach=(()=>{
   }
   function digits(info){
     if(info.phase==='idle')return display(mode==='down'&&selected?selected*60:0);
+    if(info.ready)return display(Math.ceil(info.ready/1000));
     if(info.group)return display(info.end?Math.floor(info.group.moving/1000):Math.ceil(info.group.left/1000));
     return session?.goal && !info.end ? display(Math.ceil((session.goal-info.ms)/1000)) :
       display(Math.floor(info.ms/1000));
@@ -58,7 +62,7 @@ const rabbitCoach=(()=>{
     const stamp=t=>Number.isSafeInteger(t)&&t>=0&&t<8640000000000000;
     const old=s?.v===1 && !('interval' in s);
     const grouped=s?.v===2 && s.goal>0 && s.goal===intervals.total(s.interval);
-    if ((!old&&!grouped)||typeof s.id!=='string'||!/^\w{1,60}$/.test(s.id)||!app.isDay(s.day)||
+    if ((!old&&!grouped)||s.lead!=null&&s.lead!==runway||typeof s.id!=='string'||!/^\w{1,60}$/.test(s.id)||!app.isDay(s.day)||
         !stamp(s.start)||s.start<1||!stamp(s.since)||!stamp(s.end)||s.end&&s.since||
         !Number.isSafeInteger(s.goal)||s.goal<0||s.goal>day||old&&s.goal%minute||
         !Number.isSafeInteger(s.base)||s.base<0||s.base>(s.goal||day)||(!s.since&&!s.end&&s.base===(s.goal||day))) throw new Error('无法识别本次计时');
@@ -108,17 +112,17 @@ const rabbitCoach=(()=>{
   function linkStatus(info){
     const active=info.phase==='running';
     const remain=session?.goal?Math.ceil((session.goal-info.ms)/1000):Math.floor(info.ms/1000);
-    const step=active&&info.group?info.group.step:'';
+    const step=info.ready?'ready':active&&info.group?info.group.step:'';
     // 计时器每秒给出目前这一段。小兔只读这份快照，绘制丢帧不影响计时。
-    segment=step?{id:session.id,step,round:info.group.round,length:session.interval[step]*1000,
+    segment=step&&!info.ready?{id:session.id,step,round:info.group.round,length:session.interval[step]*1000,
       left:info.group.left,until:now()+info.group.left}:null;
-    const label=active ? display(step?Math.ceil(info.group.left/1000):remain,true) :
+    const label=info.ready?digits(info):active ? display(step?Math.ceil(info.group.left/1000):remain,true) :
       ({paused:'已暂停',review:'待确认',blocked:'计时',idle:'计时'})[info.phase];
     for(const el of links){
       if(el.dataset.phase!==info.phase||el.dataset.step!==step){
         el.dataset.phase=info.phase;
         el.dataset.step=step;
-        const heading=step==='rest'?'组间休息':step==='work'?'分组运动中':active?'计时中':label;
+        const heading=step==='ready'?'准备中':step==='rest'?'组间休息':step==='work'?'分组运动中':active?'计时中':label;
         el.setAttribute('aria-label',heading+'，打开小兔陪练');
       }
       const caption=el.querySelector('span');
@@ -179,14 +183,15 @@ const rabbitCoach=(()=>{
     routines.show();
   }
 
-  function begin(){
+  function begin(lead=0){
     const setup=configuration(true);
     if(mode!=='up'&&!setup)return;
     const goal=mode==='down'?setup:0;
     const group=mode==='interval'?setup:null;
-    const t=now();
+    const t=now()+lead;
     const next={v:1,id:t.toString(36)+'_'+Math.random().toString(36).slice(2,11),
-      day:app.getTodayKey(),start:t,since:t,base:0,goal:goal*minute,end:0};
+      day:app.formatDateKey(new Date(t)),start:t,since:t,base:0,goal:goal*minute,end:0};
+    if(lead)next.lead=lead;
     if(group)Object.assign(next,{v:2,interval:group,goal:intervals.total(group)});
     if(!store(next))return;
     routines.started();
@@ -195,14 +200,27 @@ const rabbitCoach=(()=>{
     app.move('warmup');
   }
 
+  function startNow(){
+    const t=now();
+    if(!state(t).ready){paint();return;}
+    const next={...session,day:app.formatDateKey(new Date(t)),start:t,since:t};
+    delete next.lead;
+    const before=raw;
+    if(!store(next))return;
+    cues.startNow?.(before,raw);
+    paint();
+    app.move('step');
+  }
   function stop(finish){
     const at=now();
     const info=state(at);
-    if(!['running','paused'].includes(info.phase)){
+    if(info.ready||!['running','paused'].includes(info.phase)){
       paint();
       return;
     }
-    if(!store({...session,since:0,base:info.ms,end:finish?at:0}))return;
+    const next={...session,since:0,base:info.ms,end:finish?at:0};
+    delete next.lead;
+    if(!store(next))return;
     paint();
     app.move(finish?'done':'pet');
   }
@@ -317,6 +335,14 @@ const rabbitCoach=(()=>{
   function renderTimer(info){
     set('coach-time',digits(info));
     distance.width();
+    if(info.ready){
+      dialog.dataset.step='ready';
+      dialog.style.setProperty('--progress',(100*(1-info.ready/runway)).toFixed(2)+'%');
+      const length=session.goal?display(session.goal/1000):'';
+      set('coach-state','准备一下');
+      set('interval-detail',info.group?'分组 · '+session.interval.rounds+' 组 · '+length:length?'倒计时 · '+length:'正计时');
+      return;
+    }
     if(info.group){
       const {round,rounds,step,moving,completed}=info.group;
       const title=step==='rest'?'组间休息 · 下一组 '+(round+1)+' / '+rounds:'运动 · 第 '+round+' / '+rounds+' 组';
@@ -337,7 +363,7 @@ const rabbitCoach=(()=>{
     clearTimeout(timer);
     if(document.hidden||info.phase!=='running') return;
     // 每次从起始时刻重算，后台和锁屏期间即便没有一次回调也能还原到正确秒数。
-    const ms=info.ms%1000;
+    const ms=(info.ready?runway-info.ready:info.ms)%1000;
     timer=setTimeout(tick,Math.max(70,1000-ms+12));
   }
   function tick(){
@@ -346,6 +372,11 @@ const rabbitCoach=(()=>{
     if(info.phase!=='running') {
       paint();
       if(info.phase==='review'&&dialog.open)app.move('done');
+      return;
+    }
+    if(dialog.open&&(dialog.dataset.step==='ready')!==!!info.ready){
+      paint();
+      if(!info.ready&&info.ms<1000&&!document.hidden)app.move('step');
       return;
     }
     linkStatus(info);
@@ -374,12 +405,14 @@ const rabbitCoach=(()=>{
     $('coach-presets').hidden=!idle||mode!=='down';
     $('coach-state').hidden=idle;
     $('interval-setup').hidden=true;
-    $('interval-detail').hidden=!info.group;
+    $('interval-detail').hidden=!info.group&&!info.ready;
     if(!info.group)dialog.dataset.step='';
     $('coach-time').hidden=failed;
-    $('coach-line').hidden=!session?.goal||(!running&&!paused);
+    $('coach-line').hidden=!info.ready&&(!session?.goal||(!running&&!paused));
     $('coach-review').hidden=!done;
+    $('coach-delay').hidden=!idle;
     $('coach-stop').hidden=!running&&!paused;
+    set('coach-stop',info.ready?'取消':'结束');
     $('coach-actions').hidden=resetting||failed;
     $('coach-links').hidden=resetting||idle||running;
     $('coach-again').hidden=!done||info.full||!!review?.applied;
@@ -395,6 +428,9 @@ const rabbitCoach=(()=>{
     if(idle){
       focusSetup();
       set('coach-main','开始计时');
+    } else if(info.ready){
+      set('coach-main','现在开始');
+      set('coach-hint','准备时间不计入运动，收起后也会准时开始。');
     } else if(done) {
       if(!info.group)set('coach-state',info.full&&session.goal?'倒计时结束':'本次运动');
       if(!review||review.id!==session.id||review.stale)prepare(info,review?.day);
@@ -447,7 +483,8 @@ const rabbitCoach=(()=>{
     if(!dialog.open||resetting||blocked)return;
     const current=state();
     // 刚好在按下暂停的瞬间到点，先让用户看过计时结果。
-    if(current.phase!==dialog.dataset.phase){paint();return;}
+    if(current.phase!==dialog.dataset.phase||!!current.ready!==(dialog.dataset.step==='ready')){paint();return;}
+    if(current.ready){startNow();return;}
     switch(current.phase){
       case 'idle':begin();break;
       case 'running':stop(false);break;
@@ -461,7 +498,7 @@ const rabbitCoach=(()=>{
     $('coach-close').onclick=()=>dialog.close();
     dialog.addEventListener('close',()=>{
       if(dialog.open)return;
-      requested=null;
+      requested=stopping=null;
       resetting=false;
       $('coach-park').width=$('coach-park').height=1;
     });
@@ -499,17 +536,37 @@ const rabbitCoach=(()=>{
     for(const el of [custom,$('coach-note')])el.addEventListener('keydown',e=>{
       if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();el.blur();}
     });
-    let requested=null;
-    const main=$('coach-main');
-    main.addEventListener('pointerdown',()=>{requested=dialog.dataset.phase;});
-    main.addEventListener('pointercancel',()=>{requested=null;});
-    main.addEventListener('click',event=>{
+    let requested=null,stopping=null;
+    const main=$('coach-main'),finish=$('coach-stop');
+    const action=()=>dialog.dataset.step==='ready'?'ready':dialog.dataset.phase;
+    const target=()=>action()+'·'+(session?.id||'');
+    // 手指或空格键按下时还是准备，抬起时已经开练。把这次触摸留在原来的状态里。
+    function guard(button,remember){
+      button.addEventListener('pointerdown',()=>remember(target()));
+      button.addEventListener('pointercancel',()=>remember(null));
+      button.addEventListener('keydown',e=>{if(e.key===' '&&!e.repeat)remember(target());});
+      button.addEventListener('blur',()=>remember(null));
+    }
+    guard(main,v=>{requested=v;});
+    guard(finish,v=>{stopping=v;});
+    main.addEventListener('click',()=>{
       const phase=requested;
       requested=null;
-      if (event.detail && phase && phase!==dialog.dataset.phase)return;
+      if(phase&&phase!==target())return;
       act();
     });
-    $('coach-stop').onclick=()=>stop(true);
+    $('coach-delay').onclick=()=>{
+      if(!dialog.open||resetting||state().phase!=='idle'||dialog.dataset.phase!=='idle')return;
+      begin(runway);
+    };
+    finish.onclick=()=>{
+      const phase=stopping,info=state();
+      stopping=null;
+      if(!dialog.open||resetting||phase&&phase!==target())return;
+      if(!!info.ready!==(action()==='ready')){paint();return;}
+      if(info.ready)clear();
+      else stop(true);
+    };
     $('coach-again').onclick=resume;
     $('coach-discard').onclick=()=>{resetting=true;paint();$('coach-keep').focus();};
     $('coach-erase').onclick=clear;

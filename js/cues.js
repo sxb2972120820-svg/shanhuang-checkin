@@ -70,10 +70,11 @@ function rabbitCues(read) {
     }
   }
   function until(s,info){
+    if(info.ready)return s.since;
     return s.since-s.base+info.ms+(info.group?.left??(s.goal-info.ms));
   }
   function allowed(s,info){
-    return visible()&&info.phase==='running'&&s?.goal>0;
+    return visible()&&info.phase==='running'&&(s?.goal>0||!!info.ready);
   }
   async function toggle(){
     if(current){off('提示音已关');return;}
@@ -96,13 +97,15 @@ function rabbitCues(read) {
       const plan=s.interval;
       cue.switches=plan&&plan.rounds>1&&plan.work>=4&&(!plan.rest||plan.rest>=4);
       cue.due=until(s,info);
+      cue.intro=!!info.ready;
       cue.ready=true;
       audio.onstatechange=()=>{
         if(cue===current&&audio.state!=='running')off(visible()?'提示音已关':'');
       };
       button.removeAttribute('aria-busy');
       button.setAttribute('aria-pressed','true');
-      show(cue.switches?'换组和结束时轻响':'结束时轻响两下');
+      if(info.ready)show(!s.goal?'开始时轻响一下':cue.switches?'开练、换组和结束':'开练和结束时响');
+      else show(cue.switches?'换组和结束时轻响':'结束时轻响两下');
       if(cue.due-Date.now()>1050)knock(cue,true);
     } catch {
       if(!cue||current===cue)off(unavailable);
@@ -117,8 +120,9 @@ function rabbitCues(read) {
     if(!visible()||cue.raw!==raw){off();return;}
     if(cue.ending)return;
     const done=info.phase==='review'&&info.full;
+    const begin=cue.intro&&info.phase==='running'&&!info.ready;
     const at=Date.now(),due=cue.due;
-    if(cue.ready&&tick&&(!hide||done)&&due>cue.played&&at>=due&&at-due<1200){
+    if(cue.ready&&tick&&(!hide||done||begin)&&due>cue.played&&at>=due&&at-due<1200){
       cue.played=due;
       if(done){
         if(!knock(cue,false)||!knock(cue,false,.155))return;
@@ -127,10 +131,21 @@ function rabbitCues(read) {
         cue.limit=setTimeout(()=>{if(cue===current)off();},470);
         return;
       }
-      if(cue.switches&&!knock(cue,info.group.step==='rest'))return;
+      if(begin){
+        if(!knock(cue,false))return;
+        if(!s.goal){
+          cue.ending=true;
+          show('');
+          cue.limit=setTimeout(()=>{if(cue===current)off();},330);
+          return;
+        }
+      }else if(cue.switches&&!knock(cue,info.group.step==='rest'))return;
     }
     if(hide){off();return;}
-    if(cue.ready)cue.due=until(s,info);
+    if(cue.ready){
+      cue.due=until(s,info);
+      cue.intro=!!info.ready;
+    }
   }
   button.onclick=toggle;
   new MutationObserver(changes=>{
@@ -138,5 +153,9 @@ function rabbitCues(read) {
   }).observe(panel,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)off();});
   window.addEventListener('pagehide',()=>off());
-  return {sync};
+  // 本页本人选择提前开练，沿用已打开的结束提示。另一页更新时仍照常关闭。
+  function startNow(before,after){
+    if(current&&current.raw===before)current.raw=after;
+  }
+  return {sync,startNow};
 }

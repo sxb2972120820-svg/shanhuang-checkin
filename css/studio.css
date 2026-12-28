@@ -201,3 +201,16 @@
 @media(max-width:333px) {
   #studio .print-types { margin-inline:-5px; }
 }
+
+#studio[data-print=room][data-tall=yes] #studio-zoom { aspect-ratio:1179/2556; }
+#studio[data-print=room][data-tall=yes] #studio-photo { border-radius:15px; }
+#studio-format .shot, #studio[data-tall=yes] #studio-format .phone { display:none; }
+#studio[data-tall=yes] #studio-format .shot { display:block; }
+@media(max-width:371px),(max-height:433px) {
+  #studio[data-print=room] .shoot-tools { gap:4px; }
+  #studio[data-print=room] .shoot-tools button { font-size:12px; gap:1px; }
+  #studio[data-print=room] .shoot-tools svg { width:16px; }
+}
+@media(max-width:330px) {
+  #studio[data-print=room] .shoot-tools #studio-pose svg { display:none; }
+}

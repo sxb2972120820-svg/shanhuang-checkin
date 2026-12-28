@@ -203,3 +203,46 @@
   #coach.distance #coach-sound { order:1; margin-left:auto; }
   #coach.distance #coach-close { order:2; }
 }
+
+/* 横放手机时也能直接开练，预备和开练时的按钮留在视线内。 */
+#coach.distance[data-step=ready] { --clock-tint:#805599; }
+@media(orientation:landscape) and (min-width:550px) and (max-height:530px){
+  #coach[open]:not(.distance):is([data-phase=idle],[data-phase=running],[data-phase=paused]) {
+    display:grid; grid-template-columns:minmax(190px,42%) minmax(0,1fr); align-items:center;
+    width:min(648px,100vw - 20px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));
+    --coach-art:clamp(104px,min(29vw,calc(var(--coach-room) - 167px)),195px);
+    max-height:calc(var(--coach-room) - 12px);
+  }
+  #coach[open]:not(.distance):is([data-phase=idle],[data-phase=running],[data-phase=paused]) .coach-stage {
+    height:100%; min-height:calc(var(--coach-art) + 99px);
+    justify-content:center; align-self:stretch; padding-top:22px; overflow:clip;
+  }
+  #coach[open]:not(.distance):is([data-phase=idle],[data-phase=running],[data-phase=paused]) .coach-perch {
+    display:block; max-width:92%; height:auto; aspect-ratio:1; margin:0;
+  }
+  #coach[open]:not(.distance):is([data-phase=idle],[data-phase=running],[data-phase=paused]) #coach-park {
+    mask-image:none; -webkit-mask-image:none; object-position:50% 82%;
+  }
+  #coach[open]:not(.distance):is([data-phase=idle],[data-phase=running],[data-phase=paused]) .coach-bar {
+    padding:5px 6px;
+  }
+  #coach[open]:not(.distance):is([data-phase=running],[data-phase=paused]) .coach-bar h2 {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
+  #coach[open]:not(.distance):is([data-phase=running],[data-phase=paused]) #coach-sound {
+    order:1; margin-left:auto;
+  }
+  #coach[open]:not(.distance):is([data-phase=running],[data-phase=paused]) #coach-close { order:2; }
+  #coach[open]:not(.distance):is([data-phase=running],[data-phase=paused]) #coach-wide { margin-left:0; }
+  #coach[open]:not(.distance) #coach-sound-note {
+    top:auto; bottom:10px; left:50%; transform:translateX(-50%); max-width:98%;
+  }
+  #coach[open]:not(.distance)[data-phase=idle] .coach-bar h2 { font-size:16px; gap:4px; }
+  #coach[open]:not(.distance)[data-phase=idle] .coach-bar h2 svg { width:20px; }
+  #coach[open]:not(.distance)[data-phase=idle] .coach-body { padding:9px 11px 13px; }
+  #coach[open]:not(.distance)[data-phase=idle] #coach-hint { margin-top:10px; }
+  #coach[open]:not(.distance)[data-phase=idle] #coach-actions { margin-top:10px; }
+  #coach[open]:not(.distance)[data-phase=idle] #coach-main { font-size:17px; }
+  #coach[open]:not(.distance)[data-phase=idle] #coach-modes { max-width:100%; }
+  #coach[open]:not(.distance)[data-phase=idle] #coach-time { font-size:36px; }
+}

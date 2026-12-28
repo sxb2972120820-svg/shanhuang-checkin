@@ -5,12 +5,13 @@ const rabbitAnimated=(()=>{
   const script=background?null:document.currentScript?.src;
   if(background){
     // 只复用同一路径、同一版号的画笔。离线时也能从已有缓存中读取。
-    const names=['recess','daydream','tricks','cheers','bunny','botany','fauna','decals','gif'];
+    const names=['recess','daydream','tricks','cheers','bunny','botany','sprig','fauna','decals','gif'];
     importScripts(...names.map(k=>'./'+k+'.js'+self.location.search));
   }
   const art=rabbitDecals.motion;
   const side=320,delay=5;  // 每帧百分之五秒
   const counts=[48,66,66,66,46,72];
+  counts[rabbitDecals.giftPose]=86;
   const tau=2*Math.PI;
   function ease(a,b,t){
     const x=Math.max(0,Math.min(1,(t-a)/(b-a)));
@@ -51,9 +52,10 @@ const rabbitAnimated=(()=>{
     return p;
   }
 
-  function frame(g,id,pose,hasProp,cut,u){
+  function frame(g,id,pose,hasProp,cut,u,month){
     let p;
-    if(pose>=6)p=bunnyCheers.motion(g,id,pose,u);
+    if(pose===rabbitDecals.giftPose)p=rabbitSprig.sticker(g,id,hasProp,month,u);
+    else if(pose>=6)p=bunnyCheers.motion(g,id,pose,u);
     else if(pose===1)p=id==='original'?g('weight',1,u*2.21,id):g('special',1,u*3.3,id);
     else if(pose===2||pose===5)p=seated(g,id,u,pose===5);
     else if(pose===3)p=g('warm',1,u*3.3,id);
@@ -97,7 +99,7 @@ const rabbitAnimated=(()=>{
     }
     async function bunny(u,matte,trace=false){
       await bunnyLife.portrait(rabbit,item,pose,(g,id,n,prop)=>{
-        const p=frame(g,id,n,prop,cut,u);
+        const p=frame(g,id,n,prop,cut,u,month);
         p.trace=trace;
         return p;
       },matte);

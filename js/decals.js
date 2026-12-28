@@ -1,9 +1,10 @@
 /* 透明贴纸。沿用动画里的关节、衣片和道具，在本机定格，不画地面阴影。 */
 const rabbitDecals=(()=>{
   'use strict';
-  const titles=['招招手','穿搭彩蛋','吹吹风','暖暖爪','好开心','打个盹',...bunnyCheers.names];
-  function still(g,id,pose){
-    const p=frameAt(g,id,pose);
+  const titles=['招招手','穿搭彩蛋','吹吹风','暖暖爪','好开心','打个盹',...bunnyCheers.names,'闻闻花'];
+  const giftPose=titles.length-1;
+  function still(g,id,pose,prop,month){
+    const p=pose===giftPose?rabbitSprig.sticker(g,id,prop,month,.45):frameAt(g,id,pose);
     p.noGround=true;
     return p;
   }
@@ -85,7 +86,7 @@ const rabbitDecals=(()=>{
     ['#ffe8e4','#ffbdc6','#da778d'],['#fff2cc','#ffd298','#d58a57'],
     ['#ddf7f0','#9ee0dc','#5caaaa'],['#ffe8e3','#f7b2a9','#d87e76'],
     ['#f2e8ff','#d8bfff','#a68ad1'],['#e7f0ff','#b5cdf7','#738ec4'],
-    ...bunnyCheers.fabric
+    ...bunnyCheers.fabric,['#e0f7e8','#acdfc6','#70ac95']
   ];
   const cx=500,cy=565,r=355;
   function fit(canvas,a=measure(canvas),zoom=1460){
@@ -264,7 +265,7 @@ const rabbitDecals=(()=>{
       let a,b;
       const matte=canvas=>{a=fit(canvas,undefined,bunnyCheers.zoom(item.id,pose));return a.matte;};
       const portrait=(g,id,n,hasProp)=>{
-        const p=still(g,id,n);
+        const p=still(g,id,n,hasProp,date.getMonth()+1);
         if(!hasProp&&cut&&n<6)p.raise=Math.max(p.raise,n===2?.68:.47);
         return p;
       };
@@ -289,5 +290,5 @@ const rabbitDecals=(()=>{
       if(edge)free(edge);
     }
   }
-  return {draw,titles,motion:{measure,fit,corner,sideBySide,full,closeup,paperPixels}};
+  return {draw,titles,giftPose,motion:{measure,fit,corner,sideBySide,full,closeup,paperPixels}};
 })();

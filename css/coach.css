@@ -141,3 +141,14 @@
   #coach { --coach-art:96px; }
   .coach-modes button { min-height:34px; }
 }
+
+/* 预备沿用计时面板，两种开始方式在同一行。 */
+#coach-delay { flex-basis:34%; min-width:90px; white-space:nowrap; font-size:14px; }
+#coach[data-step=ready] #coach-time,
+#coach[data-step=ready] #coach-line svg { color:#805599; }
+#coach[data-step=ready] #coach-line { background:#f4ecff; }
+#coach[data-step=ready] #coach-line i { background:linear-gradient(90deg,#f6bacd,#c5a2e9); }
+#coach[data-step=ready].distance #coach-main { white-space:nowrap; font-size:clamp(16px,5vw,21px); }
+#open-coach[data-step=ready] svg { display:none; }
+#open-coach[data-step=ready]::before { content:'准备'; line-height:25px; font-size:13px; }
+[data-season] #open-coach[data-step=ready] { background:#f6ecff; color:#794b8d; }

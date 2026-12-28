@@ -740,6 +740,7 @@ const bunnyLife = (() => {
       targets.hello = point(ctx,184+25*Math.sin(angle*RAD),279-25*Math.cos(angle*RAD),s);
       wrist(ctx, 184, 279, angle, rabbit.curl[Math.round(close * 10)]);
       if (p.flask || p.towel || p.fan) bunnyRecess.hand(ctx,p,angle,targets,s,PAD);
+      if (p.sprig) rabbitSprig.hand(ctx,p,angle,targets,s,PAD);
       wrist(ctx,184,279,-36,rabbit.cuff);
       if (suit.support) {
         before(suit.arms,-1);
