@@ -5,7 +5,25 @@ const rabbitMonths=(()=>{
   const dialog=$('month-picker'),trigger=$('cal-month-title');
   const list=$('month-pages'),years=$('month-years');
   const tiles=[];
-  let app,year,latest,counts;
+  let app,year,latest,counts,context;
+  // 月记与花园借用同一本月份册，合上时仍回到手帐。
+  function choose(y,m){
+    if(!dialog.open)return;
+    const target=context;
+    context=null;
+    dialog.close();
+    if(target)target.choose(y,m);
+    else app.jump(y,m);
+  }
+  function browse(key,choose){
+    if(dialog.open)return;
+    context=key&&choose?{key:key.slice(0,7),choose}:null;
+    year=context?Number(key.slice(0,4)):app.state.calYear;
+    flowers();
+    updateSummary();
+    dialog.showModal();
+    dialog.scrollTop=0;
+  }
   function flowers(){
     if(tiles.length)return;
     for(let i=0;i<12;i++){
@@ -27,8 +45,7 @@ const rabbitMonths=(()=>{
         const now=app.getTodayKey();
         const chosen=year+'-'+String(i+1).padStart(2,'0');
         if(chosen>now.slice(0,7))return refresh();
-        dialog.close();
-        app.jump(year,i);
+        choose(year,i);
       };
     }
   }
@@ -51,7 +68,9 @@ const rabbitMonths=(()=>{
       const count=visits?.[i]||0;
       total+=count;
       const future=year===thisYear&&i>current;
-      const active=year===app.state.calYear&&i===app.state.calMonth;
+      const active=context
+        ? context.key===year+'-'+String(i+1).padStart(2,'0')
+        : year===app.state.calYear&&i===app.state.calMonth;
       const today=year===thisYear&&i===current;
       days.textContent=future?'—':count+' 天';
       button.disabled=future;
@@ -86,18 +105,11 @@ const rabbitMonths=(()=>{
   function refresh(){if(dialog.open)updateSummary();}
   function bind(options){
     app=options;
-    trigger.onclick=()=>{
-      if(dialog.open)return;
-      year=app.state.calYear;
-      flowers();
-      updateSummary();
-      dialog.showModal();
-      dialog.scrollTop=0;
-    };
+    trigger.onclick=()=>browse();
     $('month-before').onclick=()=>turn(-1);
     $('month-after').onclick=()=>turn(1);
     $('month-exit').onclick=()=>dialog.close();
-    $('month-home').onclick=()=>{dialog.close();app.jump();};
+    $('month-home').onclick=()=>choose();
     years.onchange=()=>{
       const selected=Number(years.value);
       if(!dialog.open||!Number.isInteger(selected)||selected<1000||selected>latest)return;
@@ -107,6 +119,7 @@ const rabbitMonths=(()=>{
     rabbitDiary.swipe(list,turn);
     dialog.addEventListener('close',()=>{
       if(dialog.open)return;
+      context=null;
       counts=null;
       for(const {button,days}of tiles){
         button.classList.remove('bloom');
@@ -138,5 +151,5 @@ const rabbitMonths=(()=>{
       }
     });
   }
-  return {bind,refresh};
+  return {bind,refresh,browse};
 })();

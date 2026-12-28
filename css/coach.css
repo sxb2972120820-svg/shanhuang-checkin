@@ -152,3 +152,25 @@
 #open-coach[data-step=ready] svg { display:none; }
 #open-coach[data-step=ready]::before { content:'准备'; line-height:25px; font-size:13px; }
 [data-season] #open-coach[data-step=ready] { background:#f6ecff; color:#794b8d; }
+
+/* 暂停时才有加时。中间为撤回键留位，连点时左右两端不会跳动。 */
+#coach-links[data-extra] {
+  display:grid; grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr); align-items:center;
+  gap:3px; max-width:307px;
+}
+#coach-links[data-extra] button { min-height:44px; padding:0; border-radius:16px; font-weight:650; }
+#coach-links[data-extra] #coach-plus {
+  grid-column:1; display:grid; place-items:center; justify-self:end;
+  color:var(--pink-deep); min-width:82px;
+}
+#coach-plus span {
+  background:var(--rose-wash); border:1px solid var(--line);
+  line-height:1.1; border-radius:18px; display:grid; place-items:center; height:32px; padding-inline:10px;
+  min-width:82px;
+}
+#coach-plus:active span { transform:scale(.97); }
+#coach-links[data-extra] #coach-plus:disabled { color:var(--ink-sub); }
+#coach-links[data-extra] #coach-plus:disabled span { background:transparent; border-color:transparent; }
+#coach-links[data-extra] #coach-less { grid-column:2; width:46px; display:grid; place-items:center; color:var(--pink-deep); }
+#coach-links[data-extra] #coach-discard { grid-column:3; min-width:82px; justify-self:start; }
+#coach.distance #coach-links[data-extra] button { font-size:14px; }

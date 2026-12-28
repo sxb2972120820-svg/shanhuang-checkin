@@ -33,7 +33,7 @@ const rabbitScenes=(()=>{
     root.toggleAttribute('data-still',prefs.calm);
     root.toggleAttribute('data-quiet',prefs.silent);
     const title='公园小景，当前'+names[available.indexOf(scene)];
-    $('open-scenery').setAttribute('aria-label',$('today-date-label').textContent+'，'+title);
+    $('open-scenery').setAttribute('aria-label',$('today-date-label').textContent+'，'+title+'，内有小兔指南');
     for(const el of pictures)el.setAttribute('aria-pressed',String(el.dataset.scene===scene));
     choices.calm.disabled=media.matches;
     choices.calm.setAttribute('aria-checked',String(motion.matches));

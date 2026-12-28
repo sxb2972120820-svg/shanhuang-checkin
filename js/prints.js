@@ -363,7 +363,7 @@ const rabbitPrint = (() => {
     g.fillRect(0,0,width,height);
     free(film);
   }
-  async function draw(out,{item,date,pose,style,friend='bird',scene='season',bouquet=0,cut=0,border=0,gift=false,tall=false},width,alive=()=>true) {
+  async function draw(out,{item,date,pose,style,friend='bird',scene='season',bouquet=0,cut=0,border=0,gift=false,tall=false,series},width,alive=()=>true) {
     if(style==='sticker')return rabbitDecals.draw(out,{item,date,pose,friend,cut,border},width||1200,{sheet,free,alive});
     const card=style==='room'&&!tall||style==='calendar'||style==='seasons';
     const w=width || (card?1440:1179);
@@ -372,7 +372,7 @@ const rabbitPrint = (() => {
     g.setTransform(w/1000,0,0,w/1000,0,0);
     g.imageSmoothingQuality='high';
     if(style==='seasons'){
-      await rabbitSeasonsArt.draw(g,{item,pose,friend,scene,bouquet},{sheet,free,figure,companion,ribbon,alive});
+      await rabbitSeasonsArt.draw(g,{item,pose,friend,scene,bouquet,series},{sheet,free,figure,companion,ribbon,alive});
       if(alive())grain(g,w,out.height,52+bouquet);
       return;
     }
@@ -393,7 +393,7 @@ const rabbitPrint = (() => {
     } finally { free(photo); }
   }
   // 放映室里的小相片。沿用手帐当天的光线和衣片，前景用当月的花。
-  async function keepsake(out,{item,date,pose}) {
+  async function keepsake(out,{item,date,pose,guest}) {
     const month=date.getMonth()+1;
     const w=960,h=786;
     out.width=w;
@@ -406,9 +406,10 @@ const rabbitPrint = (() => {
       g.imageSmoothingQuality='high';
       const {place,line,oval,leaf,twinkle}=flowers.brush(g);
       const [milk,pink,rim]=accents[month-1];
-      // 先画小兔的落影。相簿中的团雀只是公园访客，不读取现在的陪伴选择。
-      figure(g,photo,449,680,701,light.night);
-      companion(g,'bird',month,pose,705,697,125);
+      // 沿用当日选择。旧相簿仍在原位画团雀，独自出门时小兔靠近正中。
+      figure(g,photo,guest==='none'?480:449,680,701,light.night);
+      if(!guest||guest==='bird')companion(g,'bird',month,pose,705,697,125);
+      else if(guest!=='none')companion(g,guest,month,pose,729,696,145);
       g.save();
       if ('filter' in g && light.night>.33)g.filter='brightness(.91) saturate(.86)';
       for(const side of [0,1]){

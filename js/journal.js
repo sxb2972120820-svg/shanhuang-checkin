@@ -93,7 +93,7 @@ const rabbitJournal = (() => {
   async function drawNext() {
     rendering = true;
     while (queued) {
-      const { date, item, position, revision:ticket } = queued;
+      const { date, item, position, guest, revision:ticket } = queued;
       queued=null;
       const out=$('journal-photo');
       const art = document.createElement('canvas');
@@ -120,17 +120,36 @@ const rabbitJournal = (() => {
         if ('filter' in c && light.night>.33) c.filter='brightness(.955) saturate(.92)';
         c.imageSmoothingQuality='high';
         c.drawImage(bunny,x-size/2,y-size*.879,size,size);
+        // 日期和季节章留在左侧。伙伴面朝小兔，脚掌跟着草地的落影。
+        if(guest&&guest!=='none'){
+          // 先铺好文字底色再画伙伴，避免乳白色渐变盖到耳朵和小爪。
+          const night=light.night>.49;
+          c.save();
+          if('filter' in c)c.filter='none';
+          const wash=c.createLinearGradient(0,0,w,0);
+          wash.addColorStop(0,night?'#202242c9':'#fff4eccc');
+          wash.addColorStop(.4,night?'#20224294':'#fff4ec73');
+          wash.addColorStop(night?.59:.57,night?'#20224200':'#fff4ec00');
+          c.fillStyle=wash;
+          c.fillRect(0,0,w,h);
+          c.restore();
+          const at=[1.16,1.48,0,1.33,.51,.21][position%6];
+          const day=scope==='day',width=h*(guest==='bird'?.165:.197);
+          rabbitFauna.draw(c,guest,date.getMonth()+1,at,w*(day?.376:scope==='year'?.49:.434),h*.927,width,true);
+        }
         const paper=$('journal-paper');
         const dark=light.night>.49;
         paper.dataset.light=dark?'night':'day';
         paper.dataset.season=light.season;
+        paper.toggleAttribute('data-guest',!!guest&&guest!=='none');
         if (out.height!==art.height) out.height=art.height;
         out.getContext('2d').drawImage(art,0,0);
         out.dataset.look=item.id;
         out.dataset.tone=String(item.tone||0);
         out.dataset.crown=item.crown||'gold';
         out.dataset.pose=String(position);
-        out.setAttribute('aria-label',seasons[Math.floor((date.getMonth()+1)/3)]+'公园 · '+item.name);
+        if(guest)out.dataset.friend=guest;else delete out.dataset.friend;
+        out.setAttribute('aria-label',seasons[Math.floor((date.getMonth()+1)/3)]+'公园 · '+item.name+(guest?' · '+rabbitFauna.names[guest]:''));
         $('journal-pose').hidden=false;
         paper.classList.remove('unpainted');
         const wear=$('journal-wear');
@@ -159,7 +178,7 @@ const rabbitJournal = (() => {
     button.parentNode.classList.remove('has-look');
     $('journal-worn').textContent='';
   }
-  function offerStyle(key,item,caption) {
+  function offerStyle(key,item,caption,guest) {
     const button=$('journal-wear'), title=$('journal-caption');
     title.textContent=caption;
     if (fitting && (fitting.key!==key || !fitting.change.active())) forgetStyle();
@@ -176,14 +195,15 @@ const rabbitJournal = (() => {
     title.replaceChildren(el('span','',label),jewel);
     button.parentNode.classList.add('has-look');
     button.hidden=false;
-    const details=label+'，'+gem.name;
+    const details=label+'，'+gem.name+(guest?'，'+rabbitFauna.names[guest]:'');
+    const restore=guest?'换回之前的穿搭、皇冠和伙伴':'换回之前的穿搭和皇冠';
     const update=()=>{
       const mode=fitting?'undo':change.same?'same':'apply';
-      const text={undo:'换回去',same:'正穿着',apply:'再穿一次'}[mode];
+      const text={undo:'换回去',same:'正穿着',apply:guest?'换回搭配':'再穿一次'}[mode];
       button.dataset.mode=mode;
       button.querySelector('span').textContent=text;
       button.disabled=change.same===true;
-      button.setAttribute('aria-label',fitting?'换回之前的穿搭和皇冠':text+'，'+details);
+      button.setAttribute('aria-label',fitting?restore:text+'，'+details);
     };
     update();
     // 翻页时先等相纸换好，避免在上一张还可见时穿错衣服。
@@ -195,7 +215,7 @@ const rabbitJournal = (() => {
       if (!(back?change.undo():change.apply())) return;
       fitting=back?null:{key,change};
       update();
-      $('journal-worn').textContent=back?'已换回之前的穿搭和皇冠':'已穿上'+details;
+      $('journal-worn').textContent=back?'已'+restore:'已穿上'+details;
     };
   }
 
@@ -226,13 +246,48 @@ const rabbitJournal = (() => {
     $('photo-seal').textContent=theme;
     const caption = !rec ? '小兔的四季公园' : rec.look && item.id===rec.look ?
       (day ? '打卡穿搭' : m+'月'+dayNumber+'日')+' · '+(rabbitPalette.title(item.id,item.tone)||item.name) : '公园插画 · 原装小兔';
-    offerStyle(sample,item,caption);
+    const guest=rabbitFriends.captured(rec);
+    offerStyle(sample,item,caption,guest);
     const start = rec ? (date.getHours()>=21||date.getHours()<5 ? 5 : (dayNumber+m)%5) : 0;
     const position=(start+pose)%6;
-    currentPhoto={date,item,position};
+    currentPhoto={date,item,position,guest};
     photo(currentPhoto);
     $('journal-pose').onclick=() => {pose=(pose+1)%6;present(key,keys,summary)};
   }
+
+  const bookmark=$('day-bookmark');
+  let downMark;
+  function currentMark(){
+    return scope==='day'&&dialog.open&&app.state.records[cursor]||null;
+  }
+  function showMark(){
+    const visible=!!currentMark();
+    bookmark.hidden=!visible;
+    if(!visible) {bookmark.removeAttribute('aria-pressed');bookmark.removeAttribute('title');return;}
+    const on=app.bookmarks().has(cursor);
+    bookmark.setAttribute('aria-pressed',String(on));
+    bookmark.title=on?'移除这一天的书签':'为这一天加书签';
+  }
+  bookmark.addEventListener('pointerdown',()=>{
+    downMark={key:cursor,record:currentMark(),on:app.bookmarks().has(cursor)};
+  });
+  bookmark.addEventListener('pointercancel',()=>{downMark=null;});
+  bookmark.onclick=e=>{
+    const key=cursor,rec=currentMark(),on=app.bookmarks().has(key);
+    const down=downMark;downMark=null;
+    if(!rec||bookmark.hidden||e.detail&&down&&(down.key!==key||rec!==down.record||on!==down.on))return;
+    $('journal-error').textContent='';
+    if(!app.setBookmark(key,rec,!on)){
+      if($('journal-error').textContent)$('journal-error').scrollIntoView({block:'nearest',behavior:'instant'});
+      return;
+    }
+    showMark();
+    if(lookup.selected()){
+      lookup.route('day',key,false);
+      $('journal-prev').disabled=!available(pageDate(-1));
+      $('journal-next').disabled=!available(pageDate(1));
+    }
+  };
 
   function dayView(parent,key) {
     const rec=app.state.records[key];
@@ -363,6 +418,8 @@ const rabbitJournal = (() => {
   function entry(key,activate) {
     const row=control('entry','',activate);
     row.dataset.day=key;
+    const marked=app.bookmarks().has(key);
+    row.classList.toggle('bookmarked',marked);
     const rec=app.state.records[key];
     const d=app.parseDateKey(key);
     const title = el('span','entry-day');
@@ -376,6 +433,7 @@ const rabbitJournal = (() => {
     const sport=diary.tags(rec)[0];
     icon.innerHTML=sport ? diary.glyph(sport) : '<svg aria-hidden="true"><use href="#heart"/></svg>';
     row.append(title,icon,words,el('span','entry-more','›'));
+    if(marked)row.setAttribute('aria-label',[key,'已加书签',details,note].filter(Boolean).join('，'));
     return row;
   }
   function monthView(parent, keys) {
@@ -383,18 +441,77 @@ const rabbitJournal = (() => {
     for (const key of keys.slice().reverse())timeline.append(entry(key,()=>go('day',key)));
     parent.append(timeline);
   }
+  // 年记可以直接选年份。月记与花园合用首页的选月图稿，但只在手帐里翻页。
+  const years=$('book-years');
+  const jumpButton=control('book-pick','',()=>{
+    if(!dialog.open||(scope!=='month'&&scope!=='garden'))return;
+    const from=scope,origin=cursor;
+    rabbitMonths.browse(origin,(y,m)=>{
+      if(!dialog.open||scope!==from||origin!==cursor)return;
+      const key=y===undefined?app.getTodayKey():y+'-'+pad(m+1)+'-01';
+      if(!available(key)||cursor.slice(0,7)===key.slice(0,7))return;
+      go(from,key);
+    });
+  });
+  jumpButton.setAttribute('aria-haspopup','dialog');
+  jumpButton.setAttribute('aria-controls','month-picker');
+  function hideYears(){
+    years.hidden=true;
+    if(years.options.length)years.replaceChildren();
+  }
+  function dateLabel(time){
+    const heading=$('journal-time');
+    if(scope==='year'){
+      const now=Number(app.getTodayKey().slice(0,4)),active=Number(cursor.slice(0,4));
+      const choices=new Set(app.checkinDays().map(k=>Number(k.slice(0,4))));
+      for(let i=0;i<12&&now-i>=1000;i++)choices.add(now-i);
+      for(let i=active-2;i<=active+2;i++)if(i>=1000&&i<=now)choices.add(i);
+      const sorted=[...choices].sort((a,b)=>b-a);
+      if(sorted.length!==years.options.length||sorted.some((year,i)=>String(year)!==years.options[i].value)){
+        years.replaceChildren(...sorted.map(year=>new Option(year+' 年',String(year))));
+      }
+      years.value=String(active);
+      years.hidden=false;
+    }else hideYears();
+    if(scope==='month'||scope==='garden'){
+      if(jumpButton.textContent!==time)jumpButton.textContent=time;
+      jumpButton.setAttribute('aria-label',time+'，选择月份');
+      if(heading.firstElementChild!==jumpButton)heading.replaceChildren(jumpButton);
+    }else if(heading.textContent!==time||heading.children.length)heading.textContent=time;
+  }
+  years.onchange=()=>{
+    const y=Number(years.value);
+    if(!dialog.open||scope!=='year'||!Number.isInteger(y)||y<1000||y>Number(app.getTodayKey().slice(0,4)))return;
+    go('year',dateInMonth(y+cursor.slice(4)));
+  };
+
   function yearView(parent, year, keys) {
     const months=el('div','year-months');
+    months.setAttribute('role','group');
+    months.setAttribute('aria-label',year+' 年打卡，每行从周一到周日');
+    const today=app.getTodayKey();
+    const visits=new Set(keys);
     for (let m=1;m<=12;m++) {
       const prefix=year+'-'+pad(m);
       const sub=keys.filter(k=>k.startsWith(prefix));
       const month=control('year-month','',()=>go('month',sub.at(-1)||prefix+'-01'));
-      month.disabled=prefix>app.getTodayKey().slice(0,7);
+      month.disabled=prefix>today.slice(0,7);
       month.dataset.month=m;
+      month.dataset.season=['winter','spring','summer','fall','winter'][Math.floor(m/3)];
+      if(prefix===today.slice(0,7))month.setAttribute('aria-current','date');
+      month.setAttribute('aria-label',year+' 年 '+m+' 月，'+(month.disabled?'还没到':'打卡 '+sub.length+' 天，查看月记'));
       month.append(el('b','',m+' 月'),el('span','',month.disabled?'—':sub.length+' 天'));
       const dots=el('span','month-stamps');
+      dots.setAttribute('aria-hidden','true');
       const days=new Date(Number(year),m,0).getDate();
-      for (let i=1;i<=days;i++) dots.append(el('i',sub.includes(prefix+'-'+pad(i))?'hit':''));
+      const offset=(new Date(Number(year),m-1,1).getDay()+6)%7;
+      for (let i=1;i<=days;i++){
+        const key=prefix+'-'+pad(i);
+        const dot=el('i',visits.has(key)?'hit':key>today?'later':'');
+        if(i===1)dot.style.gridColumnStart=String(offset+1);
+        if(key===today)dot.classList.add('now');
+        dots.append(dot);
+      }
       month.append(dots);
       months.append(month);
     }
@@ -407,10 +524,12 @@ const rabbitJournal = (() => {
     const today=app.getTodayKey();
     if (cursor>today) cursor=today;
     dialog.dataset.span=scope;
-    if(!year&&scope!=='month')rabbitMemory.offer(scope);
+    showMark();
+    if(!year&&scope!=='month'&&scope!=='find')rabbitMemory.offer(scope);
     $('journal-turn').querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.span===(week?'month':scope))));
     $('week-page').hidden=!week;
     if(!week)rabbitWeek.hide();
+    if(scope==='find')hideYears();
     if (lookup.route(scope,cursor,reset)){
       ++revision;
       queued=null;
@@ -433,7 +552,7 @@ const rabbitJournal = (() => {
         arrow.disabled=!available(pageDate(direction));
         arrow.setAttribute('aria-label',direction<0?'上一周':'下一周');
       }
-      $('journal-time').textContent=rabbitWeek.heading(cursor);
+      dateLabel(rabbitWeek.heading(cursor));
       rabbitWeek.show(cursor);
       if(reset)$('journal-body').scrollTop=0;
       return;
@@ -446,7 +565,7 @@ const rabbitJournal = (() => {
     $('journal-next').disabled=!available(pageDate(1));
     const header=cursor.slice(0,4)+' 年';
     const rank=day ? app.checkinDays().filter(d=>d<=cursor).length : 0;
-    $('journal-time').textContent=year?header:day && keys.length ? '第 '+rank+' 次打卡' : header+' '+(+cursor.slice(5,7))+' 月';
+    dateLabel(year?header:day && keys.length ? '第 '+rank+' 次打卡' : header+' '+(+cursor.slice(5,7))+' 月');
     const garden=scope==='garden';
     $('journal-paper').hidden=garden;
     $('garden-page').hidden=!garden;
@@ -530,6 +649,9 @@ const rabbitJournal = (() => {
       queued=null;
       rabbitGarden.close();
       currentPhoto=null;
+      downMark=null;
+      showMark();
+      hideYears();
       expanded='';
       forgetStyle();
       rabbitMemory.offer('closed');
@@ -553,5 +675,5 @@ const rabbitJournal = (() => {
       }
     });
   }
-  return { bind, open, refresh:()=>render(false) };
+  return { bind, open, today:span=>open(span,app.getTodayKey()), refresh:()=>render(false) };
 })();

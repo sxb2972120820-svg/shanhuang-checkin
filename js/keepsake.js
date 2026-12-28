@@ -149,5 +149,5 @@ const rabbitKeepsake=(()=>{
     });
     update();
   }
-  return {bind,update,reveal};
+  return {bind,update,reveal,open:()=>open(wearing())};
 })();

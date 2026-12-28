@@ -181,5 +181,59 @@ const rabbitWeekArt=(()=>{
       }
     });
   }
-  return {strip,paint,pots};
+  // 釉面小花章。大图悬在遮阳篷下，约定旁边的小图保留同一朵花。
+  function ribbon(canvas,month,hanging=false){
+    const g=canvas.getContext('2d');
+    if(!g||typeof Path2D!=='function')return false;
+    const h=hanging?208:176;
+    g.setTransform(canvas.width/160,0,0,canvas.height/h,0,0);
+    g.clearRect(0,0,160,h);
+    const {shape,line,wash,pen,disk,oval,place,leaf,twinkle}=plants.brush(g);
+    const colors=[
+      ['9c5065','d85379','fc9bb3','ffe1d2'],['426d6a','459489','8dd6bd','efffc2'],
+      ['a4533e','e87e56','ffb976','fff3bf'],['5b5897','8077ba','b3b7f7','ffe6fe']
+    ][month<3||month===12?3:Math.floor((month-3)/3)].map(c=>'#'+c);
+    const [rim,fold,satin,light]=colors;
+    const gold='#ab653d';
+    if(hanging){
+      pen('M80 0V55','#b17241',4);
+      pen('M79 1V55','#ffe9ac',1.9);
+      disk(80,10,6,'#fff8d8',gold,2.3);
+      disk(80,24,4,'#f9cf77',gold,2.1);
+      oval(80,41,10,12,null,gold,6);
+      oval(80,41,10,12,null,'#ffe0a3',3);
+    }
+    place(80,hanging?98:65,0,1,1,()=>{
+      for(const dir of [-1,1]){
+        place(0,0,0,dir,1,()=>{
+          shape('M1 37Q6 66 27 101L37 82L59 85Q33 48 30 18Z',
+            line(4,45,44,94,fold,satin,light,satin,fold),rim,3);
+          pen('M12 53Q16 68 27 88M27 45Q35 63 48 79',light+'de',3.3);
+          shape('M6 49Q14 76 33 64L38 53Z','#a5484340');
+        });
+      }
+      disk(1,4,60,'#ac604638');
+      // 珐琅外沿，十二道圆润的小褶。
+      const edge=new Path2D();
+      for(let i=0;i<=12;i++){
+        const r=i*Math.PI/6;
+        if(i===0)edge.moveTo(55,0);
+        else edge.quadraticCurveTo(72*Math.cos(r-Math.PI/12),72*Math.sin(r-Math.PI/12),55*Math.cos(r),55*Math.sin(r));
+      }
+      edge.closePath();
+      shape(edge,line(-32,-54,31,55,satin,light,satin,fold),rim,3.4);
+      for(let i=0;i<12;i++)place(0,0,i*30+15,1,1,()=>disk(0,-56,2.4,'#fff4d7'));
+      disk(0,0,51,line(-39,-43,42,43,'#dfa059','#fff8c9','#efae58','#ffdf8b'),gold,3);
+      disk(0,0,44,wash(-8,-12,62,'#fffefa','#fff6d8','#f2c17c'),'#df9446',2);
+      pen('M-41 -23A47 47 0 0 1 19 -43','#fffde0',3);
+      leaf(-2,33,-57,33,15,'lilypad',-1);
+      leaf(2,33,55,33,15,'fern');
+      plants.drawHead(g,month,0,0,-4,34,month===1?1:-6);
+      twinkle(28,-25,7,'#ffe39d');
+      disk(-33,12,3.2,'#fffde4');
+      oval(-23,-30,7,2.6,'#ffffffaa',null,0,-44);
+    });
+    return true;
+  }
+  return {strip,paint,pots,ribbon};
 })();

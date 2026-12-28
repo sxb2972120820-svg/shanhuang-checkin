@@ -22,6 +22,11 @@ const rabbitBackup = (() => {
     chosen.clear();
     $('days').replaceChildren();
     $('conflicts').open=false;
+    $('check').open=false;
+    $('check').removeAttribute('data-same');
+    $('checks').replaceChildren();
+    put('status','');
+    $('diff').hidden=false;
     for(const name of ['error','detail','summary','count','diff','guide']) put(name,'');
     put('pick','选择 .bunny 文件');
     setBusy(false);
@@ -58,18 +63,21 @@ const rabbitBackup = (() => {
     $('pass').placeholder=mode?'输入备份时的密码':'至少 10 个字符';
     $('pass').enterKeyHint=mode?'done':'next';
     if (mode) {
-      title('打开一份备份','本机已有 '+format(here),'先核对，再合并。同一天的记录有差异时，由你选留哪份。');
+      title('打开一份备份','本机已有 '+format(here),'解锁后可以核对文件和本机的区别。只有点「确认合并」才会修改本机记录。');
       put('go','解锁并预览');
     } else {
       const contents=['备注','名字','衣橱','伙伴','扭蛋'];
       if(here.wardrobe.stamp||here.wardrobe.stamps)contents.push('印章');
       if(here.wardrobe.crown||rabbitCrowns.count(here.wardrobe))contents.push('皇冠');
       if(here.weekGoal)contents.push('每周约定');
+      if(here.lookbook?.length)contents.push('搭配册');
+      if(here.dayBookmarks?.length)contents.push('日记书签');
       title(format(here),'包含'+contents.slice(0,-1).join('、')+'和'+contents.at(-1)+'。','只在本机加密。请记好密码，忘了就打不开文件。正在进行的计时和草稿不打包。');
       put('go','生成加密备份');
     }
   }
   function showFile(blob,local) {
+    source=local;
     const now=new Date();
     const stamp=app.formatDateKey(now)+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
     const filename='小兔手帐-'+stamp+'.bunny';
@@ -88,13 +96,15 @@ const rabbitBackup = (() => {
     $('reset').hidden=false;
     put('reset','再存一份');
     stage('ready');
+    currentSource();
   }
   function describe(r) {
     const time=r.backfilled?'补打':r.atMinute!=null?
       String(Math.floor(r.atMinute/60)).padStart(2,'0')+':'+String(r.atMinute%60).padStart(2,'0'):'已打卡';
     const style=r.look && (rabbitPalette.title(r.look,r.tone)||outfits.styles.find(s=>s.id===r.look)?.name||'原装小兔');
     const crown=r.crown && rabbitCrowns.find(r.crown)?.name;
-    return [time,rabbitDiary.describe(r,10),r.note,style,crown].filter(Boolean).join(' · ');
+    const guest=rabbitFriends.captured(r);
+    return [time,rabbitDiary.describe(r,10),r.note,style,crown,guest&&rabbitFauna.names[guest]].filter(Boolean).join(' · ');
   }
   function updateButton() {
     const n=chosen.size;
@@ -135,10 +145,44 @@ const rabbitBackup = (() => {
     }
     $('next').hidden=$('days').childElementCount>=plan.conflicts.length;
   }
+  function showCheck(info){
+    const report=archive.inventory(info);
+    const details=$('check'),rows=$('checks');
+    details.toggleAttribute('data-same',report.same);
+    put('status',report.summary);
+    rows.replaceChildren();
+    for(const copy of report.lines){
+      const row=document.createElement('p');
+      row.textContent=copy;
+      rows.append(row);
+    }
+    const foot=document.createElement('small');
+    foot.textContent='不含计时中的运动和未保存的草稿。';
+    rows.append(foot);
+    return report.same;
+  }
+  // 切到另一个窗口打卡或改名后，旧对照表立即失效，不给出过时的一致提示。
+  function currentSource(){
+    if(!source||!dialog.open)return true;
+    const live=app.source();
+    if(!live.error&&live.raw===source.raw&&live.rawName===source.rawName)return true;
+    if(plan){
+      reset(true);
+      failed('本机记录或名字有更新，请重新选择文件并核对。');
+    }else{
+      source=null;
+      put('summary','这份文件是更新前的备份');
+      put('guide','本机内容刚有更新。可以保存这一份，再点「再存一份」备份最新内容。');
+    }
+    return false;
+  }
+
   function preview(data,local) {
     const info=archive.compare(local,data,app.isDay);
     source=local;
     plan=info;
+    const same=showCheck(info);
+    $('diff').hidden=same;
     $('inputs').hidden=true;
     $('file').value='';
     $('preview').hidden=$('reset').hidden=false;
@@ -146,32 +190,43 @@ const rabbitBackup = (() => {
     const today=app.formatDateKey(new Date());
     const used=new Set(next.wardrobe.redeemed);
     const available=Object.keys(next.records).filter(k=>k<=today&&!used.has(k)).length;
-    put('diff','新增 '+info.added.length+' 天 · 新衣 '+info.extra+' 套'+
-      (info.newFriends?' · 新伙伴 '+info.newFriends+' 位':'')+
-      (info.newStamps?' · 新印章 '+info.newStamps+' 枚':'')+
-      (info.newCrowns?' · 新皇冠 '+info.newCrowns+' 顶':'')+
-      (info.incoming.wardrobe.crown?(info.current.wardrobe.crown?' · 保留本机皇冠':' · 带入佩戴的皇冠'):'')+
-      (info.addGoal?' · 带入每周约定':info.incoming.weekGoal?' · 保留本机的每周约定':'')+
-      '\n合并后可扭蛋 '+available+' 次');
+    const additions=[
+      info.added.length?'新增 '+info.added.length+' 天':'',
+      info.extra?'新衣 '+info.extra+' 套':'',
+      info.newFriends?'新伙伴 '+info.newFriends+' 位':'',
+      info.newStamps?'新印章 '+info.newStamps+' 枚':'',
+      info.newCrowns?'新皇冠 '+info.newCrowns+' 顶':'',
+      info.newPairs?'新搭配 '+info.newPairs+' 身':'',
+      info.newBookmarks?'新书签 '+info.newBookmarks+' 枚':'',
+      info.incoming.wardrobe.crown?(info.current.wardrobe.crown?'保留本机皇冠':'带入佩戴的皇冠'):'',
+      info.addGoal?'带入每周约定':info.incoming.weekGoal?'保留本机的每周约定':''
+    ].filter(Boolean);
+    put('diff',[additions.join(' · '),'合并后可扭蛋 '+available+' 次'].filter(Boolean).join('\n'));
+    if(!info.update&&!info.conflicts.length)$('diff').hidden=true;
     $('conflicts').hidden=!info.conflicts.length;
     if (info.conflicts.length) {
       put('count',info.conflicts.length+' 天有差异，点开选择');
       more();
     }
     put('reset','重新选择');
-    const date=new Date(data.createdAt).toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric'});
-    const guide=info.conflicts.length?'同一天默认保留本机记录。':'';
-    title(date+'的备份','文件内有 '+format(data),
-      !info.update&&!info.conflicts.length?'本机已有这份备份中的记录和收藏。':
+    const clock=new Date(data.createdAt);
+    const date=clock.toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric'});
+    const stamp=String(clock.getHours()).padStart(2,'0')+':'+String(clock.getMinutes()).padStart(2,'0');
+    const guide=(info.conflicts.length?'同一天默认保留本机记录。':'')+
+      (info.newPairs?'同一身搭配只收一张。':'')+(info.newBookmarks?'日记书签按日期合并。':'');
+    title(date+' '+stamp+' 的备份','文件内有 '+format(data),
+      same?'可以直接关闭，留好这份加密文件。':
+      !info.update&&!info.conflicts.length?'这份文件没有可以补入的内容。要保留本机的变化，请到「存一份」重新备份。':
       guide+'保留本机的名字、穿搭、配色和陪伴选择。收藏、伙伴和印章合并，扭蛋次数不重发。');
     stage('plan');
     updateButton();
+    currentSource();
   }
   function apply() {
-    if (!plan || (!plan.update&&!chosen.size)) return;
+    if (!plan || !currentSource() || (!plan.update&&!chosen.size)) return;
     put('error','');
     const next=plan.result(chosen);
-    const summary='新增 '+plan.added.length+' 天 · 新衣 '+plan.extra+' 套'+(chosen.size?' · 替换 '+chosen.size+' 天':'');
+    const summary='新增 '+plan.added.length+' 天 · 新衣 '+plan.extra+' 套'+(plan.newPairs?' · 新搭配 '+plan.newPairs+' 身':'')+(plan.newBookmarks?' · 新书签 '+plan.newBookmarks+' 枚':'')+(chosen.size?' · 替换 '+chosen.size+' 天':'');
     if (!app.save(next,source)) {
       $('error').scrollIntoView({block:'nearest'});
       return;
@@ -260,6 +315,8 @@ const rabbitBackup = (() => {
       }
     };
     dialog.addEventListener('close',()=>{if(!dialog.open) clean();});
+    window.addEventListener('storage',currentSource);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)currentSource();});
     window.addEventListener('pagehide',()=>{
       if (dialog.open) { dialog.close(); clean(); }
     });

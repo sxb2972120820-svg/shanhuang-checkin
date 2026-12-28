@@ -8,6 +8,37 @@ const rabbitMemory=(()=>{
   const strip=room.querySelector('.memory-strip'), detail=room.querySelector('.memory-detail');
   const reduced=rabbitScenes.motion;
   const frameTime=4100;
+  // 数量少时保留原来的小短线。长一些的相册按住进度条可以直接找日期。
+  const seek=$('memory-seek'),results=$('find-film');
+  let origin=null,slideTimer=0;
+  function arrange(){
+    const long=items.length>7;
+    strip.hidden=long;
+    strip.replaceChildren(...(long?[]:items.map(()=>document.createElement('i'))));
+    seek.hidden=!long;
+    if(long)seek.max=String(items.length);
+  }
+  function cursorAt(key){
+    if(!seek.hidden){
+      seek.value=String(index+1);
+      seek.setAttribute('aria-valuetext','第 '+(index+1)+' 张，共 '+items.length+' 张，'+key);
+      seek.style.setProperty('--portion',((index/(items.length-1))*100).toFixed(3)+'%');
+    }
+    for(let i=0;i<strip.children.length;i++)strip.children[i].classList.toggle('active',i===index);
+  }
+  function seekTo(wait){
+    if(!room.open||seek.hidden)return;
+    const next=Number(seek.value)-1;
+    if(!Number.isInteger(next)||!items[next])return;
+    pause();
+    if(next!==index)show(next,wait);
+    if(!wait&&slideTimer){
+      clearTimeout(slideTimer);
+      slideTimer=0;
+      if(!busy&&pending)paint();
+    }
+  }
+
   let app, span, keys=[], items=[], index=0, playing=false, timer=0;
   let ticket=0, busy=false, pending=null, ready=false;
 
@@ -71,7 +102,7 @@ const rabbitMemory=(()=>{
   async function paint(){
     busy=true;
     try{
-      while(pending){
+      while(pending&&!slideTimer){
         const {photo,rev,key}=pending;
         pending=null;
         const frame=document.createElement('canvas');
@@ -95,7 +126,8 @@ const rabbitMemory=(()=>{
           screen.dataset.tone=String(photo.item.tone||0);
           screen.dataset.crown=photo.item.crown||'gold';
           screen.dataset.park=light.season;
-          screen.setAttribute('aria-label',key+' 的公园插画，'+photo.item.name+'和'+rabbitFlowers.names[photo.date.getMonth()]);
+          if(photo.guest)screen.dataset.friend=photo.guest;else delete screen.dataset.friend;
+          screen.setAttribute('aria-label',key+' 的公园插画，'+photo.item.name+'和'+rabbitFlowers.names[photo.date.getMonth()]+(photo.guest?'，'+rabbitFauna.names[photo.guest]:''));
           film.dataset.status='ready';
           ready=true;
           controls();
@@ -110,7 +142,7 @@ const rabbitMemory=(()=>{
       }
     } finally {busy=false;}
   }
-  function show(place){
+  function show(place,lazy=false){
     if(!room.open||!items[place])return;
     index=place;
     const {key,days,minutes}=items[place];
@@ -135,19 +167,24 @@ const rabbitMemory=(()=>{
     $('memory-outfit').textContent=known?(rabbitPalette.title(item.id,item.tone)||item.name):'原装小兔插画';
     $('memory-counter').textContent=(index+1)+' / '+items.length;
     $('memory-date').textContent=year?month+' 月 · 打卡 '+days+' 天':
-      month+' 月 '+day+' 日 · 星期'+'日一二三四五六'[date.getDay()];
+      (span==='find'?key.slice(0,4)+' 年 ':'')+month+' 月 '+day+' 日 · 星期'+'日一二三四五六'[date.getDay()];
     $('memory-summary').textContent=year?(duration||'本月的最后一次打卡'):
       ([label,duration].filter(Boolean).join(' · ')||'这一天打了卡');
     $('memory-jump').textContent=year?'查看 '+month+' 月记录':'翻开当天日记';
-    for(let i=0;i<strip.children.length;i++)strip.children[i].classList.toggle('active',i===index);
+    cursorAt(key);
     retry.hidden=true;
     ready=false;
     film.dataset.status='drawing';
     screen.removeAttribute('aria-label');
     delete screen.dataset.date;
     controls();
-    pending={photo:{date,item,pose},rev:++ticket,key};
-    if(!busy)paint();
+    pending={photo:{date,item,pose,guest:rabbitFriends.captured(rec)},rev:++ticket,key};
+    clearTimeout(slideTimer);
+    slideTimer=lazy?setTimeout(()=>{
+      slideTimer=0;
+      if(!busy&&room.open&&pending)paint();
+    },76):0;
+    if(!lazy&&!busy)paint();
   }
   function step(dir){
     if(!room.open)return;
@@ -164,27 +201,41 @@ const rabbitMemory=(()=>{
     $('memory-title').textContent=period[0]+' 年'+(year?'':' '+Number(period[1])+' 月')+' · 小兔放映室';
     $('memory-source').textContent=year?'每月选用最后一次打卡的留影。':
       items.length>1?'按打卡日期排列，左右滑动翻看。':'这月的第一张留影。';
-    strip.replaceChildren(...items.map(()=>document.createElement('i')));
+    if(span==='find'){
+      $('memory-title').textContent=origin?.starred?'书签放映室':'小兔放映室';
+      $('memory-source').textContent=items.length===1?'这一页的留影。':'按查找顺序翻看 '+items.length+' 张留影。';
+    }
+    arrange();
     const found=items.findIndex(entry=>entry.group===group);
     show(found>=0?found:Math.min(index,items.length-1));
   }
-  function offer(view,dates=[]){
+  function offer(view,dates=[],source=null){
     span=view;
-    keys=view==='month'||view==='year'?dates:[];
-    home.hidden=keys.length===0;
+    const found=view==='find';
+    origin=found?source:null;
+    keys=found||view==='month'||view==='year'?dates:[];
+    home.hidden=found||keys.length===0;
+    results.hidden=!found||!keys.length;
+    if(!results.hidden)results.setAttribute('aria-label',(origin?.starred?'查看书签':'查看查找结果')+'，放映 '+keys.length+' 张留影');
+    else results.removeAttribute('aria-label');
     if(!home.hidden)home.setAttribute('aria-label',view==='year'?'在放映室看这一年':'在放映室看这个月');
     if(room.open)refresh();
   }
   function clean(){
     ++ticket;
     pending=null;
+    clearTimeout(slideTimer);slideTimer=0;
+    seek.hidden=true;
+    seek.max='1';seek.value='1';
+    seek.removeAttribute('aria-valuetext');
+    seek.style.removeProperty('--portion');
     clearTimeout(timer);
     index=0;
     items=[];
     playing=ready=false;
     release();
     screen.width=screen.height=0;
-    for(const name of ['date','look','tone','crown','park'])delete screen.dataset[name];
+    for(const name of ['date','look','tone','crown','park','friend'])delete screen.dataset[name];
     screen.removeAttribute('aria-label');
     strip.replaceChildren();
     for(const id of ['memory-title','memory-source','memory-calendar','memory-counter','memory-outfit','memory-date','memory-summary'])$(id).textContent='';
@@ -203,7 +254,9 @@ const rabbitMemory=(()=>{
   }
   function bind(options){
     app=options;
-    home.onclick=open;
+    home.onclick=results.onclick=open;
+    seek.oninput=()=>seekTo(true);
+    seek.onchange=()=>seekTo(false);
     $('memory-close').onclick=close;
     $('memory-prev').onclick=()=>step(-1);
     $('memory-next').onclick=()=>step(1);
@@ -213,8 +266,9 @@ const rabbitMemory=(()=>{
       if(!room.open||!items[index])return;
       const key=items[index].key;
       const view=span==='year'?'month':'day';
+      const jump=origin?.visit;
       close();
-      app.go(view,key);
+      if(jump)jump(key);else app.go(view,key);
       $('journal-title').focus({preventScroll:true});
     };
     rabbitDiary.swipe(film,step);
@@ -225,6 +279,7 @@ const rabbitMemory=(()=>{
       if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)close();
     });
     room.addEventListener('keydown',e=>{
+      if(e.target===seek)return;
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
         e.preventDefault();
         step(e.key==='ArrowLeft'?-1:1);

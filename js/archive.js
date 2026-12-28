@@ -64,15 +64,18 @@ const rabbitArchive = (() => {
   const timestamp=x=>text(x,50) && Number.isFinite(Date.parse(x));
   const known=(data,keys)=>object(data) && Object.keys(data).every(k=>keys.includes(k));
   const unique=(a,check)=>Array.isArray(a) && new Set(a).size===a.length && a.every(check);
-  const recordFields=['date','note','checkedAt','sports','minutes','look','tone','atMinute','backfilled','lastPractice','crown'];
+  const recordFields=['date','note','checkedAt','sports','minutes','look','tone','atMinute','backfilled','lastPractice','crown','guest'];
 
   // 所有导入路径都重新核对结构、日期和款号。新字段用后续的格式版本处理，避免旧版静默丢失。
   function validate(data,isDay) {
-    const withCrowns=data?.version===5;
+    const keepsCompanions=data?.version===7;
+    const withPairs=keepsCompanions&&Object.hasOwn(data,'lookbook');
+    const withBookmarks=data?.version===6||(keepsCompanions&&Object.hasOwn(data,'dayBookmarks'));
+    const withCrowns=data?.version===5||withBookmarks||keepsCompanions;
     const withStamps=data?.version===4||withCrowns;
     const withGoal=data?.version===3||(withStamps&&Object.hasOwn(data,'weekGoal'));
-    require(known(data,['version','createdAt','records','wardrobe','name',...(withGoal?['weekGoal']:[])]) &&
-      [1,2,3,4,5].includes(data.version) && (!withGoal||rabbitWeek.valid(data.weekGoal)) &&
+    require(known(data,['version','createdAt','records','wardrobe','name',...(withPairs?['lookbook']:[]),...(withBookmarks?['dayBookmarks']:[]),...(withGoal?['weekGoal']:[])]) &&
+      [1,2,3,4,5,6,7].includes(data.version) && (!withGoal||rabbitWeek.valid(data.weekGoal)) &&
       timestamp(data.createdAt) && text(data.name,6) && data.name.trim()===data.name && object(data.records));
     const w=data.wardrobe;
     const styles=new Set(outfits.styles.map(x=>x.id));
@@ -90,7 +93,7 @@ const rabbitArchive = (() => {
       if ('stamp' in w) require(rabbitStamps.free.includes(w.stamp)||w.stamps?.includes(w.stamp));
     }
     if ('crown' in w)require(rabbitCrowns.owns(w,w.crown));
-    let foundCrown='crown' in w;
+    let foundCrown='crown' in w,foundGuest=false;
     for (const [date,r] of Object.entries(data.records)) {
       require(isDay(date) && known(r,recordFields) && r.date===date && text(r.note,4096) && timestamp(r.checkedAt));
       if ('sports' in r) require(unique(r.sports,id=>typeof id==='string' && Object.hasOwn(rabbitDiary.kinds,id)));
@@ -101,18 +104,30 @@ const rabbitArchive = (() => {
         require(withCrowns && 'look' in r && rabbitCrowns.owns(w,r.crown));
         foundCrown=true;
       }
+      if ('guest' in r) {
+        require(keepsCompanions&&'look' in r&&!r.backfilled&&
+          (r.guest==='bird'||r.guest==='none'||w.friends?.includes(r.guest)));
+        foundGuest=true;
+      }
       if ('atMinute' in r) require(integer(r.atMinute,0,1439));
       if ('backfilled' in r) require(typeof r.backfilled==='boolean');
       if ('lastPractice' in r) require(text(r.lastPractice,100));
     }
-    require(!withCrowns||foundCrown);
+    require(data.version!==5||foundCrown);
+    require(!keepsCompanions||foundGuest||withPairs);
+    if(withPairs)require(rabbitPairs.valid(data.lookbook,w)&&data.lookbook.length>0);
+    if(withBookmarks){
+      require(unique(data.dayBookmarks,k=>isDay(k)&&Object.hasOwn(data.records,k))&&data.dayBookmarks.length>0);
+    }
     return data;
   }
 
   const make=(source,isDay)=>validate({
-    version:source.wardrobe.crown||Object.values(source.records).some(r=>r?.crown)?5:
+    version:source.lookbook!==undefined||Object.values(source.records).some(r=>r?.guest!==undefined)?7:source.dayBookmarks?.length?6:source.wardrobe.crown||Object.values(source.records).some(r=>r?.crown)?5:
       source.wardrobe.stamps||source.wardrobe.stamp?4:source.weekGoal?3:source.wardrobe.guest||source.wardrobe.friends?2:1,
     createdAt:new Date().toISOString(),records:source.records,
+    ...(source.lookbook!==undefined?{lookbook:source.lookbook}:{}),
+    ...(source.dayBookmarks?.length?{dayBookmarks:source.dayBookmarks}:{}),
     wardrobe:source.wardrobe,name:source.name,...(source.weekGoal?{weekGoal:source.weekGoal}:{})
   },isDay);
   async function pack(source,password,isDay) {
@@ -156,9 +171,13 @@ const rabbitArchive = (() => {
     const name=current.name||incoming.name;
     const weekGoal=current.weekGoal||incoming.weekGoal;
     const addGoal=!current.weekGoal&&!!incoming.weekGoal;
-    const update = addGoal || name!==current.name || ['owned','wearing','spent','redeemed','favorites','tones','friends','guest','stamps','stamp','crown'].some(
+    const dayBookmarks=union(current.dayBookmarks,incoming.dayBookmarks);
+    const newBookmarks=dayBookmarks.length-(current.dayBookmarks?.length||0);
+    const lookbook=union(current.lookbook,incoming.lookbook);
+    const newPairs=lookbook.length-(current.lookbook?.length||0);
+    const update = newPairs>0 || newBookmarks>0 || addGoal || name!==current.name || ['owned','wearing','spent','redeemed','favorites','tones','friends','guest','stamps','stamp','crown'].some(
       key=>JSON.stringify(a[key])!==JSON.stringify(wardrobe[key]));
-    return {current,incoming,conflicts,added,addGoal,extra:owned.length-a.owned.length,
+    return {current,incoming,conflicts,added,addGoal,newBookmarks,newPairs,extra:owned.length-a.owned.length,
       newFriends:(wardrobe.friends?.length||0)-(a.friends?.length||0),
       newStamps:(wardrobe.stamps?.length||0)-(a.stamps?.length||0),
       newCrowns:rabbitCrowns.count(wardrobe)-rabbitCrowns.count(a),
@@ -167,9 +186,45 @@ const rabbitArchive = (() => {
         const records={...current.records};
         for (const day of added) records[day]=incoming.records[day];
         for (const day of conflicts) if (chosen.has(day)) records[day]=incoming.records[day];
-        return {records,name,wardrobe,...(weekGoal?{weekGoal}:{})};
+        return {records,name,wardrobe,...(lookbook.length?{lookbook}:{}),...(dayBookmarks.length?{dayBookmarks}:{}),...(weekGoal?{weekGoal}:{})};
       }};
   }
 
-  return { supported, pack, read, compare, FormatError };
+  // 核对文件本身。合并预览只能回答文件会带来什么，这里还要反过来看本机有而文件没有的内容。
+  function inventory(info) {
+    const a=info.current,b=info.incoming;
+    const dates=Object.keys(a.records);
+    const missing=dates.filter(k=>!Object.hasOwn(b.records,k)).sort().reverse();
+    const changes=new Set(info.conflicts);
+    const practice=dates.filter(k=>Object.hasOwn(b.records,k)&&!changes.has(k)&&a.records[k].lastPractice!==b.records[k].lastPractice).length;
+    const here=a.wardrobe,there=b.wardrobe;
+    const differences=[],lines=[];
+    const sets=(x=[],y=[])=>{
+      const found=new Set(y);
+      return x.length!==y.length||x.some(value=>!found.has(value));
+    };
+    if(missing.length)lines.push('只在本机的打卡有 '+missing.length+' 天，最近是 '+missing[0]+'。');
+    if(info.added.length)lines.push('只在备份里的打卡有 '+info.added.length+' 天。');
+    if(changes.size)lines.push('有 '+changes.size+' 天的记录不同。');
+    if(practice)lines.push('有 '+practice+' 天只有陪练保存标记不同，沿用本机的标记。');
+    if(sets(a.lookbook,b.lookbook))differences.push('搭配册');
+    if(sets(a.dayBookmarks,b.dayBookmarks))differences.push('日记书签');
+    if(a.weekGoal?.unit!==b.weekGoal?.unit||a.weekGoal?.value!==b.weekGoal?.value)differences.push('每周约定');
+    if(a.name!==b.name)differences.push('小兔名字');
+    if(sets(here.owned,there.owned))differences.push('衣服');
+    if(here.wearing!==there.wearing)differences.push('当前穿搭');
+    if(sets(here.tones,there.tones))differences.push('配色');
+    if(sets(here.favorites,there.favorites))differences.push('衣橱收藏');
+    if(sets(here.friends,there.friends)||here.guest!==there.guest)differences.push('伙伴');
+    if(sets(here.stamps,there.stamps)||here.stamp!==there.stamp)differences.push('印章');
+    if(here.crown!==there.crown||rabbitCrowns.count(here)!==rabbitCrowns.count(there))differences.push('皇冠');
+    if(here.spent!==there.spent||sets(here.redeemed,there.redeemed))differences.push('扭蛋使用记录');
+    if(differences.length)lines.push(differences.join('、')+'有变化。');
+    const same=!lines.length;
+    if(same)lines.push('已核对打卡、备注、日记书签、每周约定、小兔的名字、衣橱、搭配册、伙伴和扭蛋记录。');
+    const summary=same?'文件与本机保存的内容一致':missing.length?'文件未包含本机的 '+missing.length+' 天打卡':'查看文件和本机的差别';
+    return {summary,same,lines};
+  }
+
+  return { supported, pack, read, compare, inventory, FormatError };
 })();

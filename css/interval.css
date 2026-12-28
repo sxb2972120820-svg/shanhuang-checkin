@@ -51,3 +51,30 @@
   #coach[data-step=setup] .coach-perch { display:none; }
   #coach[data-step=setup] #coach-hint { margin-top:7px; }
 }
+
+/* 休息时只在进度条旁留一个快捷键。结束与暂停始终在同一位置。 */
+#coach[data-phase="running"][data-step="rest"] #coach-line:has(#coach-skip:not([hidden])) {
+  margin-right:102px;
+}
+#coach-skip {
+  position:absolute; right:-102px; top:50%; transform:translateY(-50%); width:84px;
+  height:44px; display:grid; place-items:center; font-size:13px; font-weight:700;
+  color:#18614d; border-radius:16px;
+}
+#coach-skip span {
+  display:flex; align-items:center; justify-content:center; gap:4px; width:100%;
+  height:29px; line-height:1.2; background:#daf3e7; border-radius:17px;
+}
+#coach-skip span::after {
+  content:''; width:6px; height:6px; transform:rotate(45deg); border:solid currentColor; border-width:2px 2px 0 0;
+}
+#coach-skip:active span { background:#b8e9d4; }
+#coach.distance #coach-skip { font-size:14px; }
+@media(prefers-color-scheme:dark) {
+  [data-sky=dark] #coach-skip { color:#bbf7df; }
+  [data-sky=dark] #coach-skip span { background:#305450; }
+  [data-sky=dark] #coach-skip:active span { background:#38605c; }
+}
+@media (orientation:landscape) and (min-width:550px) and (max-height:385px) {
+  #coach.distance #coach-skip span { height:25px; }
+}

@@ -1,4 +1,4 @@
-/* 小兔陪练 · 单次计时放在本机。暂停、继续、结束才写入，计时画面不依赖帧率。 */
+/* 小兔陪练 · 单次计时放在本机。只在操作计时器时写入，计时画面不依赖帧率。 */
 const rabbitCoach=(()=>{
   'use strict';
   const $=id=>document.getElementById(id);
@@ -66,6 +66,8 @@ const rabbitCoach=(()=>{
         !stamp(s.start)||s.start<1||!stamp(s.since)||!stamp(s.end)||s.end&&s.since||
         !Number.isSafeInteger(s.goal)||s.goal<0||s.goal>day||old&&s.goal%minute||
         !Number.isSafeInteger(s.base)||s.base<0||s.base>(s.goal||day)||(!s.since&&!s.end&&s.base===(s.goal||day))) throw new Error('无法识别本次计时');
+    if (s.skipped!==undefined&&(!grouped||!Number.isSafeInteger(s.skipped)||s.skipped<0||
+        s.skipped>s.base-intervals.describe(s.interval,s.base).moving))throw new Error('无法识别休息时长');
     return s;
   }
 
@@ -211,6 +213,75 @@ const rabbitCoach=(()=>{
     paint();
     app.move('step');
   }
+  // 时钟沿用原来的分组坐标。提前开练只移到这一段休息的终点，
+  // 未等完的毫秒另记，结算用时和休息时都要扣除，运动总量保持不变。
+  function availableBreak(info){
+    return info.phase==='running'&&!info.ready&&info.group?.step==='rest'&&session.interval.rest>=5;
+  }
+  function breakKey(info){
+    return availableBreak(info)?session.id+'-'+info.group.round:'';
+  }
+  function advanceBreak(expected){
+    if(!dialog.open||document.hidden||resetting||blocked||!expected)return;
+    const at=now(),info=state(at);
+    if(dialog.dataset.step!=='rest'||breakKey(info)!==expected){paint();return;}
+    const untilWork=info.group.left;
+    const next={...session,base:info.ms+untilWork,since:at,skipped:(session.skipped||0)+untilWork};
+    delete next.lead;
+    const before=raw;
+    if(!store(next))return;
+    cues.startNow?.(before,raw);
+    paint();
+    app.move('step');
+  }
+
+
+  // 只改这次计划的终点。时钟停在原处，暂停、准备和跳过的休息沿用原来的算法。
+  // 撤回次数只在本页同一次暂停内有效，不能撤掉暂停之前已经练过的部分。
+  let extension=null;
+  function extendBy(step){
+    if(!session?.goal)return null;
+    if(session.v===2){
+      const interval={...session.interval,rounds:session.interval.rounds+step};
+      const goal=intervals.total(interval);
+      return goal&&goal>session.base?{...session,interval,goal}:null;
+    }
+    const goal=session.goal+step*minute;
+    return goal>session.base&&goal<=day?{...session,goal}:null;
+  }
+  function extensionBar(info){
+    if(info.phase!=='paused'||extension?.revision!==raw)extension=null;
+    const count=extension?.count||0;
+    const plus=$('coach-plus'),less=$('coach-less');
+    const canAdd=info.phase==='paused'&&!!extendBy(1);
+    const show=canAdd||count>0;
+    $('coach-links').toggleAttribute('data-extra',show);
+    plus.hidden=!show;
+    less.hidden=!count;
+    if(!show)return;
+    const unit=info.group?'组':'分钟';
+    plus.disabled=!canAdd;
+    const label=canAdd?'加 1 '+unit:'已达上限';
+    const span=plus.querySelector('span');
+    if(span.textContent!==label)span.textContent=label;
+    less.setAttribute('aria-label','撤回刚加的 1 '+unit);
+    if(count){
+      set('coach-hint','已加 '+count+' '+unit+'，继续前可以逐次撤回。');
+      if(!info.group)set('coach-state','已暂停 · 共 '+(session.goal/minute)+' 分钟');
+    }
+  }
+  function adjust(step,revision){
+    if(!dialog.open||document.hidden||resetting||blocked||revision!==raw||
+       dialog.dataset.phase!=='paused'||state().phase!=='paused')return;
+    const count=extension?.revision===raw?extension.count:0;
+    if(step<0&&!count)return;
+    const next=extendBy(step);
+    if(!next||!store(next))return;
+    extension=count+step?{revision:raw,count:count+step}:null;
+    paint();
+    if(step<0&&!extension)$('coach-plus').focus({preventScroll:true});
+    if(step>0&&$('coach-plus').disabled)$('coach-less').focus({preventScroll:true});
+  }
   function stop(finish){
     const at=now();
     const info=state(at);
@@ -335,6 +406,12 @@ const rabbitCoach=(()=>{
   function renderTimer(info){
     set('coach-time',digits(info));
     distance.width();
+    const skip=$('coach-skip'),key=breakKey(info);
+    if(skip.dataset.break!==key){
+      if(!key&&document.activeElement===skip)$('coach-state').focus({preventScroll:true});
+      skip.hidden=!key;
+      skip.dataset.break=key;
+    }
     if(info.ready){
       dialog.dataset.step='ready';
       dialog.style.setProperty('--progress',(100*(1-info.ready/runway)).toFixed(2)+'%');
@@ -349,14 +426,16 @@ const rabbitCoach=(()=>{
       const paused=info.phase==='paused'?'已暂停 · ':'';
       const result=info.full?rounds+' 组完成':completed+' / '+rounds+' 组完成';
       set('coach-state',info.end?result+' · 运动时长':paused+title);
+      const duration=info.ms-(session.skipped||0);
       set('interval-detail',info.end?
-        '共用时 '+display(Math.floor(info.ms/1000))+' · 休息 '+display(Math.floor((info.ms-moving)/1000)):
+        '共用时 '+display(Math.floor(duration/1000))+' · 休息 '+display(Math.floor((duration-moving)/1000)):
         '已运动 '+display(Math.floor(moving/1000))+' · 全程剩余 '+display(Math.ceil((session.goal-info.ms)/1000)));
       const next=info.end?'finished':step;
       if(dialog.dataset.step!==next)dialog.dataset.step=next;
     }
     if (!session?.goal||info.end)return;
-    const progress=info.ms/session.goal;
+    const omitted=session.skipped||0;
+    const progress=(info.ms-omitted)/(session.goal-omitted);
     dialog.style.setProperty('--progress',(100*progress).toFixed(2)+'%');
   }
   function plan(info){
@@ -406,7 +485,11 @@ const rabbitCoach=(()=>{
     $('coach-state').hidden=idle;
     $('interval-setup').hidden=true;
     $('interval-detail').hidden=!info.group&&!info.ready;
-    if(!info.group)dialog.dataset.step='';
+    if(!info.group){
+      dialog.dataset.step='';
+      $('coach-skip').hidden=true;
+      $('coach-skip').dataset.break='';
+    }
     $('coach-time').hidden=failed;
     $('coach-line').hidden=!info.ready&&(!session?.goal||(!running&&!paused));
     $('coach-review').hidden=!done;
@@ -421,6 +504,7 @@ const rabbitCoach=(()=>{
     $('coach-hint').hidden=done||failed||resetting;
     if(!done)$('coach-main').disabled=false;
     if(failed){
+      extensionBar(info);
       set('coach-state',blocked);
       return;
     }
@@ -439,6 +523,7 @@ const rabbitCoach=(()=>{
       set('coach-main',paused?'继续':'暂停');
       set('coach-hint',info.group?'休息和暂停的时间都不计入运动。':paused?'暂停的时间不计入运动。':session.goal?'收起后继续计时，到点自动停表。':'收起后继续计时，结束时再确认打卡。');
     }
+    extensionBar(info);
   }
 
   function copyScene(){
@@ -498,7 +583,7 @@ const rabbitCoach=(()=>{
     $('coach-close').onclick=()=>dialog.close();
     dialog.addEventListener('close',()=>{
       if(dialog.open)return;
-      requested=stopping=null;
+      requested=stopping=leaving=null;
       resetting=false;
       $('coach-park').width=$('coach-park').height=1;
     });
@@ -536,7 +621,7 @@ const rabbitCoach=(()=>{
     for(const el of [custom,$('coach-note')])el.addEventListener('keydown',e=>{
       if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();el.blur();}
     });
-    let requested=null,stopping=null;
+    let requested=null,stopping=null,leaving=null;
     const main=$('coach-main'),finish=$('coach-stop');
     const action=()=>dialog.dataset.step==='ready'?'ready':dialog.dataset.phase;
     const target=()=>action()+'·'+(session?.id||'');
@@ -546,6 +631,39 @@ const rabbitCoach=(()=>{
       button.addEventListener('pointercancel',()=>remember(null));
       button.addEventListener('keydown',e=>{if(e.key===' '&&!e.repeat)remember(target());});
       button.addEventListener('blur',()=>remember(null));
+    }
+    const skip=$('coach-skip');
+    // 长按途中可能已经进入下一组。只接受按下时看见的那一次休息。
+    const pressBreak=()=>{leaving={round:skip.dataset.break,raw};};
+    skip.addEventListener('pointerdown',pressBreak);
+    skip.addEventListener('pointercancel',()=>{leaving=null;});
+    skip.addEventListener('keydown',e=>{
+      if(e.key!==' '&&e.key!=='Enter')return;
+      if(e.repeat)e.preventDefault();
+      else pressBreak();
+    });
+    skip.onclick=()=>{
+      const pressed=leaving;
+      leaving=null;
+      if(skip.hidden||pressed&&pressed.raw!==raw)return;
+      advanceBreak(pressed?.round??skip.dataset.break);
+    };
+
+    for(const [key,step] of [['coach-plus',1],['coach-less',-1]]){
+      const button=$(key);
+      let editing;
+      button.addEventListener('pointerdown',()=>{editing=raw;});
+      button.addEventListener('pointercancel',()=>{editing=undefined;});
+      button.addEventListener('keydown',e=>{
+        if(e.key!==' '&&e.key!=='Enter')return;
+        if(e.repeat)e.preventDefault();
+        else editing=raw;
+      });
+      button.onclick=()=>{
+        const before=editing;
+        editing=undefined;
+        if(!button.hidden&&!button.disabled)adjust(step,before??raw);
+      };
     }
     guard(main,v=>{requested=v;});
     guard(finish,v=>{stopping=v;});

@@ -1,4 +1,4 @@
-/* 四季拍贴 · 一身穿搭，四个时刻。仅接收造型和风景，不读取手帐。 */
+/* 四季拍贴 · 单套或混搭，四个时刻。仅接收造型和风景，不读取手帐。 */
 const rabbitSeasonsArt=(()=>{
   'use strict';
   const flowers=rabbitFlowers;
@@ -132,7 +132,7 @@ const rabbitSeasonsArt=(()=>{
       a.ribbon(g,0,27,.113,4,12);
     });
   }
-  async function draw(g,{item,pose,friend,scene,bouquet},a){
+  async function draw(g,{item,pose,friend,scene,bouquet,series},a){
     card(g);
     const months=bouquets[bouquet],poses=positions[pose];
     const view=a.sheet(840),photo=a.sheet(824);
@@ -142,10 +142,12 @@ const rabbitSeasonsArt=(()=>{
         const date=moment(months[i],i),light=parkPainting.lightAt(date);
         await parkPainting.picture(view,date,{rain:scene==='rain'});
         if(!a.alive())return;
-        await bunnyLife.portrait(photo,item,poses[i]);
+        // 单套和四季混搭共用取景和光线，只更换这一格的小兔与伙伴。
+        const shot=series?.[i]||{item,friend};
+        await bunnyLife.portrait(photo,shot.item,poses[i]);
         if(!a.alive())return;
         const {shape,pen,wash}=flowers.brush(g);
-        const spec=layout(i,friend);
+        const spec=layout(i,shot.friend);
         g.save();
         g.translate(i%2?515:37,i<2?49:648);
         const framePath=frame(0,0,width,height,37);
@@ -163,8 +165,8 @@ const rabbitSeasonsArt=(()=>{
         }
         detail(g,i,scene);
         a.figure(g,photo,spec.x,spec.y,spec.size,light.night);
-        a.companion(g,friend,months[i],poses[i],spec.guestX,spec.guestY,spec.guestSize,spec.flip);
-        garden(g,months[i],i,friend!=='none');
+        a.companion(g,shot.friend,months[i],poses[i],spec.guestX,spec.guestY,spec.guestSize,spec.flip);
+        garden(g,months[i],i,shot.friend!=='none');
         g.restore();
         pen(framePath,colors[i]+'ad',2.7);
         shape(frame(4,4,width-8,height-8,33),null,'#fffdf376',1.6);

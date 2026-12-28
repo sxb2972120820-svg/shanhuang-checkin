@@ -123,6 +123,23 @@
 .book-nav svg { width:23px; height:23px; }
 #journal-next svg { transform:rotate(180deg); }
 #journal-time { font-size:16px; font-weight:750; }
+#book-date { display:contents; }
+#journal-time .book-pick,
+#journal[data-span=year] #book-date {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  position:relative; border-radius:14px; width:auto; min-height:44px; padding:0 10px;
+  color:inherit; font:inherit;
+}
+#journal-time .book-pick::after,
+#journal[data-span=year] #book-date::after {
+  content:""; width:6px; height:6px; margin:-3px 0 0 2px;
+  border:solid var(--ink-sub); border-width:0 1.7px 1.7px 0; transform:rotate(45deg);
+}
+#book-years {
+  position:absolute; inset:0; width:100%; height:100%; font-size:16px; opacity:0; cursor:pointer;
+}
+#journal[data-span=year] #book-date:has(:focus-visible) { outline:2px solid var(--pink-main); }
+#journal-time .book-pick:active { background:var(--rose-wash); }
 .journal-paper {
   position:relative; background:white; border-radius:17px; box-shadow:0 2px 2px #90413c0f,0 6px 18px #97585b17;
   padding:7px 7px 2px; border:1px solid #fff; margin-bottom:13px;
@@ -224,19 +241,46 @@
 .book-minor { color:var(--ink-sub); font-weight:500; }
 .book-empty { padding:22px 4px; text-align:center; color:var(--ink-sub); }
 .year-months { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
-.year-month { padding:8px 6px; border-radius:14px; background:var(--paper); border:1px solid var(--line); display:grid; grid-template-columns:auto 1fr; font-size:11px; text-align:left; white-space:nowrap; }
-.year-month:disabled { opacity:.47; }
+.year-month {
+  --season:#da536f;
+  padding:6px; border-radius:14px; background:var(--paper); border:1px solid var(--line);
+  align-content:start; display:grid; grid-template-columns:auto 1fr; row-gap:5px;
+  font-size:11px; text-align:left; white-space:nowrap; line-height:1.28;
+}
+.year-month[data-season=summer] { --season:#288778; }
+.year-month[data-season=fall] { --season:#ca743f; }
+.year-month[data-season=winter] { --season:#677fc4; }
+@media (prefers-color-scheme:dark) {
+  [data-sky=dark] .year-month { --season:#ff9db6; }
+  [data-sky=dark] .year-month[data-season=summer] { --season:#81d7c4; }
+  [data-sky=dark] .year-month[data-season=fall] { --season:#ffbc83; }
+  [data-sky=dark] .year-month[data-season=winter] { --season:#a5c6ff; }
+}
+.year-month:disabled { opacity:.52; }
+.year-month[aria-current] { border-color:var(--season); }
 .year-month > span { color:var(--ink-sub); text-align:right; }
-.month-stamps { margin-top:8px; display:grid; grid-template-columns:repeat(8,1fr); gap:3px; grid-column:1/-1; }
-.month-stamps i { aspect-ratio:1; border-radius:50%; background:var(--line); opacity:.65; }
-.month-stamps .hit { opacity:1; background:var(--strawberry); }
+.month-stamps {
+  display:grid; grid-template-columns:repeat(7,1fr); grid-auto-rows:7px;
+  justify-items:center; align-items:center; grid-column:1/-1;
+}
+.month-stamps i { width:4.5px; height:4.5px; border-radius:50%; background:var(--line); opacity:.7; }
+.month-stamps .hit { width:5.5px; height:5.5px; opacity:1; background:var(--season); }
+.month-stamps .later { opacity:.33; }
+.month-stamps .now { opacity:1; outline:1px solid var(--ink-sub); outline-offset:.5px; }
+@media(min-width:356px) and (max-width:380px) {
+  .year-month { padding-inline:4px; }
+}
+@media(forced-colors:active) {
+  .month-stamps i { background:GrayText; forced-color-adjust:none; }
+  .month-stamps .hit { background:Highlight; }
+}
 @media(max-width:355px) {
   .journal-body { padding-inline:11px; }
   .year-months { gap:5px; grid-template-columns:repeat(3,minmax(0,1fr)); }
   #photo-seal { width:27px; height:27px; bottom:2px; left:4%; font-size:10px; }
   .photo-title { top:11%; }
   .year-month { padding:7px; font-size:11px; }
-  .month-stamps { gap:2px; }
+  .month-stamps { grid-auto-rows:7px; }
   #open-journal svg { width:20px; height:20px; top:-3px; left:-4px; }
   #journal-kicker,#journal-sub { font-size:11px; }
   #journal-caption { font-size:11px; }
@@ -259,7 +303,7 @@
   .book-nav { height:40px; }
 }
 
-.year-sports { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-evenly; margin-top:14px; padding:10px 0; gap:6px; color:var(--ink-sub); font-size:12px; border-top:1px dashed var(--line); }
+.year-sports { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-evenly; margin-top:9px; padding:4px 0; gap:6px; color:var(--ink-sub); font-size:12px; border-top:1px dashed var(--line); }
 .year-sports .year-kind { display:inline-flex; min-height:43px; align-items:center; gap:4px; border-radius:11px; }
 .year-kind::after { width:5px; height:5px; margin-left:1px; }
 .year-sports svg { width:18px; height:18px; }
@@ -315,4 +359,43 @@
 @media (max-width:355px) {
   .photo-foot.has-look #journal-caption { flex-direction:column; align-items:flex-start; padding-left:3px; }
   #journal-wear { padding-inline:7px; }
+}
+
+/* 一张小纸签。只对已打卡的日记开放，位置避开左边的日期和右边的拍照手势。 */
+#day-bookmark {
+  position:absolute; left:3%; top:0; width:44px; height:44px; display:grid;
+  justify-items:center; align-items:start; color:#cb8a79;
+}
+#day-bookmark:focus-visible { outline-offset:-2px; border-radius:10px; }
+#day-bookmark svg { filter:drop-shadow(0 2px 2px #78373336); }
+#day-bookmark .flag-fold { fill:#fff9ec; stroke:#bc7764; }
+#day-bookmark .flag-heart { fill:#fff1e3; stroke:#bc5164; }
+#day-bookmark[aria-pressed=true] { color:#ffe8c6; }
+#day-bookmark[aria-pressed=true] .flag-fold { fill:#de4564; stroke:#a13850; }
+#day-bookmark[aria-pressed=true] .flag-heart { fill:#ffedaf; stroke:#fff8da; }
+#day-bookmark:active svg { transform:translateY(2px); }
+.entry.bookmarked .entry-more { display:inline-flex; gap:7px; align-items:center; }
+.entry.bookmarked .entry-more::before {
+  content:""; width:10px; height:14px; background:var(--pink-deep);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0% 100%);
+}
+@media(max-width:340px) { #day-bookmark svg { width:23px; height:30px; } }
+
+/* 合影的文字渐变已在画伙伴之前铺好。 */
+#journal-paper[data-guest] .diary-photo::before { background:none; }
+@media (max-width:336px) {
+  .journal[data-span=day] #journal-paper[data-guest] .photo-title { top:20%; gap:4px; }
+}
+@media (max-width:319px) {
+  .journal .journal-head { padding-inline:8px 4px; gap:2px; }
+  .journal #journal-title { white-space:nowrap; font-size:15px; gap:3px; }
+  .journal #journal-title svg { width:22px; height:22px; }
+  .journal .journal-head button { white-space:nowrap; flex-shrink:0; }
+}
+
+/* 较窄的月记为盖章留白，年记需要容下三位数的天数。 */
+@media (max-width:390px) {
+  .journal[data-span="month"] .photo-title { top:10%; gap:2px; }
+  .journal[data-span="year"] .photo-title { top:10%; gap:2px; left:5%; }
+  .journal:is([data-span="month"],[data-span="year"]) #journal-sub { padding-top:3px; }
 }

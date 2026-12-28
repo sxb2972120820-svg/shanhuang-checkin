@@ -146,6 +146,7 @@
     if ($('crown-box').open) $('crown-error').textContent=msg;
     else if ($('stamp-book')?.open) $('stamp-error').textContent=msg;
     else if ($('friends')?.open) $('friends-error').textContent=msg;
+    else if ($('pairs')?.open) $('pair-error').textContent=msg;
     else if ($('backup')?.open) $('backup-error').textContent=msg;
     else if ($('coach').open) $('coach-error').textContent=msg;
     else if ($('day-modal').open) $('day-modal-desc').textContent = msg;
@@ -236,6 +237,7 @@
     if ($('coach').open) dressBunny('coach-bunny');
     rabbitFriends.home();
     rabbitKeepsake.update();
+    rabbitPairs.update();
   }
 
   // 衣橱列表共用一张三倍分辨率的缩略图，避免开门时同时渲染 30 套矢量细节。
@@ -370,6 +372,34 @@
     return bunnyName ? bunnyName + '的衣橱' : '小兔衣橱';
   }
 
+  // 书签单独按日期存放。点书签不修改当天小记，正在编辑的内容也不会被判为冲突。
+  let markedList,markedRecords,markedSet;
+  function bookmarks(){
+    const list=savedExtras.dayBookmarks;
+    if(!markedSet||list!==markedList||markedRecords!==state.records){
+      markedList=list;
+      markedRecords=state.records;
+      markedSet=new Set(Array.isArray(list)?list.filter(k=>isDay(k)&&!!state.records[k]):[]);
+    }
+    return markedSet;
+  }
+  function withBookmarks(dates,extras=savedExtras){
+    const next={...extras};
+    if(dates.length)next.dayBookmarks=dates;
+    else delete next.dayBookmarks;
+    return next;
+  }
+  function setBookmark(day,rec,on){
+    if(!rec||!isDay(day)||day>getTodayKey()||rec!==state.records[day])return false;
+    if(Object.hasOwn(savedExtras,'dayBookmarks')&&!Array.isArray(savedExtras.dayBookmarks)){
+      reportFailure('书签暂时读不到，已保留原来的内容。');
+      return false;
+    }
+    const dates=new Set(bookmarks());
+    if(on)dates.add(day);else dates.delete(day);
+    return saveData(state.records,state.wardrobe,withBookmarks([...dates]));
+  }
+
   function goal(){
     return rabbitWeek.valid(savedExtras.weekGoal)?savedExtras.weekGoal:null;
   }
@@ -385,13 +415,33 @@
   }
 
   // 预览留住当时的原始版本，确认时再比对记录与昵称，两者都未变才合入。
+  function validPairs(){
+    return !Object.hasOwn(savedExtras,'lookbook')||rabbitPairs.valid(savedExtras.lookbook,state.wardrobe);
+  }
+  function storePairs(wardrobe,list){
+    if(!validPairs()||!rabbitPairs.valid(list,wardrobe))return false;
+    const next={...savedExtras};
+    if(list.length)next.lookbook=list;
+    else delete next.lookbook;
+    if(!saveData(state.records,wardrobe,next))return false;
+    renderRewards();
+    if($('boutique').open&&$('boutique').dataset.panel==='closet'){
+      renderWearing();
+      renderCloset();
+    }
+    return true;
+  }
   function backupSource() {
     try {
       if (unreadable || localStorage.getItem(STORAGE_KEY)!==storedRaw)
         return {error:'本机记录刚有变化，请重新打开页面再试。'};
+      if(!validPairs())return {error:'搭配册里有暂时读不出的款式，已保留原记录。请检查更新后重试。'};
       const rawName=localStorage.getItem(NAME_KEY);
       const name=(rawName||'').trim().slice(0,6);
-      return {raw:storedRaw,rawName,records:state.records,wardrobe:state.wardrobe,name,...(goal()?{weekGoal:goal()}:{})};
+      const marked=[...bookmarks()];
+      return {raw:storedRaw,rawName,records:state.records,wardrobe:state.wardrobe,name,
+        ...(savedExtras.lookbook?.length?{lookbook:savedExtras.lookbook}:{}),
+        ...(marked.length?{dayBookmarks:marked}:{}),...(goal()?{weekGoal:goal()}:{})};
     } catch {
       return {error:'暂时无法读取本机数据，请检查浏览器存储设置。'};
     }
@@ -413,7 +463,9 @@
       try { localStorage.setItem(NAME_KEY,next.name); }
       catch { reportFailure('暂时无法保存小兔名字，请检查存储空间。'); return false; }
     }
-    const extras=next.weekGoal?withGoal(next.weekGoal):savedExtras;
+    const base=next.weekGoal?withGoal(next.weekGoal):savedExtras;
+    const merged=next.dayBookmarks?withBookmarks(next.dayBookmarks,base):base;
+    const extras=next.lookbook?{...merged,lookbook:next.lookbook}:merged;
     if (!saveData(next.records,next.wardrobe,extras)) {
       if (rename) {
         try {
@@ -608,10 +660,13 @@
     if (id!==original.id && !before.owned.includes(id)) return;
     if (![undefined,0,1].includes(rec.tone) || id===original.id && rec.tone===1) return;
     if (!rabbitCrowns.owns(before,crown)) return;
+    const guest=rabbitFriends.captured(rec);
+    if (guest&&guest!=='none'&&guest!=='bird'&&!before.friends?.includes(guest))return;
     const current=wearingItem();
-    if (current.id===id && (current.tone||0)===(rec.tone||0) && (current.crown||'gold')===crown)
+    if ((!guest||guest===rabbitFriends.selected()) && current.id===id && (current.tone||0)===(rec.tone||0) && (current.crown||'gold')===crown)
       return {same:true};
     const next={...before,wearing:id};
+    if (guest&&guest!==rabbitFriends.selected())next.guest=guest;
     if (crown!=='gold') next.crown=crown;
     else delete next.crown;
     const colors=before.tones||[];
@@ -947,6 +1002,7 @@
     const record = { date:key, note, checkedAt:now.toISOString(), ...fields };
     if (key===today) {
       record.look=state.wardrobe.wearing;
+      record.guest=rabbitFriends.selected();
       if (tones().includes(record.look)) record.tone=1;
       const crown=state.wardrobe.crown;
       if(crown&&crown!=='gold') record.crown=crown;
@@ -1021,12 +1077,15 @@
     if (!rec) return;
     const records = { ...state.records };
     delete records[dateKey];
-    if (!saveData(records)) return;
+    const marked=bookmarks().has(dateKey);
+    const extras=marked?withBookmarks([...bookmarks()].filter(k=>k!==dateKey)):savedExtras;
+    if (!saveData(records,state.wardrobe,extras)) return;
     if (dateKey===currentDay&&inlineRecord)shelveInline(dateKey);
     renderAll();
     showToast(dateKey === getTodayKey() ? '已取消今日打卡' : '已取消 '+formatShortDate(dateKey)+' 的打卡',9500,()=>{
       if (state.records[dateKey]) return showToast('当天已有新记录，已保留原样');
-      if (!saveData({ ...state.records, [dateKey]:rec })) return;
+      const restored=marked?withBookmarks([...bookmarks(),dateKey]):savedExtras;
+      if (!saveData({ ...state.records, [dateKey]:rec },state.wardrobe,restored)) return;
       toDate(dateKey);
       showToast('已恢复这一天的记录');
     });
@@ -1521,6 +1580,8 @@
   }
 
   function init() {
+    // 离线读取失败时 link.sheet 也可能存在。先确认基础样式实际生效，再启用打卡。
+    if(getComputedStyle(document.documentElement).getPropertyValue('--park-base').trim()!=='ready')return;
     loadData();
     readName();
     state.selectedDate = getTodayKey();
@@ -1533,7 +1594,7 @@
       renderCalendar();
     }});
     rabbitJournal.bind({ state, collection, portraitPosition, wearingItem, savedStyle, goal, setGoal, getTodayKey, checkinDays, formatDateKey, parseDateKey,
-      shiftDateKey, isDay, edit:openBackfillModal, remove:undoCheckin, toDate, toToday });
+      shiftDateKey, isDay, bookmarks, setBookmark, edit:openBackfillModal, remove:undoCheckin, toDate, toToday });
     bindEvents();
     rabbitFriends.bind({state,respond:(guest,at)=>companion?.perform('home-bunny','duet',-1,guest,at),pick:guest=>{
       if (!saveData(state.records,{...state.wardrobe,guest}))return false;
@@ -1551,6 +1612,7 @@
       renderCalendar();
       return true;
     }});
+    rabbitPairs.bind({state,collection,read:()=>savedExtras.lookbook,write:storePairs});
     rabbitBackup.bind({isDay,formatDateKey,source:backupSource,save:restoreBackup});
     rabbitCoach.bind({isDay,getTodayKey,formatDateKey,formatShortDate,earlier,source:practiceSource,save:savePractice,alreadySaved:savedPractice,
       paint:()=>dressBunny('coach-bunny'),move:kind=>companion?.perform('coach-bunny',kind),
@@ -1558,6 +1620,7 @@
     renderAll();
     welcome();
     rabbitOffline.bind({locked:reloadGuard,note:showToast});
+    document.documentElement.setAttribute('data-park-ready','');
   }
 
   if (document.readyState === 'loading') {

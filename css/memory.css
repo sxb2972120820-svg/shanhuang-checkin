@@ -113,3 +113,48 @@
   #memory-source { margin-bottom:5px; }
   .memory-strip { margin-top:5px; }
 }
+
+/* 在已有的月份分组标题旁借一个小胶片入口。只有筛过的结果才可以放映。 */
+.find-shelf { position:relative; }
+#find-film {
+  position:absolute; right:9px; top:2px; z-index:1;
+  display:inline-flex; align-items:center; justify-content:center; gap:4px;
+  border-radius:14px; height:41px; padding-inline:9px;
+  font-size:12px; font-weight:700; color:var(--pink-deep); isolation:isolate;
+}
+#find-film::before {
+  content:""; position:absolute; z-index:-1; inset:6px 0;
+  background:var(--rose-wash); border-radius:13px;
+}
+#find-film svg { width:18px; height:18px; }
+#find-film:not([hidden]) + #find-results h4:first-child {
+  display:flex; align-items:center; padding-block:0; padding-right:86px; min-height:44px;
+}
+#memory-seek {
+  --knob:var(--pink-deep);
+  display:block; appearance:none; -webkit-appearance:none;
+  height:42px; padding:0; min-width:0; margin:0 auto; width:92%;
+  background:none; border:0; border-radius:14px; cursor:pointer; touch-action:pan-y;
+}
+#memory-seek::-webkit-slider-runnable-track {
+  height:6px; border-radius:8px;
+  background:linear-gradient(90deg,var(--knob) var(--portion),var(--line) var(--portion));
+}
+#memory-seek::-webkit-slider-thumb {
+  -webkit-appearance:none; appearance:none; height:18px; width:18px; margin-top:-6px;
+  border:3px solid var(--paper); border-radius:50%; background:var(--knob);
+  box-shadow:0 1px 4px #81354e68;
+}
+#memory-seek::-moz-range-track {
+  height:6px; border-radius:8px; background:var(--line);
+}
+#memory-seek::-moz-range-progress { height:6px; border-radius:8px; background:var(--knob); }
+#memory-seek::-moz-range-thumb {
+  height:12px; width:12px; border:3px solid var(--paper); border-radius:50%; background:var(--knob);
+}
+#memory-seek:focus-visible { outline:2px solid var(--knob); outline-offset:-2px; }
+#memory:has(#memory-seek:not([hidden])) .memory-detail { margin-top:12px; }
+@media (max-width:360px),(max-height:680px) {
+  #memory-seek { height:36px; }
+  #memory:has(#memory-seek:not([hidden])) .memory-detail { margin-top:7px; }
+}

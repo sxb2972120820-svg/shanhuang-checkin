@@ -13,6 +13,8 @@ const rabbitStudio = (() => {
   const hours=['晨光','白天','夕阳','夜晚'];
   let app, preset, list=[], tones, style, pose, index, date, light,friend;
   let stickerPose, photoPose, gift=false, tall=false;
+  let album,firstFrame=-1;
+  const mixed=()=>style==='seasons'&&album&&firstFrame>=0;
   const specialSticker=()=>preset?.gift?rabbitDecals.giftPose:preset?.cheer;
   let photoUrl, file, pending, timer, revision=0, drawing=false, animation=false;
 
@@ -87,7 +89,9 @@ const rabbitStudio = (() => {
     $('system').hidden=true;
     list=[];
     animation=false;
-    preset=tones=crown=stickerPose=photoPose=null;
+    preset=tones=crown=stickerPose=photoPose=album=null;
+    firstFrame=-1;
+    dialog.removeAttribute('data-mix');
   }
 
   // 快速换姿势时合并请求，始终只解码最后一张，离开即释放预览图。
@@ -147,7 +151,7 @@ const rabbitStudio = (() => {
         }
         if (!alive()) continue;
         image.id='studio-photo';
-        const subject=task.tall?'花房壁纸':labels[task.style];
+        const subject=task.series?'四季混搭':task.tall?'花房壁纸':labels[task.style];
         image.alt=subject+' · '+task.caption;
         if(task.tall)image.dataset.tall='yes';
         image.draggable=false;
@@ -161,7 +165,10 @@ const rabbitStudio = (() => {
         if(task.style==='calendar')image.alt=task.date.getFullYear()+'年'+image.dataset.month+'月 · '+image.alt;
         if(task.style==='seasons'){
           image.dataset.bouquet=String(task.bouquet);
-          image.alt+=' · 春夏秋冬';
+          if(task.series){
+            image.dataset.first=String(task.firstFrame);
+            image.alt=subject+'。'+task.series.map((pick,i)=>'春夏秋冬'[i]+'天，'+pick.description).join('。');
+          }else image.alt+=' · 春夏秋冬';
         }
         if(task.style==='sticker'){
           image.dataset.border=String(task.border);
@@ -181,7 +188,7 @@ const rabbitStudio = (() => {
         }
         image.dataset.print=task.style;
         image.dataset.friend=task.friend;
-        if (task.friend!=='none') image.alt+='和'+rabbitFauna.names[task.friend];
+        if (!task.series&&task.friend!=='none') image.alt+='和'+rabbitFauna.names[task.friend];
         $('photo').replaceWith(image);
         release();
         photoUrl=temp;
@@ -238,7 +245,8 @@ const rabbitStudio = (() => {
       $('photo').removeAttribute('src');
     }
     animation=moving===true&&style==='sticker';
-    const item=outfit();
+    const series=mixed()?album.frames(firstFrame):null;
+    const item=series?series[0].item:outfit();
     const caption=rabbitPalette.title(item.id,item.tone)||item.name;
     const month=date.getMonth()+1;
     dialog.dataset.print=style;
@@ -277,11 +285,19 @@ const rabbitStudio = (() => {
     }else $('pose').removeAttribute('aria-label');
     $('light').querySelector('span').textContent=hours[light];
     $('light').setAttribute('aria-label',hours[light]+'，切换到'+hours[(light+1)%4]);
-    $('tone').hidden=item.id==='original';
+    dialog.toggleAttribute('data-mix',!!series);
+    $('mix').hidden=!seasons||!album;
+    $('mix').setAttribute('aria-pressed',String(!!series));
+    $('friend').hidden=!!series;
+    $('tone').hidden=!!series||item.id==='original';
     $('tone').setAttribute('aria-pressed',String(item.tone===1));
-    $('prev').hidden=$('next').hidden=list.length<2;
-    $('caption').textContent=caption;
+    $('prev').hidden=$('next').hidden=!series&&list.length<2;
+    $('prev').setAttribute('aria-label',series?'春天从上一套开始':'试穿上一套');
+    $('next').setAttribute('aria-label',series?'春天从下一套开始':'试穿下一套');
+    $('caption').textContent=series?'春 · '+caption+'  '+(firstFrame+1)+' / '+album.count:caption;
     $('guide').textContent=sticker?rabbitDecals.titles[pose]+' · 透明 PNG，点纸边或构图可切换。':seasons?'春夏秋冬各一张，点换花可以换一组花。':isCard?'点月份选择年月，图片只含插画和月历。':labels[style]+' · '+(list.length<2?'点图放大，长按存图。':'左右滑试穿，点图放大，长按存图。');
+    if(seasons&&album)$('guide').textContent=series?
+      '左右滑轮换四格，再点「混搭」回到单套。':'点「混搭」，轮流穿搭配册里收好的造型。';
     if(wallpaper)$('guide').textContent='花房壁纸 · 为时间留白，点月份换花。';
     const holding=style==='room'&&gift||sticker&&pose===rabbitDecals.giftPose;
     if(holding&&sticker){
@@ -308,20 +324,28 @@ const rabbitStudio = (() => {
     $('retry').hidden=true;
     $('error').textContent='';
     $('frame').setAttribute('aria-busy','true');
-    pending={moving:animation,gift:holding,tall:wallpaper,item,date:new Date(date),pose,style,friend,caption,bouquet,border,cut,scene:sticker||$('scene').hidden?'season':scenery[sky],rev:++revision};
+    pending={moving:animation,gift:holding,tall:wallpaper,item,date:new Date(date),pose,style,friend:series?series[0].friend:friend,series,firstFrame,caption,bouquet,border,cut,scene:sticker||$('scene').hidden?'season':scenery[sky],rev:++revision};
     clearTimeout(timer);
     timer=setTimeout(next,56);
   }
   function turn(delta) {
-    if (list.length<2||!dialog.open)return;
+    if(!dialog.open)return;
+    if(mixed()){
+      firstFrame=(firstFrame+delta+album.count)%album.count;
+      compose();
+      return;
+    }
+    if(list.length<2)return;
     index=(index+delta+list.length)%list.length;
     compose();
   }
 
-  function open() {
+  function open(fromPairs=false) {
+    if(dialog.open)return;
     reset();
-    preset=app.scene();
+    preset=fromPairs?null:app.scene();
     const closet=app.state.wardrobe;
+    album=rabbitPairs.forStudio();
     const remembered=preset?.item;
     crown=remembered?remembered.crown:closet.crown;
     list=app.collection.filter(s=>s.id==='original'||closet.owned.includes(s.id));
@@ -341,7 +365,7 @@ const rabbitStudio = (() => {
     stickerPose=specialSticker();
     style=preset?.garden?'room':'park';
     gift=!!preset?.gift;
-    partner(rabbitFriends.selected());
+    partner(preset?.guest||rabbitFriends.selected());
     dialog.showModal();
     dialog.querySelector('.studio-body').scrollTop=0;
     compose();
@@ -418,9 +442,17 @@ const rabbitStudio = (() => {
   }
   function bind(options) {
     app=options;
-    get('open-studio').onclick=open;
+    get('open-studio').onclick=()=>open();
+    get('pair-shot').onclick=()=>open(true);
     $('close').onclick=()=>dialog.close();
-    $('friend').onclick=()=>rabbitFriends.open('photo',friend,id=>{partner(id);compose();});
+    $('friend').onclick=()=>{
+      if(!mixed())rabbitFriends.open('photo',friend,id=>{partner(id);compose();});
+    };
+    $('mix').onclick=()=>{
+      if(!dialog.open||style!=='seasons'||!album)return;
+      firstFrame=mixed()?-1:album.first(outfit(),friend);
+      compose();
+    };
     $('prev').onclick=()=>turn(-1);
     $('next').onclick=()=>turn(1);
     $('retry').onclick=()=>compose(animation);
@@ -458,6 +490,7 @@ const rabbitStudio = (() => {
       compose();
     };
     $('tone').onclick=()=>{
+      if(mixed())return;
       const id=list[index].id;
       if (id==='original')return;
       if(tones.has(id))tones.delete(id); else tones.add(id);

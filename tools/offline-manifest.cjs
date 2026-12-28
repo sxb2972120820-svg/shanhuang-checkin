@@ -8,6 +8,15 @@ const original=fs.readFileSync(worker,'utf8');
 const version=/const CACHE_NAME = 'shanhuang-cute-v(\d+)'/.exec(original)?.[1];
 if (!version) throw Error('没有找到缓存版本');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+// 标签、图标和无障碍说明要能逐一指回同一元素。
+const ids=new Set();
+for(const [,id] of html.matchAll(/\sid="([^"]+)"/g)){
+  if (ids.has(id))throw Error('首页标识重复 '+id);
+  ids.add(id);
+}
+for(const [,value] of html.matchAll(/\s(?:href="#|(?:aria-labelledby|aria-describedby|aria-controls|for)=")([^"]+)"/g)){
+  for(const id of value.trim().split(/\s+/))if(!ids.has(id))throw Error('找不到首页标签或图标 '+id);
+}
 const entries=original.split('];')[0].matchAll(/'\.\/([^']*)'/g);
 const expected={},included=new Set();
 for (const [,url] of entries){
@@ -30,7 +39,13 @@ if(!included.has('')||!included.has('index.html'))throw Error('首页需保留�
 if(!expected['index.html']||!expected['js/app.js']||!expected['icons/rabbit-base.webp'])throw Error('缺少核心资源');
 const marker=/const EXPECTED = \{[\s\S]*?\};/;
 if(!marker.test(original))throw Error('缺少文件校验表');
-const next=original.replace(marker,'const EXPECTED = '+JSON.stringify(expected,null,2)+';');
+// 首页和 index.html 都被回收时，离线入口从工作线程中取同一张应急卡。
+const help=html.replace(/\r\n/g,'\n').match(/<!-- park help begin -->([\s\S]*?)<!-- park help end -->/)?.[1];
+const helpLine=/^const PARK_HELP = .*;$/m;
+if(!help||!helpLine.test(original)||!help.includes('id="park-retry"'))throw Error('缺少离线应急页');
+const begin='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>珊皇炼体阁 · 重新打开公园</title></head><body>';
+const rescue=JSON.stringify(begin+help+'</body></html>');
+const next=original.replace(helpLine,()=>'const PARK_HELP = '+rescue+';').replace(marker,'const EXPECTED = '+JSON.stringify(expected,null,2)+';');
 if (next.replace(/\r\n/g,'\n')!==original.replace(/\r\n/g,'\n')){
   if(check)throw Error('资源与清单不同，请先更新校验表');
   fs.writeFileSync(worker,next);

@@ -17,6 +17,8 @@ const rabbitFriends=(()=>{
   const month=()=>new Date().getMonth()+1;
   const current=()=>app.state.wardrobe;
   const selected=()=>current().guest||'bird';
+  // 只有真正打卡时存下来的伙伴才进入日记。旧记录和补打不推测当时的选择。
+  const captured=rec=>rec?.look&&!rec.backfilled&&cast.includes(rec.guest)?rec.guest:undefined;
   const met=w=>w.friends||[];
 
   // 旧版本满衣橱后的每次随机换装都保留。按固定次序补发小伙伴，不写入也不另扣次数。
@@ -209,5 +211,5 @@ const rabbitFriends=(()=>{
     window.addEventListener('pagehide',settle);
     reduced.addEventListener('change',settle);
   }
-  return {bind,read,reward,add,selected,paint,garden,reveal,home,open,cheer};
+  return {bind,read,reward,add,selected,captured,paint,garden,reveal,home,open,cheer};
 })();

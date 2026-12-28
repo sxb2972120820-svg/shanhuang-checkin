@@ -111,3 +111,27 @@
   .week-stats { top:10%; font-size:11px; }
   #journal[data-span=week] #journal-time { font-size:13px; }
 }
+
+/* 只有本周达成约定时才出现。金扣悬在拱窗左侧，不挤占数字或花盆。 */
+#week-prize {
+  position:absolute; z-index:1; top:4.4%; left:39%; transform:translateX(-50%);
+  display:grid; justify-items:center; align-items:start; padding:0;
+  width:max(44px,13%); min-height:44px; border-radius:12px; touch-action:manipulation;
+}
+#week-prize canvas {
+  display:block; width:96%; max-width:46px; height:auto;
+  transform-origin:50% 0; pointer-events:none;
+}
+#week-prize:focus-visible { outline:2px solid #ad4365; outline-offset:1px; }
+#week-pin { width:31px; height:auto; flex:none; }
+#open-week.met strong::after {
+  content:""; display:inline-block; width:8px; height:4px; margin:0 0 4px 6px;
+  border:solid #307760; border-width:0 0 2px 2px; transform:rotate(-45deg);
+}
+@media (prefers-color-scheme:dark) {
+  [data-sky=dark] #open-week.met strong::after { border-color:#aff1d9; }
+}
+@media(max-width:365px) {
+  #week-prize canvas { width:84%; }
+  #week-pin { width:26px; }
+}

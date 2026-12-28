@@ -70,6 +70,74 @@ const rabbitWeek=(()=>{
     return {start,end,days,current,count,total};
   }
 
+  const prize=$('week-prize'),badge=$('week-pin'),coin=prize.firstElementChild;
+  let winningDay='',shownWeek='',ribbonMotion=null;
+  // 只从本周的七格现场计算。补打或改了分钟数，花章会跟着挪到正确的一天。
+  function reached(days,goal){
+    if(!goal)return;
+    let n=0;
+    for(const day of days){
+      if(!day.done)continue;
+      n+=goal.unit==='minutes'?day.minutes:1;
+      if(n>=goal.value)return day;
+    }
+  }
+  function steady(){
+    ribbonMotion?.cancel();
+    ribbonMotion=null;
+  }
+  function sway(){
+    steady();
+    if(prize.hidden||document.hidden||reduced.matches||!coin.animate||
+       document.querySelector('dialog[open]:not(#journal)'))return;
+    ribbonMotion=coin.animate([
+      {transform:'rotate(0deg)'},
+      {transform:'rotate(-5.5deg)',offset:.19},
+      {transform:'rotate(3.7deg)',offset:.46},
+      {transform:'rotate(-1.5deg)',offset:.72},
+      {transform:'rotate(0deg)'}
+    ].map(frame=>({...frame,easing:'ease-in-out'})),{duration:1390});
+  }
+  function removePrize(){
+    steady();
+    winningDay='';
+    prize.hidden=badge.hidden=true;
+    prize.removeAttribute('aria-label');
+    prize.removeAttribute('title');
+    $('week-goal').firstElementChild.removeAttribute('hidden');
+  }
+  function award(w,goal){
+    const day=w.current&&reached(w.days,goal);
+    if(!day){removePrize();return;}
+    if(winningDay===day.date)return;
+    removePrize();
+    try{
+      if(!rabbitWeekArt.ribbon(coin,day.month,true)||!rabbitWeekArt.ribbon(badge,day.month))return;
+    }catch{return;}
+    const name=rabbitFlowers.names[day.month-1]+'花章';
+    winningDay=day.date;
+    prize.setAttribute('aria-label',name+'，查看'+dateText(day.date)+'达成约定的记录');
+    prize.title=name+' · '+dateText(day.date);
+    prize.hidden=badge.hidden=false;
+    $('week-goal').firstElementChild.setAttribute('hidden','');
+    if(shownWeek!==w.start){
+      shownWeek=w.start;
+      sway();
+    }
+  }
+  prize.onclick=()=>{
+    if(!active||!winningDay||prize.hidden)return;
+    const w=collect(chosen),day=w.current&&reached(w.days,app.goal());
+    if(day?.date!==winningDay){show(chosen);return;}
+    const i=w.days.indexOf(day),button=$('week-days').children[i];
+    if(!button||button.disabled||button.dataset.date!==day.date)return;
+    button.click();
+    sway();
+    button.focus({preventScroll:true});
+    const body=$('journal-body').getBoundingClientRect(),note=$('week-note').getBoundingClientRect();
+    if(note.bottom>body.bottom)$('week-note').scrollIntoView({block:'nearest',behavior:'instant'});
+  };
+
   function teaser(parent,key) {
     const now=today();
     const date=key.slice(0,7)===now.slice(0,7)?now:key;
@@ -82,7 +150,10 @@ const rabbitWeek=(()=>{
     btn.querySelector('strong').textContent=current?'本周小花圃':'周记 · '+short(start)+' – '+short(end);
     btn.querySelector('small').textContent=goal?(goal.unit==='days'?count:number.format(total))+' / '+goalText(goal):
       count+' 天'+(total?' · '+number.format(total)+' 分钟':'');
-    btn.setAttribute('aria-label','打开周记，'+dateText(start)+'到'+dateText(end)+'，打卡'+count+'天');
+    const won=reached(days,goal);
+    btn.classList.toggle('met',!!won);
+    btn.setAttribute('aria-label','打开周记，'+dateText(start)+'到'+dateText(end)+'，打卡'+count+'天'+
+      (won?'，本周已达成，'+rabbitFlowers.names[won.month-1]+'花章':''));
     btn.onclick=()=>app.go('week',date);
     parent.append(btn);
     if(typeof Path2D==='function')rabbitWeekArt.strip(btn.querySelector('canvas'),days);
@@ -159,6 +230,7 @@ const rabbitWeek=(()=>{
     const progress=$('week-progress');
     $('week-box').hidden=!w.current;
     $('week-current').hidden=w.current;
+    award(w,goal);
     if(!w.current)return;
     progress.hidden=!goal;
     $('week-change').textContent=editor.hidden?(goal?'修改':'设置'):'收起';
@@ -250,6 +322,7 @@ const rabbitWeek=(()=>{
     if(!active)return;
     revision++;
     active=false;
+    removePrize();
     settle();
     still.width=still.height=0;
     painted=null;
@@ -300,6 +373,8 @@ const rabbitWeek=(()=>{
       if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();save();}
     };
     rabbitDiary.swipe(sheet,app.page);
+    reduced.addEventListener('change',steady);
+    document.addEventListener('visibilitychange',steady);
     reduced.addEventListener('change',settle);
     document.addEventListener('visibilitychange',settle);
     new MutationObserver(()=>{if(active)scene(collect(chosen));})

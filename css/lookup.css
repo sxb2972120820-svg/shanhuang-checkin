@@ -52,7 +52,7 @@
 #find-results .entry-facts { display:flex; align-items:baseline; flex-wrap:wrap; column-gap:5px; line-height:1.38; }
 #find-results .entry-facts span:last-child { flex:none; color:var(--ink-sub); font-size:13px; font-weight:600; }
 #find-results mark { background:var(--rose-wash); color:var(--pink-deep); font-weight:700; border-radius:4px; }
-#find-more:not([hidden]),#find-jump:not([hidden]),.find-again {
+#find-before:not([hidden]),#find-more:not([hidden]),#find-jump:not([hidden]),.find-again {
   display:block; padding:4px 16px; font-size:14px; font-weight:700; min-height:44px;
   color:var(--pink-deep); background:var(--rose-wash); margin:12px auto; border-radius:20px;
 }
@@ -82,3 +82,15 @@
 #find-path button { color:var(--pink-deep); padding:0 5px; border-radius:12px; font-weight:700; font-size:13px; min-height:42px; }
 #find-range { background:var(--rose-wash); margin-left:auto; }
 #find-note { margin:0 3px 8px; font-size:12px; line-height:1.6; color:var(--ink-sub); }
+
+#find-bookmarks {
+  display:inline-flex; gap:3px; flex:none; align-items:center; justify-content:center;
+  min-height:39px; padding:1px 7px; border-radius:12px;
+  font-size:13px; font-weight:650; color:var(--ink-sub); background:var(--porcelain);
+}
+#find-bookmarks[aria-pressed=true] { background:var(--rose-wash); color:var(--pink-deep); }
+#find-bookmarks[aria-pressed=true] path { fill:currentColor; }
+@media(max-width:355px) {
+  .find-line:has(#find-bookmarks:not([hidden])) { padding-left:8px; gap:4px; }
+  .find-line:has(#find-bookmarks:not([hidden])) > svg { display:none; }
+}

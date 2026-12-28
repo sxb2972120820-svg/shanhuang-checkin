@@ -153,7 +153,7 @@ function rabbitCues(read) {
   }).observe(panel,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)off();});
   window.addEventListener('pagehide',()=>off());
-  // 本页本人选择提前开练，沿用已打开的结束提示。另一页更新时仍照常关闭。
+  // 本页选择提前开练或跳过休息，沿用已打开的提示音。另一页更新时仍照常关闭。
   function startNow(before,after){
     if(current&&current.raw===before)current.raw=after;
   }

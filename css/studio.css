@@ -1,7 +1,7 @@
 /* 小兔照相馆 · 原图生成在设备本地。 */
-#open-studio { display:flex; align-items:center; gap:4px; min-height:42px; font-weight:650;
+:is(#open-studio,#pair-shot) { display:flex; align-items:center; gap:4px; min-height:42px; font-weight:650;
   color:var(--ink-sub); font-size:13px; padding:0 6px; border-radius:14px; }
-#open-studio svg { width:20px; height:20px; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+:is(#open-studio,#pair-shot) svg { width:20px; height:20px; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
 #journal .journal-head { gap:5px; }
 #studio {
   --room:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 20px);
@@ -83,7 +83,7 @@
   color:white; border-radius:20px; background:#35253988; padding:6px 16px; font-size:13px; }
 @media (max-width:356px) {
   #journal .journal-head { padding-inline:11px 4px; gap:1px; }
-  #open-backup,#open-studio { padding:0 4px; gap:2px; }
+  #open-backup,:is(#open-studio,#pair-shot) { padding:0 4px; gap:2px; }
   #journal-title { font-size:16px; }
   .shoot-tools button { font-size:12px; gap:2px; }
   .shoot-tools svg { width:17px; }
@@ -213,4 +213,22 @@
 }
 @media(max-width:330px) {
   #studio[data-print=room] .shoot-tools #studio-pose svg { display:none; }
+}
+
+/* 多套四季拍贴只在有两张以上搭配时出现。和单套共用一个预览窗口。 */
+#studio[data-print=seasons]:has(#studio-mix:not([hidden])) .shoot-tools { gap:4px; }
+#studio[data-print=seasons]:has(#studio-mix:not([hidden])) .shoot-tools button { font-size:12px; gap:2px; min-height:44px; }
+#studio[data-print=seasons]:has(#studio-mix:not([hidden])) .shoot-tools svg { width:17px; }
+#studio #studio-mix[aria-pressed=true] {
+  color:var(--pink-deep); background:var(--rose-wash); border-color:var(--pink-main);
+}
+#studio #studio-mix svg { stroke:#8e5353; stroke-width:1.45; }
+#studio[data-mix] #studio-caption { font-size:14px; min-width:0; padding-inline:10px; }
+@media(max-width:361px),(orientation:landscape) and (max-width:661px) {
+  #studio[data-print=seasons]:has(#studio-mix:not([hidden])) #studio-pose svg { display:none; }
+}
+@media(max-width:323px),(orientation:landscape) and (max-width:593px) {
+  #studio[data-print=seasons]:has(#studio-mix:not([hidden])) .shoot-tools button { gap:1px; padding-inline:0; }
+  #studio[data-print=seasons]:has(#studio-mix:not([hidden])) .shoot-tools svg { width:14px; }
+  #studio[data-mix] #studio-caption { font-size:13px; padding-inline:3px; }
 }

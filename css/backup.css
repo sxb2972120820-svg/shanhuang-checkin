@@ -64,3 +64,33 @@
 }
 @media (max-height:500px) { .satchel { display:none; } #backup-summary { margin-top:10px; } }
 @media (prefers-reduced-motion:reduce) { #backup[open] { animation:none; } }
+
+/* 文件的内容核对与下面的合并选择分开，避免漏看本机独有的打卡。 */
+#backup-check {
+  margin:9px 0 11px; padding:0 10px; text-align:left;
+  border-radius:15px; color:var(--ink-main); background:var(--rose-wash);
+}
+#backup-check summary {
+  display:flex; align-items:center; gap:7px; min-height:46px; cursor:pointer;
+  list-style:none; padding-block:7px; color:var(--pink-deep); font-size:13px; line-height:1.45; font-weight:700;
+}
+#backup-check summary::-webkit-details-marker { display:none; }
+#backup-check summary::after {
+  content:""; width:7px; height:7px; border-right:1.8px solid currentColor; border-bottom:1.8px solid currentColor;
+  transform:rotate(45deg); flex-shrink:0; margin:-3px 4px 0 auto;
+}
+#backup-check[open] summary::after { transform:rotate(225deg); margin-top:3px; }
+#backup-check svg { width:25px; flex:0 0 25px; stroke-linecap:round; stroke-linejoin:round; }
+#backup-check[data-same] { background:#e8f5ed; }
+#backup-check[data-same] summary { color:#206250; }
+@media (prefers-color-scheme:dark) {
+  [data-sky=dark] #backup-check[data-same] { background:#2a4c50; }
+  [data-sky=dark] #backup-check[data-same] summary { color:#baf5d5; }
+}
+#backup-check[data-same] .pouch-diff,#backup-check:not([data-same]) .pouch-same { display:none; }
+#backup-checks { padding:0 3px 11px; line-height:1.6; font-size:13px; }
+#backup-checks p { text-wrap:pretty; }
+#backup-diff { text-wrap:balance; }
+#backup-checks p + p { margin-top:5px; }
+#backup-checks small { display:block; font-size:12px; margin-top:8px; }
+#backup[data-stage="plan"] #backup-go:disabled { color:var(--ink-sub); opacity:1; background:var(--mild); box-shadow:none; }
