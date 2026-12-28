@@ -594,6 +594,7 @@ const bunnyLife = (() => {
         if (side > 0) targets.ear = point(ctx, 392, 49, s);
         else targets.leftEar = point(ctx, 226, 48, s);
       }
+      if (accessory && rabbit.space*side>0) ctx.translate(rabbit.space,-1.5);
       if (accessory) draw(ctx, suit.ears, side);
       else draw(ctx, side < 0 ? rabbit.leftEar : rabbit.rightEar);
       ctx.restore();
@@ -902,7 +903,7 @@ const bunnyLife = (() => {
     targets.crown = point(ctx, 311, 119, s);
     ear(-1, false);
     ear(1, false);
-    if (Math.abs(p.crown) > .001) {
+    if (rabbit.decorated || Math.abs(p.crown) > .001) {
       draw(ctx, rabbit.bareHead);
       ctx.save();
       turn(ctx, 310, 153, p.crown);
@@ -1253,7 +1254,7 @@ const bunnyLife = (() => {
   const trainerLink = document.getElementById('open-coach');
   const covers = [...document.querySelectorAll('dialog:not(#boutique):not(#coach)')];
   const currentActor = ()=>actors.get(training?.open ? 'coach-bunny' : boutique.open ? 'preview-bunny' : 'home-bunny');
-  let base, frame;
+  let base, frame, resting=0;
 
   // 仅在正在看的小兔上取样，不在预览和首页各建一只计时器。
   const quiet = bunnyDaydream.schedule();
@@ -1300,6 +1301,8 @@ const bunnyLife = (() => {
       return true;
     });
   function pauseIdle(cause) {
+    if(resting){clearTimeout(resting);resting=0;}
+    if(frame){cancelAnimationFrame(frame);frame=0;}
     // 长帧之后可能已经收到了新的触点。只在确实离开画面时清空手势。
     breaks.clear();
     if(cause!=='gap')nuzzle.reset();
@@ -1439,7 +1442,21 @@ const bunnyLife = (() => {
     actor.last = now;
   }
 
-  // 手机熄屏、切后台或弹出扭蛋机时停止待机绘制。两处只运行看得见的一只。
+  // 慢呼吸时嘴角每秒只移动很短一段。眨眼和抖耳朵前提前恢复采样，
+  // 触摸、穿搭彩蛋和坐下起身仍在每个可用的动画帧检查，不靠帧数推进。
+  function cadence(actor,t){
+    if(actor.cue||nuzzle.moving)return 15;
+    const r=actor.rhythm;
+    const eye=t-r.blink;
+    if(eye>-.11&&eye<(r.twice ? .61 : .29))return 15;
+    const ear=t-r.flick;
+    if(ear>-.11&&ear<.89)return 30;
+    const stretch=t-r.stretch;
+    if(stretch>-.10&&stretch<2.24)return 49;
+    return actor.root.id==='home-bunny'?76:61;
+  }
+
+  // 手机熄屏、切后台或弹出扭蛋机时停止待机绘制。只运行看得见的一只。
   function tick(now) {
     frame = 0;
     if (document.hidden || away || still || covers.some(dialog => dialog.open)) return;
@@ -1488,14 +1505,18 @@ const bunnyLife = (() => {
       }
     }
     const time = (now - actor.start) / 1000;
-    const blink = time - actor.rhythm.blink;
-    const fast = actor.cue || nuzzle.moving || (blink > -.04 && blink < .61);
-    if (now - actor.last >= (fast ? 15 : 32)) display(actor, now);
-    wake();
+    const interval=cadence(actor,time);
+    if(now-actor.last>=interval-(interval>32?9:0))display(actor,now);
+    wake(interval-(now-actor.last));
   }
 
-  function wake() {
-    if (!frame && !document.hidden && !still) frame = requestAnimationFrame(tick);
+  function wake(delay=0) {
+    // 手指一动就取消待机等待。慢动作才延后申请下一帧，不叠加计时器。
+    if(resting){clearTimeout(resting);resting=0;}
+    if(frame||away||document.hidden||still)return;
+    if(delay>33){
+      resting=setTimeout(()=>{resting=0;wake();},delay-11);
+    }else frame=requestAnimationFrame(tick);
   }
 
   const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
@@ -1577,7 +1598,7 @@ const bunnyLife = (() => {
       base ||= loadPortrait(img).catch(err=>{base=null;throw err;});
       const [rabbit,suit]=await Promise.all([base,costume(item)]);
       if (actor.ticket!==ticket) return;
-      actor.rabbit=rabbit;
+      actor.rabbit=rabbitCrowns.dressed(rabbit,item.crown,item.id);
       actor.suit=suit;
       actor.item=item;
       trimClothes();
@@ -1586,6 +1607,7 @@ const bunnyLife = (() => {
       display(actor,now);
       actor.ctx.canvas.dataset.wearing=item.id;
       actor.ctx.canvas.dataset.tone=String(item.tone||0);
+      actor.ctx.canvas.dataset.crown=item.crown||'gold';
       actor.ready=true;
       show(actor);
       wake();
@@ -1666,7 +1688,8 @@ const bunnyLife = (() => {
     try {
       const original = document.getElementById('rabbit-art');
       base ||= loadPortrait(original).catch(err=>{base=null;throw err;});
-      const [rabbit,suit] = await Promise.all([base,costume(item)]);
+      const [originalHead,suit] = await Promise.all([base,costume(item)]);
+      const rabbit=rabbitCrowns.dressed(originalHead,item.crown,item.id);
       const p = stillFrame ? stillFrame(gesture,id,pose,!!suit.prop) : [
         () => gesture('hello',1,.73,id),
         () => gesture('recess',1,4.93,id,'rest'),

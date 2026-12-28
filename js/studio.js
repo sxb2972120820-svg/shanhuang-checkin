@@ -9,14 +9,15 @@ const rabbitStudio = (() => {
   const names=['原景','彩虹','气球','星灯'];
   const edges=['白边','桃粉边','无边'];
   const cuts=['全身','特写'];
-  let sky=0,bouquet=0,border=0,cut=0;
+  let crown,sky=0,bouquet=0,border=0,cut=0;
   const hours=['晨光','白天','夕阳','夜晚'];
   let app, preset, list=[], tones, style, pose, index, date, light,friend;
   let photoUrl, file, pending, timer, revision=0, drawing=false;
 
   function outfit() {
     const item=list[index];
-    return tones.has(item.id)?{...item,tone:1}:item;
+    const style=tones.has(item.id)?{...item,tone:1}:item;
+    return crown?{...style,crown}:style;
   }
   function timePreset(d) {
     const sky=parkPainting.lightAt(d);
@@ -73,7 +74,7 @@ const rabbitStudio = (() => {
     $('photo').hidden=false;
     $('system').hidden=true;
     list=[];
-    preset=tones=null;
+    preset=tones=crown=null;
   }
 
   // 快速换姿势时合并请求，始终只解码最后一张，离开即释放预览图。
@@ -119,6 +120,7 @@ const rabbitStudio = (() => {
         image.draggable=false;
         image.dataset.outfit=task.item.id;
         image.dataset.tone=String(task.item.tone||0);
+        image.dataset.crown=task.item.crown||'gold';
         image.dataset.pose=String(task.pose);
         image.dataset.month=String(task.date.getMonth()+1);
         image.dataset.year=String(task.date.getFullYear());
@@ -236,6 +238,7 @@ const rabbitStudio = (() => {
     preset=app.scene();
     const closet=app.state.wardrobe;
     const remembered=preset?.item;
+    crown=remembered?remembered.crown:closet.crown;
     list=app.collection.filter(s=>s.id==='original'||closet.owned.includes(s.id));
     tones=new Set(closet.tones||[]);
     if (remembered) {

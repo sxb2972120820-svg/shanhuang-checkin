@@ -116,6 +116,7 @@ const rabbitJournal = (() => {
         out.getContext('2d').drawImage(art,0,0);
         out.dataset.look=item.id;
         out.dataset.tone=String(item.tone||0);
+        out.dataset.crown=item.crown||'gold';
         out.dataset.pose=String(position);
         out.setAttribute('aria-label',seasons[Math.floor((date.getMonth()+1)/3)]+'公园 · '+item.name);
         $('journal-pose').hidden=false;
@@ -140,7 +141,9 @@ const rabbitJournal = (() => {
     const lookId=rec?.look || (rec ? 'original' : app.state.wardrobe.wearing);
     const outfit=app.collection.find(x=>x.id===lookId) || app.collection[0];
     const tone=rec ? rec.tone : app.state.wardrobe.tones?.includes(outfit.id) ? 1:0;
-    const item=outfit.id!=='original' && tone===1 ? {...outfit,tone} : outfit;
+    const style=outfit.id!=='original' && tone===1 ? {...outfit,tone} : outfit;
+    const crown=rec?rec.crown:app.state.wardrobe.crown;
+    const item=crown?{...style,crown}:style;
     const date=pageLight(sample,rec);
     const m=date.getMonth()+1;
     const time = rec?.backfilled ? '补打记录' : rec && Number.isInteger(rec.atMinute) ?

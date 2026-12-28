@@ -19,25 +19,26 @@
   <link rel="manifest" href="./manifest.json">
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
-  <script src="./js/park.js?v=39"></script>
-  <link rel="stylesheet" href="./css/style.css?v=39">
-  <link rel="stylesheet" href="./css/park.css?v=39">
-  <link rel="stylesheet" href="./css/journal.css?v=39">
-  <link rel="stylesheet" href="./css/closet.css?v=39">
-  <link rel="stylesheet" href="./css/garden.css?v=39">
-  <link rel="stylesheet" href="./css/coach.css?v=39">
-  <link rel="stylesheet" href="./css/backup.css?v=39">
-  <link rel="stylesheet" href="./css/studio.css?v=39">
-  <link rel="stylesheet" href="./css/friends.css?v=39">
-  <link rel="stylesheet" href="./css/offline.css?v=39">
-  <link rel="stylesheet" href="./css/lookup.css?v=39">
-  <link rel="stylesheet" href="./css/week.css?v=39">
-  <link rel="stylesheet" href="./css/interval.css?v=39">
-  <link rel="stylesheet" href="./css/scenery.css?v=39">
-  <link rel="stylesheet" href="./css/stamps.css?v=39">
-  <link rel="stylesheet" href="./css/memory.css?v=39">
-  <link rel="stylesheet" href="./css/distance.css?v=39">
-  <link rel="stylesheet" href="./css/moonlight.css?v=39">
+  <script src="./js/park.js?v=41"></script>
+  <link rel="stylesheet" href="./css/style.css?v=41">
+  <link rel="stylesheet" href="./css/park.css?v=41">
+  <link rel="stylesheet" href="./css/journal.css?v=41">
+  <link rel="stylesheet" href="./css/closet.css?v=41">
+  <link rel="stylesheet" href="./css/garden.css?v=41">
+  <link rel="stylesheet" href="./css/coach.css?v=41">
+  <link rel="stylesheet" href="./css/backup.css?v=41">
+  <link rel="stylesheet" href="./css/studio.css?v=41">
+  <link rel="stylesheet" href="./css/friends.css?v=41">
+  <link rel="stylesheet" href="./css/offline.css?v=41">
+  <link rel="stylesheet" href="./css/lookup.css?v=41">
+  <link rel="stylesheet" href="./css/week.css?v=41">
+  <link rel="stylesheet" href="./css/interval.css?v=41">
+  <link rel="stylesheet" href="./css/scenery.css?v=41">
+  <link rel="stylesheet" href="./css/stamps.css?v=41">
+  <link rel="stylesheet" href="./css/memory.css?v=41">
+  <link rel="stylesheet" href="./css/distance.css?v=41">
+  <link rel="stylesheet" href="./css/moonlight.css?v=41">
+  <link rel="stylesheet" href="./css/crowns.css?v=41">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -112,6 +113,7 @@
     <header class="top-header">
       <div>
         <div class="title-badge">
+          <button id="open-crowns" type="button" aria-haspopup="dialog" aria-label="小兔的皇冠盒">
           <svg class="crown-icon" viewBox="0 0 36 32" width="32" height="29" aria-hidden="true">
             <g fill="#ffda6c" stroke="#aa6843" stroke-width="1.8" stroke-linejoin="round">
               <path d="M6 26L3 10L12 16L18 5L24 16L33 10L30 26Q18 30 6 26Z"/>
@@ -120,6 +122,8 @@
             </g>
             <use href="#heart" x="14" y="14" width="8" height="8" color="#ef716f"/>
           </svg>
+          <canvas id="crown-badge" width="156" height="117" aria-hidden="true" hidden></canvas>
+          </button>
           <h1 class="app-title">珊皇炼体阁</h1>
         </div>
         <button type="button" class="today-date" id="open-scenery" aria-haspopup="dialog" aria-label="公园小景"><span id="today-date-label"></span><svg aria-hidden="true"><use href="#weather-badge"/></svg></button>
@@ -268,6 +272,25 @@
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
   <!-- 补打卡极简小弹窗 -->
+  <dialog id="crown-box" aria-labelledby="crown-title" aria-describedby="crown-tip">
+    <header>
+      <h2 id="crown-title" tabindex="-1" autofocus>小兔的皇冠盒</h2>
+      <span id="crown-total"></span>
+      <button type="button" id="crown-close" aria-label="收起皇冠盒">×</button>
+    </header>
+    <div id="crown-mirror">
+      <canvas id="crown-picture" width="1" height="1" role="img" aria-label="小兔试戴"></canvas>
+      <div id="crown-detail">
+        <canvas id="crown-sample" width="312" height="234" aria-hidden="true"></canvas>
+        <p id="crown-name" role="status"></p>
+      </div>
+    </div>
+    <div id="crown-grid" role="group" aria-label="挑一顶试戴"></div>
+    <p id="crown-tip" aria-live="polite"></p>
+    <p id="crown-error" role="alert"></p>
+    <button type="button" id="crown-use" class="jelly-btn">戴上这顶</button>
+  </dialog>
+
   <dialog id="stamp-book" aria-labelledby="stamp-book-title">
     <header>
       <h2 id="stamp-book-title" tabindex="-1" autofocus><svg width="26" height="26" aria-hidden="true"><use href="#berry"/></svg>打卡印章</h2>
@@ -311,6 +334,13 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3.3Q12 .7 13.5 3.3L16 8l5 .8Q23.7 9.4 21.6 11.6l-3.7 3.6.8 5Q19 23 16.4 21.7L12 19.4l-4.4 2.3Q5 23 5.3 20.2l.8-5-3.7-3.6Q.3 9.4 3 8.8L8 8Z"/></svg>
           <span>记住</span>
         </button>
+        <button id="coach-sound" type="button" aria-pressed="false" aria-label="本次计时提示音" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9.8 20.5q2.2 2.4 4.4 0M12 2v1.6"/>
+            <path class="bell" d="M12 4c4 0 6 2.9 6 6.7 0 2.7 2.3 3.6 2.3 5.2 0 1.4-1.6 1.9-8.3 1.9s-8.3-.5-8.3-1.9C3.7 14.3 6 13.4 6 10.7 6 6.9 8 4 12 4Z"/>
+            <path class="hush" d="M3 3l18 18M6 8.8c-.3 4.5-2.3 5.6-2.3 7.1 0 1.4 1.6 1.9 8.3 1.9q3.3 0 5.2-.3M9.5 4.5Q10.6 4 12 4c4 0 6 2.9 6 6.7 0 1.3.6 2.3 1.1 3.1"/>
+          </svg>
+        </button>
         <button id="coach-wide" type="button" hidden aria-pressed="false" aria-label="放大计时">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <path class="grow" d="M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15"/>
@@ -319,6 +349,7 @@
         </button>
         <button type="button" id="coach-close" aria-label="收起陪练">×</button>
       </div>
+      <p role="status" id="coach-sound-note"></p>
       <div class="coach-perch">
         <button type="button" class="bunny" id="coach-bunny" aria-label="摸摸陪练的小兔">
           <img src="./icons/stand.webp" class="mascot-img" width="627" height="627" alt="">
@@ -760,7 +791,7 @@
       <svg width="23" height="23" aria-hidden="true"><use href="#pencil"/></svg>
     </button>
     <button type="button" class="boutique-close" id="close-boutique" aria-label="关闭">×</button>
-    <h2 id="boutique-title" tabindex="-1" autofocus></h2>
+    <h2 id="boutique-title" tabindex="-1" autofocus aria-live="polite"></h2>
     <button type="button" id="look-size" aria-label="放大试衣" aria-expanded="false" aria-controls="showcase">
       <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
         <path class="enlarge" d="M4 10V5q0-1 1-1h5m4 0h5q1 0 1 1v5m0 4v5q0 1-1 1h-5m-4 0H5q-1 0-1-1v-5"/>
@@ -776,6 +807,9 @@
         <img src="./icons/stand.webp" class="mascot-img" alt="小兔试衣" width="627" height="627">
       </button>
       <span class="capsule" aria-hidden="true"></span>
+      <button type="button" id="prize-crown" aria-haspopup="dialog" aria-label="试戴新皇冠" hidden>
+        <canvas width="260" height="195" aria-hidden="true"></canvas>
+      </button>
       <button type="button" id="prize-stamp" hidden aria-label="试盖新印章" aria-haspopup="dialog"></button>
       <button id="prize-friend" type="button" aria-label="看看新伙伴" aria-haspopup="dialog" hidden>
         <canvas width="280" height="250" aria-hidden="true"></canvas>
@@ -848,42 +882,45 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=39"></script>
-  <script src="./js/palette.js?v=39"></script>
-  <script src="./js/outfits.js?v=39"></script>
-  <script src="./js/props.js?v=39"></script>
+  <script src="./js/tailor.js?v=41"></script>
+  <script src="./js/palette.js?v=41"></script>
+  <script src="./js/outfits.js?v=41"></script>
+  <script src="./js/props.js?v=41"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=39"></script>
-  <script src="./js/daydream.js?v=39"></script>
-  <script src="./js/tricks.js?v=39"></script>
-  <script src="./js/sky-art.js?v=39"></script>
-  <script src="./js/scenery.js?v=39"></script>
-  <script src="./js/duet.js?v=39"></script>
-  <script src="./js/nuzzle.js?v=39"></script>
-  <script src="./js/bunny.js?v=39"></script>
-  <script src="./js/diary.js?v=39"></script>
-  <script src="./js/botany.js?v=39"></script>
-  <script src="./js/fauna.js?v=39"></script>
-  <script src="./js/friends.js?v=39"></script>
-  <script src="./js/garden.js?v=39"></script>
-  <script src="./js/calendar-art.js?v=39"></script>
-  <script src="./js/seasons-art.js?v=39"></script>
-  <script src="./js/decals.js?v=39"></script>
-  <script src="./js/prints.js?v=39"></script>
-  <script src="./js/studio.js?v=39"></script>
-  <script src="./js/lookup.js?v=39"></script>
-  <script src="./js/week-art.js?v=39"></script>
-  <script src="./js/week.js?v=39"></script>
-  <script src="./js/memory.js?v=39"></script>
-  <script src="./js/journal.js?v=39"></script>
-  <script src="./js/interval.js?v=39"></script>
-  <script src="./js/distance.js?v=39"></script>
-  <script src="./js/coach.js?v=39"></script>
-  <script src="./js/stamps.js?v=39"></script>
-  <script src="./js/archive.js?v=39"></script>
-  <script src="./js/backup.js?v=39"></script>
-  <script src="./js/offline.js?v=39"></script>
-  <script src="./js/drafts.js?v=39"></script>
-  <script src="./js/app.js?v=39"></script>
+  <script src="./js/recess.js?v=41"></script>
+  <script src="./js/daydream.js?v=41"></script>
+  <script src="./js/tricks.js?v=41"></script>
+  <script src="./js/sky-art.js?v=41"></script>
+  <script src="./js/scenery.js?v=41"></script>
+  <script src="./js/duet.js?v=41"></script>
+  <script src="./js/nuzzle.js?v=41"></script>
+  <script src="./js/crowns.js?v=41"></script>
+  <script src="./js/bunny.js?v=41"></script>
+  <script src="./js/diary.js?v=41"></script>
+  <script src="./js/botany.js?v=41"></script>
+  <script src="./js/fauna.js?v=41"></script>
+  <script src="./js/friends.js?v=41"></script>
+  <script src="./js/garden.js?v=41"></script>
+  <script src="./js/calendar-art.js?v=41"></script>
+  <script src="./js/seasons-art.js?v=41"></script>
+  <script src="./js/decals.js?v=41"></script>
+  <script src="./js/prints.js?v=41"></script>
+  <script src="./js/studio.js?v=41"></script>
+  <script src="./js/lookup.js?v=41"></script>
+  <script src="./js/week-art.js?v=41"></script>
+  <script src="./js/week.js?v=41"></script>
+  <script src="./js/memory.js?v=41"></script>
+  <script src="./js/journal.js?v=41"></script>
+  <script src="./js/interval.js?v=41"></script>
+  <script src="./js/distance.js?v=41"></script>
+  <script src="./js/cues.js?v=41"></script>
+  <script src="./js/coach.js?v=41"></script>
+  <script src="./js/stamps.js?v=41"></script>
+  <script src="./js/archive.js?v=41"></script>
+  <script src="./js/backup.js?v=41"></script>
+  <script src="./js/offline.js?v=41"></script>
+  <script src="./js/drafts.js?v=41"></script>
+  <script src="./js/keepsake.js?v=41"></script>
+  <script src="./js/app.js?v=41"></script>
 </body>
 </html>

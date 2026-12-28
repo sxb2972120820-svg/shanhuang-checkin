@@ -115,6 +115,7 @@ const rabbitWeek=(()=>{
           compose(days,guest,art,night);
           picture.dataset.look=item.id;
           picture.dataset.tone=String(item.tone||0);
+          picture.dataset.crown=item.crown||'gold';
           picture.dataset.guest=guest;
         }
       } catch {
@@ -131,12 +132,12 @@ const rabbitWeek=(()=>{
     if(typeof Path2D!=='function'){picture.classList.add('unavailable');return;}
     const item=app.wearingItem(),guest=rabbitFriends.selected();
     const night=document.documentElement.dataset.sky==='dark';
-    const code=[start,today(),item.id,item.tone,guest,night,...days.map(d=>d.done?1:0)].join('-');
+    const code=[start,today(),item.id,item.tone,item.crown,guest,night,...days.map(d=>d.done?1:0)].join('-');
     if(stamp===code)return;
     settle();
     painted=null;
     stamp=code;
-    delete picture.dataset.look;
+    delete picture.dataset.look;delete picture.dataset.crown;
     picture.classList.remove('unavailable');
     const position=night?1:[0,4,2][(Number(start.slice(-2))+count)%3];
     queued={id:++revision,days,item,guest,night,position};
@@ -257,7 +258,7 @@ const rabbitWeek=(()=>{
     clearForm();
     $('week-words').textContent='';
     $('week-activity').textContent='';
-    delete picture.dataset.look;
+    delete picture.dataset.look;delete picture.dataset.crown;
     picture.width=picture.width;
   }
   function bind(optionsAPI){

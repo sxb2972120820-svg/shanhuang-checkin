@@ -63,6 +63,7 @@ const rabbitBackup = (() => {
     } else {
       const contents=['备注','名字','衣橱','伙伴','扭蛋'];
       if(here.wardrobe.stamp||here.wardrobe.stamps)contents.push('印章');
+      if(here.wardrobe.crown||rabbitCrowns.count(here.wardrobe))contents.push('皇冠');
       if(here.weekGoal)contents.push('每周约定');
       title(format(here),'包含'+contents.slice(0,-1).join('、')+'和'+contents.at(-1)+'。','只在本机加密。请记好密码，忘了就打不开文件。正在进行的计时和草稿不打包。');
       put('go','生成加密备份');
@@ -92,7 +93,8 @@ const rabbitBackup = (() => {
     const time=r.backfilled?'补打':r.atMinute!=null?
       String(Math.floor(r.atMinute/60)).padStart(2,'0')+':'+String(r.atMinute%60).padStart(2,'0'):'已打卡';
     const style=r.look && (rabbitPalette.title(r.look,r.tone)||outfits.styles.find(s=>s.id===r.look)?.name||'原装小兔');
-    return [time,rabbitDiary.describe(r,10),r.note,style].filter(Boolean).join(' · ');
+    const crown=r.crown && rabbitCrowns.find(r.crown)?.name;
+    return [time,rabbitDiary.describe(r,10),r.note,style,crown].filter(Boolean).join(' · ');
   }
   function updateButton() {
     const n=chosen.size;
@@ -147,6 +149,8 @@ const rabbitBackup = (() => {
     put('diff','新增 '+info.added.length+' 天 · 新衣 '+info.extra+' 套'+
       (info.newFriends?' · 新伙伴 '+info.newFriends+' 位':'')+
       (info.newStamps?' · 新印章 '+info.newStamps+' 枚':'')+
+      (info.newCrowns?' · 新皇冠 '+info.newCrowns+' 顶':'')+
+      (info.incoming.wardrobe.crown?(info.current.wardrobe.crown?' · 保留本机皇冠':' · 带入佩戴的皇冠'):'')+
       (info.addGoal?' · 带入每周约定':info.incoming.weekGoal?' · 保留本机的每周约定':'')+
       '\n合并后可扭蛋 '+available+' 次');
     $('conflicts').hidden=!info.conflicts.length;

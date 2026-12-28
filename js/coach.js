@@ -20,6 +20,7 @@ const rabbitCoach=(()=>{
   let review,carried,resetting=false,segment=null;
   const drafts=new Map();
   const distance=rabbitDistance(()=>({id:session?.id,phase:state().phase}));
+  const cues=rabbitCues(()=>({session,raw,info:state()}));
   function forgetReview(){
     review=carried=null;
     drafts.clear();
@@ -341,6 +342,7 @@ const rabbitCoach=(()=>{
   }
   function tick(){
     const info=state();
+    cues.sync(session,info,raw,true);
     if(info.phase!=='running') {
       paint();
       if(info.phase==='review'&&dialog.open)app.move('done');
@@ -354,6 +356,7 @@ const rabbitCoach=(()=>{
   function paint(){
     const info=state();
     const {phase}=info;
+    cues.sync(session,info,raw);
     linkStatus(info);
     plan(info);
     if(!dialog.open)return;

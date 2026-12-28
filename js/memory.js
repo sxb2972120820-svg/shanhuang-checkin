@@ -93,6 +93,7 @@ const rabbitMemory=(()=>{
           screen.dataset.date=key;
           screen.dataset.look=photo.item.id;
           screen.dataset.tone=String(photo.item.tone||0);
+          screen.dataset.crown=photo.item.crown||'gold';
           screen.dataset.park=light.season;
           screen.setAttribute('aria-label',key+' 的公园插画，'+photo.item.name+'和'+rabbitFlowers.names[photo.date.getMonth()]);
           film.dataset.status='ready';
@@ -120,7 +121,8 @@ const rabbitMemory=(()=>{
     const month=date.getMonth()+1, day=date.getDate();
     const known=app.collection.find(x=>x.id===rec.look);
     const look=known||app.collection[0];
-    const item=rec.tone===1&&look.id!=='original'?{...look,tone:1}:look;
+    const style=rec.tone===1&&look.id!=='original'?{...look,tone:1}:look;
+    const item=rec.crown?{...style,crown:rec.crown}:style;
     const pose=date.getHours()>=21||date.getHours()<5?5:(index+month+day)%5;
     const time=rec.backfilled?'补打':Number.isInteger(rec.atMinute)&&rec.atMinute>=0&&rec.atMinute<1440?
       String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0'):'';
@@ -182,7 +184,7 @@ const rabbitMemory=(()=>{
     playing=ready=false;
     release();
     screen.width=screen.height=0;
-    for(const name of ['date','look','tone','park'])delete screen.dataset[name];
+    for(const name of ['date','look','tone','crown','park'])delete screen.dataset[name];
     screen.removeAttribute('aria-label');
     strip.replaceChildren();
     for(const id of ['memory-title','memory-source','memory-calendar','memory-counter','memory-outfit','memory-date','memory-summary'])$(id).textContent='';

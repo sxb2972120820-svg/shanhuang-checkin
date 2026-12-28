@@ -197,7 +197,6 @@ const rabbitFriends=(()=>{
       } else if (option===current().guest || app.pick(option)) dialog.close();
     };
     $('garden-friend').onclick=()=>open();
-    $('gacha-friends').onclick=()=>open();
     $('home-friend').onclick=()=>play($('friend-portrait'),homeId,true);
     dialog.addEventListener('close',()=>{
       if (dialog.open)return;
