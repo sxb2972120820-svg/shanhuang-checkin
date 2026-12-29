@@ -348,7 +348,8 @@ const rabbitFlowers = (() => {
   }
 
   // 珍珠釉小兔花器。先画内沿，插入枝叶，再画兔耳与正面的釉色。
-  function pot(g,back,month) {
+  function pot(g,back,month,id='bunny') {
+    if(id!=='bunny'&&rabbitPots.find(id)){rabbitPots.atelier(g,back,id,month);return;}
     const {shape,pen,oval,line,wash,disk,place}=brush(g);
     const glaze='#996356';
     const gold=line(-120,0,120,15,'#aa6551','#ffd889','#ffedb9','#eaa368','#c0664c');
@@ -424,7 +425,7 @@ const rabbitFlowers = (() => {
       pen('M-320 '+y+'Q0 '+(y-6)+' 320 '+y,i%2?'#fffcef65':'#bd846812',2);
     }
   }
-  function postcard(canvas,month,n,cutout=false) {
+  function postcard(canvas,month,n,cutout=false,potId='bunny') {
     const g=canvas.getContext('2d');
     if(!g) return;
     const scale=canvas.width/640;
@@ -438,7 +439,7 @@ const rabbitFlowers = (() => {
     } else {
       windowLight(g,month,rand);
     }
-    pot(g,true,month);
+    pot(g,true,month,potId);
     const cluster=[];
     const spread=122+Math.min(n,20)*4.1;
     const height=66+Math.min(n,21)*1.64;
@@ -493,7 +494,7 @@ const rabbitFlowers = (() => {
       oval(x+4,y+6,h*1.12,h,wash(x+4,y+7,h*1.12,'#7748394d','#75423920','#863c3100'));
       drawHead(g,month,i,x,y,h,tilt,fabric?1:.96+rand()*.04);
     }
-    pot(g,false,month);
+    pot(g,false,month,potId);
     if(n>0) {
       // 桌面只散落两片小叶，花瓶里的枝数才代表实际打卡天数。
       leaf(-183,472,-119,55,22,stem);
@@ -578,5 +579,5 @@ const rabbitFlowers = (() => {
     }
   }
 
-  return { names, meadow, stamp, postcard, windowLight, visitor, brush, drawHead, birdAt };
+  return { names, meadow, stamp, postcard, windowLight, visitor, brush, drawHead, birdAt, pot };
 })();

@@ -306,7 +306,14 @@ const bunnyCheers=(()=>{
     }
     return true;
   }
-  // 特写保留运动装自然垂着的哑铃和透明描边，为握柄下端多留一线空间。
-  const zoom=(outfit,pose)=>pose>=6&&weight.has(outfit)?1380:1460;
+  // 特写里手臂和道具可以越过圆框。银杏会落到脚边，吸管瓶从膝上举起，
+  // 这几段要先给整条运动轨迹和跟拍的小伙伴留位置，再取固定焦距。
+  function zoom(outfit,pose){
+    if(pose===17)return 1312;
+    if(pose===18)return 1224;
+    if(pose===19)return 1280;
+    if(pose>=20&&pose<=23)return 1224;
+    return pose>=6&&weight.has(outfit)?1380:1460;
+  }
   return {sticker,still,motion,perform,ball,zoom,names:types.map(x=>x[1]),fabric};
 })();

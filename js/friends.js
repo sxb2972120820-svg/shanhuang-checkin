@@ -92,7 +92,16 @@ const rabbitFriends=(()=>{
     }
     token.frame=requestAnimationFrame(tick);
   }
+  function availability(button) {
+    const id=button.dataset.friend,valid=selectable(id);
+    button.classList.toggle('waiting',!valid);
+    button.setAttribute('aria-label',names[id]+(valid?'':'，还没遇见，可预览'));
+  }
   function home() {
+    if(dialog.open&&context!=='photo'){
+      for(const button of $('friends-list').children)availability(button);
+      preview(option);
+    }
     const host=$('home-friend'), canvas=$('friend-portrait');
     const id=current().guest;
     if (homeId===id && canvas.dataset.month===String(month()))return;
@@ -138,6 +147,7 @@ const rabbitFriends=(()=>{
     option=id;
     const canvas=$('friends-picture');
     stop(canvas);
+    if(canvas.width!==470){canvas.width=470;canvas.height=374;}
     paint(canvas,id);
     if(animate&&!reduced.matches)play(canvas,id);
     for (const button of $('friends-list').children) {
@@ -168,8 +178,7 @@ const rabbitFriends=(()=>{
     for(const entry of cast) {
       const b=document.createElement('button');
       b.type='button';b.dataset.friend=entry;
-      b.classList.toggle('waiting',!selectable(entry));
-      b.setAttribute('aria-label',names[entry]+(selectable(entry)?'':'，还没遇见，可预览'));
+      availability(b);
       const c=document.createElement('canvas');
       c.width=156;c.height=139;c.setAttribute('aria-hidden','true');
       const label=document.createElement('span');
@@ -203,6 +212,7 @@ const rabbitFriends=(()=>{
     dialog.addEventListener('close',()=>{
       if (dialog.open)return;
       stop($('friends-picture'));
+      for(const icon of dialog.querySelectorAll('canvas'))icon.width=icon.height=1;
       $('friends-list').replaceChildren();
       choosePhoto=null;
     });

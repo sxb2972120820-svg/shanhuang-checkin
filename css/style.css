@@ -34,7 +34,7 @@ button {
 button:disabled { cursor: default; opacity: 1; }
 button:active:enabled { transform: scale(.96); }
 button:focus-visible { outline: 2px solid var(--pink-deep); outline-offset: 2px; }
-button:focus:not(:focus-visible) { outline: none; }
+button:focus:not(:focus-visible), .mascot-wrap[data-tap-return]:focus { outline: none; }
 .hidden { display: none !important; }
 .definitions { position: absolute; }
 svg { display: block; }
@@ -583,7 +583,9 @@ dialog::backdrop {
   white-space: nowrap;
 }
 .filter-group { padding: 3px; }
-.filter-group button { min-height: 34px; padding: 0 10px; border-radius: 13px; }
+.filter-group button { position:relative; min-height: 34px; padding: 0 10px; border-radius: 13px; }
+/* 把衣橱标签上下的留白也留给手指，不挤占下面的试衣格。 */
+.filter-group button::before { content:""; position:absolute; inset:-5px 0; }
 .filter-group [aria-pressed="true"] {
   background: white;
   box-shadow: 0 2px 4px #ba756b21;

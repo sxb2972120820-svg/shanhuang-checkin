@@ -67,8 +67,8 @@ const bunnyNuzzle=(()=>{
     return true;
   }
 
-  function bind(root,portrait,locate,begin){
-    let touch=null,pose=null,ignore=false;
+  function bind(root,portrait,locate,begin,invite){
+    let touch=null,pose=null,ignore=false,restKey=false;
     const watch={capture:true,passive:true};
     function stop(hard=false){
       const finger=touch;
@@ -89,7 +89,7 @@ const bunnyNuzzle=(()=>{
       const x=(e.clientX-bounds.left)/bounds.width,y=(e.clientY-bounds.top)/bounds.height;
       const center=locate(x,y);
       if(!center)return;
-      touch={id:e.pointerId,active:false,x:e.clientX,y:e.clientY,
+      touch={id:e.pointerId,since:e.timeStamp,active:false,x:e.clientX,y:e.clientY,
         cx:bounds.left+center.x*bounds.width,cy:bounds.top+center.y*bounds.height,
         size:bounds.width,min:Math.max(7,Math.min(11,bounds.width*.04))};
     }
@@ -99,6 +99,7 @@ const bunnyNuzzle=(()=>{
       const f=touch;
       const dx=Math.abs(e.clientX-f.x),dy=Math.abs(e.clientY-f.y);
       const now=performance.now();
+      if(Math.hypot(dx,dy)>=f.min)f.drift=true;
       if(!f.active){
         if(dy>=f.min&&dy>=dx){touch=null;ignore=true;return;}
         if(dx<f.min||dx<dy*1.2)return;
@@ -119,15 +120,26 @@ const bunnyNuzzle=(()=>{
       move(pose,x/.147,y/.135,now);
     }
     function leave(e){
-      if(touch&&touch.id===e.pointerId)stop();
+      if(!touch||touch.id!==e.pointerId)return;
+      const held=e.type==='pointerup'&&!touch.active&&!touch.drift&&root.contains(e.target)&&
+        e.timeStamp-touch.since>=500&&Math.hypot(e.clientX-touch.x,e.clientY-touch.y)<touch.min;
+      stop();
+      if(held&&invite?.())ignore=true;
     }
     window.addEventListener('pointerdown',down,watch);
     window.addEventListener('pointermove',drag,watch);
     for(const event of ['pointerup','pointercancel'])window.addEventListener(event,leave,watch);
     root.addEventListener('lostpointercapture',e=>{if(e.target===root)leave(e);},watch);
+    root.addEventListener('keyup',e=>{if(e.key==='ArrowDown')restKey=false;});
+    root.addEventListener('blur',()=>{restKey=false;});
     root.addEventListener('keydown',e=>{
-      if(touch||e.altKey||e.metaKey||e.shiftKey||e.ctrlKey||e.isComposing||
-        !['ArrowLeft','ArrowRight'].includes(e.key))return;
+      if(touch||e.altKey||e.metaKey||e.shiftKey||e.ctrlKey||e.isComposing)return;
+      if(e.key==='ArrowDown'){
+        if(!e.repeat)restKey=!!invite?.();
+        if(restKey)e.preventDefault();
+        return;
+      }
+      if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
       const now=performance.now();
       if(e.repeat||!begin(now))return;
       e.preventDefault();

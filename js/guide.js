@@ -6,10 +6,25 @@
   const entries=[...pages.querySelectorAll('details')];
   const press=id=>$(id).click();
   const section=name=>rabbitJournal.today(name);
+  const homeButton=pages.querySelector('[data-visit="home"]');
+  const available=()=>$('mascot-wrap').classList.contains('is-done')&&$('home-bunny').classList.contains('is-alive')&&
+    $('open-coach').dataset.phase!=='running'&&!rabbitScenes.motion.matches;
+  const mascot=$('mascot-wrap');
+  const keyboardFocus=()=>mascot.removeAttribute('data-tap-return');
+  mascot.addEventListener('keydown',keyboardFocus);
+  mascot.addEventListener('blur',keyboardFocus);
+  function home(event){
+    const play=homeButton.dataset.rest==='yes'&&available();
+    // 点指南里的按钮也把焦点交回小兔，触屏返回时不额外圈住画面。
+    mascot.toggleAttribute('data-tap-return',event.detail>0);
+    mascot.focus({preventScroll:true});
+    // 离开弹窗后，先让公园恢复原来的尺寸与动画，再开始这一次休息。
+    if(play)requestAnimationFrame(()=>{if(available())bunnyLife.perform('home-bunny','invite');});
+  }
   const visits={
     gacha:()=>press('open-gacha'),
     timer:()=>press($('open-coach').getClientRects().length?'open-coach':'more-coach'),
-    home:()=>$('mascot-wrap').focus({preventScroll:true}),
+    home,
     closet:()=>press('open-closet'),
     pairs:()=>{press('open-closet');press('open-pairs');},
     garden:()=>section('garden'),
@@ -21,6 +36,9 @@
   function open(){
     if(guide.open||!$('scenery').open)return;
     for(const item of entries)item.open=false;
+    const sit=available();
+    homeButton.dataset.rest=sit?'yes':'no';
+    homeButton.textContent=sit?'陪小兔坐一会儿':'回到小兔身边';
     guide.showModal();
     pages.scrollTop=0;
   }
@@ -46,6 +64,6 @@
     if(!target||!Object.hasOwn(visits,target))return;
     guide.close();
     $('scenery').close();
-    visits[target]();
+    visits[target](e);
   });
 })();

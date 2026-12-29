@@ -174,3 +174,17 @@
 #coach-links[data-extra] #coach-less { grid-column:2; width:46px; display:grid; place-items:center; color:var(--pink-deep); }
 #coach-links[data-extra] #coach-discard { grid-column:3; min-width:82px; justify-self:start; }
 #coach.distance #coach-links[data-extra] button { font-size:14px; }
+
+/* 左上角沿用陪练标题。开练前用系统选择器，计时后恢复普通标题。 */
+.coach-choice { display:contents; }
+#coach[data-phase=idle] .coach-choice { display:flex; align-items:center; position:relative; height:44px; white-space:nowrap; }
+#coach[data-phase=idle] .coach-choice h2::after {
+  content:""; display:block; width:6px; height:6px; border:solid currentColor;
+  border-width:0 2px 2px 0; margin:0 3px 3px 2px; transform:rotate(45deg);
+}
+#coach-pick {
+  position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0;
+  border:0; opacity:0; cursor:pointer; font-size:16px;
+}
+.coach-choice:has(#coach-pick:focus-visible) { outline:2px solid currentColor; outline-offset:2px; border-radius:9px; }
+#coach-heading { white-space:nowrap; }

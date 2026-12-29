@@ -127,7 +127,7 @@
   background:var(--rose-wash); border-radius:13px;
 }
 #find-film svg { width:18px; height:18px; }
-#find-film:not([hidden]) + #find-results h4:first-child {
+#find-film:not([hidden]) + #find-results h3:first-child {
   display:flex; align-items:center; padding-block:0; padding-right:86px; min-height:44px;
 }
 #memory-seek {
@@ -157,4 +157,79 @@
 @media (max-width:360px),(max-height:680px) {
   #memory-seek { height:36px; }
   #memory:has(#memory-seek:not([hidden])) .memory-detail { margin-top:7px; }
+}
+
+/* 邮票册只从放映室打开，前后翻页和换纸色都不改变原来播放的位置。 */
+#memory-post,#post-tone {
+  flex:none; display:inline-flex; gap:4px; align-items:center; justify-content:center;
+  min-width:44px; min-height:44px; padding-inline:4px; color:var(--pink-deep); font-weight:700; font-size:13px;
+}
+#memory-post svg { width:19px; height:19px; }
+#post-box {
+  position:fixed; margin:auto; top:var(--safe-top); bottom:var(--safe-bottom); padding:0 14px 15px;
+  width:min(396px,100vw - 24px); max-width:none; overflow:auto; overscroll-behavior:contain; scrollbar-width:none;
+  max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px);
+  background:linear-gradient(160deg,var(--porcelain),var(--paper) 70%); color:var(--ink-main);
+  border:2px solid var(--rim); border-radius:27px; box-shadow:0 14px 48px #54274833; text-align:center;
+}
+#post-box[open] { animation:modalPop .21s ease-out; }
+#post-box .journal-head { padding:6px 0; gap:5px; }
+#post-title { flex:1; text-align:left; outline:none; font-size:18px; font-weight:800; }
+#post-close { flex:none; height:44px; width:44px; }
+#post-tone i {
+  width:17px; height:17px; border-radius:50%; border:1px solid #97586570;
+  background:linear-gradient(125deg,#eaa2b0 50%,#b8d8f7 50%);
+}
+#post-tone[aria-pressed=true] i { transform:rotate(180deg); }
+#post-frame {
+  position:relative; display:grid; width:min(100%,max(189px,(100dvh - var(--safe-top) - var(--safe-bottom) - 248px)*.8));
+  margin:0 auto; aspect-ratio:4/5; overflow:hidden; border-radius:13px; background:var(--rose-wash);
+  touch-action:pan-y pinch-zoom; box-shadow:0 2px 3px #8134490d,0 5px 16px #5d324018;
+}
+#post-zoom,#post-photo { display:block; width:100%; height:100%; min-height:0; object-fit:contain; }
+#post-zoom { position:absolute; inset:0; border-radius:13px; }
+#post-zoom:focus-visible { outline:3px solid var(--pink-deep); outline-offset:-4px; }
+#post-making,#post-retry { position:relative; display:grid; place-items:center; color:var(--pink-deep); font-size:14px; font-weight:700; }
+#post-flip { display:flex; align-items:center; justify-content:center; gap:5px; margin:4px auto -4px; }
+#post-flip button { width:44px; height:44px; color:var(--ink-sub); display:grid; place-items:center; }
+#post-flip svg { width:17px; height:17px; }
+#post-next svg { transform:rotate(180deg); }
+#post-flip button:disabled { opacity:.34; }
+#post-page { font-weight:700; color:var(--ink-main); min-width:112px; font-size:14px; }
+#post-help,#post-error { color:var(--ink-sub); margin:10px 1px; font-size:13px; line-height:1.55; }
+#post-error { color:var(--pink-deep); }
+#post-error:empty { display:none; }
+#post-save { display:flex; align-items:center; gap:7px; }
+#post-save > * { flex:1; }
+#post-file { display:grid; place-items:center; text-decoration:none; padding:0 9px; }
+#post-file[aria-disabled=true] { opacity:.45; }
+@media(max-width:355px){
+  #memory-title { font-size:15px; }
+  #memory-post { font-size:12px; padding:0 2px; }
+  #memory-post svg { display:none; }
+  #post-box { padding-inline:10px; }
+  #post-title { font-size:16px; }
+  #post-tone { font-size:12px; padding:0; }
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:540px){
+  #post-box[open] { display:grid; width:min(646px,100vw - 55px); padding:10px 14px; grid-template-columns:1fr 1.1fr; align-items:center; column-gap:14px; }
+  #post-box > * { grid-column:2; }
+  #post-frame { grid-column:1; grid-row:1 / 6; width:min(100%,(100dvh - var(--safe-top) - var(--safe-bottom) - 44px)*.8); }
+  #post-title { font-size:16px; }
+  #post-help { margin:7px 0; }
+  #post-box .journal-head { padding:0; }
+}
+@media (prefers-reduced-motion:reduce) { #post-box[open] { animation:none; } }
+#post-box [hidden] { display:none!important; }
+
+#memory-title { text-wrap:balance; font-size:17px; }
+#memory-title span { display:inline-block; white-space:nowrap; }
+@media(max-width:369px) { #memory-title { font-size:15px; } }
+@media(orientation:landscape) and (max-height:540px) and (min-width:540px){
+  #post-box[open] { grid-template-rows:1fr auto auto auto 1fr; }
+  #post-box .journal-head { align-self:end; }
+  #post-save { grid-row:5; align-self:start; margin-top:6px; }
+  #post-flip { grid-row:2; }
+  #post-help { grid-row:3; }
+  #post-error { grid-row:4; margin-block:3px; }
 }

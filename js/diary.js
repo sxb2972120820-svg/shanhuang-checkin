@@ -275,20 +275,32 @@ const rabbitDiary = (() => {
     return next;
   }
 
+  // 月记和年记沿用已有的日期顺序。只保留并列最长的段落，按最近的日期排在前面。
+  function chains(keys,shift){
+    const spans=[];
+    let first=0, best=0;
+    for(let i=0;i<keys.length;i++){
+      if(i+1<keys.length&&shift(keys[i],1)===keys[i+1])continue;
+      const size=i-first+1;
+      if(size>best){spans.length=0;best=size;}
+      if(size===best&&size>=2)spans.push({start:keys[first],end:keys[i]});
+      first=i+1;
+    }
+    return {longest:best,spans:spans.reverse()};
+  }
+
   // 只合计填写过的时长。多项运动同一天也只计一次，跨月时从当前这一页重新计算。
   function summary(keys,records,shift) {
-    let previous, run=0, longest=0, total=0, timed=0;
+    const {longest,spans}=chains(keys,shift);
+    let total=0, timed=0;
     const frequencies = new Map();
     for (const key of keys) {
       const rec = records[key];
-      run = previous && shift(previous,1) === key ? run+1 : 1;
-      longest = Math.max(run,longest);
-      previous = key;
       const elapsed = minutes(rec);
       if (elapsed) { total += elapsed; timed++; }
       for (const id of tags(rec)) frequencies.set(id,(frequencies.get(id)||0)+1);
     }
-    return { count:keys.length, longest, total, timed,
+    return { count:keys.length, longest, spans, total, timed,
       sports:[...frequencies].sort((a,b) => b[1]-a[1]) };
   }
 

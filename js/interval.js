@@ -72,12 +72,15 @@ function rabbitRoutines(controls) {
   const pin=$('coach-pin'), recall=$('coach-recall'), hint=$('coach-hint');
   const keys={down:'shanhuang_down_v1',interval:'shanhuang_interval_v1'};
   const names={down:'倒计时',interval:'分组'};
-  const visited=new Set();
+  const visited=new Map(),typed=new Set(),defaults=new Map();
+  const sport=()=>controls.sport?.()||'';
+  const title=()=>controls.title?.()||'';
+  const place=type=>keys[type]+(sport()?':'+sport():'');
   const asText=(type,v)=>type==='down'?v+' 分钟':v.work+' 秒 / '+v.rest+' 秒 × '+v.rounds+' 组';
   let mode,shown,pressed;
-  function get(type){
+  function get(type,id=place(type)){
     try{
-      const raw=localStorage.getItem(keys[type]);
+      const raw=localStorage.getItem(id);
       if(raw===null)return {raw,value:null};
       const value=JSON.parse(raw);
       if(type==='down' ? Number.isInteger(value)&&value>=1&&value<=1440 :
@@ -91,11 +94,19 @@ function rabbitRoutines(controls) {
   }
   function prepare(type){
     if(!keys[type]){hide();return;}
+    // 每个运动沿用同一枚星星。尚未按过星星的项目可沿用通用时间。
+    // 挑运动时已手填的数字保持不变，另一个方案只在「用回」里预览。
     mode=type;
-    shown=get(type);
-    if(!visited.has(type)){
-      if(shown.value)fill(type,shown.value);
-      visited.add(type);
+    const id=place(type),prior=visited.get(type);
+    shown=get(type,id);
+    if(!defaults.has(type))defaults.set(type,read(false));
+    if(prior!==id){
+      if(!typed.has(type)&&!shown.invalid){
+        const common=id===keys[type]?null:get(type,keys[type]).value;
+        const value=shown.value||common||(prior||id!==keys[type]?defaults.get(type):null);
+        if(value)fill(type,value);
+      }
+      visited.set(type,id);
     }
   }
   function show(){
@@ -106,7 +117,7 @@ function rabbitRoutines(controls) {
     const different=saved&&!match;
     pin.hidden=false;
     pin.setAttribute('aria-pressed',String(match));
-    pin.setAttribute('aria-label',(match?'取消记住':saved?'更新常用':'记住这组')+names[mode]+(value?'，'+asText(mode,value):''));
+    pin.setAttribute('aria-label',(match?'取消记住':saved?'更新常用':'记住这组')+title()+names[mode]+(value?'，'+asText(mode,value):''));
     pin.querySelector('span').textContent=match?'已记住':saved?'更新':'记住';
     recall.hidden=!different;
     hint.hidden=!!different;
@@ -126,17 +137,17 @@ function rabbitRoutines(controls) {
     pressed=null;
     if(event.currentTarget.hidden||!mode||!ready())return;
     const type=mode;
-    const current=get(type);
+    const id=place(type),current=get(type,id);
     if(current.invalid){
       error('暂时读不到常用设置，仍可直接开始计时。');
       return;
     }
-    if(current.raw!==shown.raw||event.detail&&down&&(down.type!==type||down.raw!==current.raw||down.action!==event.currentTarget)){
+    if(current.raw!==shown.raw||event.detail&&down&&(down.place!==id||down.raw!==current.raw||down.action!==event.currentTarget)){
       refresh('常用设置有变化，请核对后再点一次。');
       return;
     }
     if(event.currentTarget===recall){
-      if(current.value)fill(type,current.value);
+      if(current.value){typed.delete(type);fill(type,current.value);}
       error('');
       redraw();
       return;
@@ -145,23 +156,37 @@ function rabbitRoutines(controls) {
     if(!value)return;
     const clear=current.value&&asText(type,current.value)===asText(type,value);
     try{
-      if(clear)localStorage.removeItem(keys[type]);
-      else localStorage.setItem(keys[type],JSON.stringify(value));
+      if(clear)localStorage.removeItem(id);
+      else localStorage.setItem(id,JSON.stringify(value));
+      typed.delete(type);
     }catch{
       error('常用设置未能保存，仍可直接开始计时。');
       return;
     }
     error('');
     refresh();
-    hint.textContent=clear?'已取消记住，本次设置不变。':'下次选「'+names[type]+'」时会用这组设置。';
+    hint.textContent=clear?'已取消记住，本次设置不变。':'下次选「'+title()+names[type]+'」时会用这组设置。';
   }
   for(const action of [pin,recall]){
-    action.addEventListener('pointerdown',()=>{pressed={type:mode,raw:shown?.raw,action};});
+    action.addEventListener('pointerdown',()=>{pressed={place:place(mode),raw:shown?.raw,action};});
     action.addEventListener('pointercancel',()=>{pressed=null;});
     action.addEventListener('click',change);
   }
   window.addEventListener('storage',event=>{
-    if(mode&&(event.key===keys[mode]||event.key===null))refresh();
+    if(mode&&(event.key===place(mode)||event.key===null))refresh();
   });
-  return {prepare,show,hide,started(){visited.clear();hide();}};
+  return {prepare,show,hide,
+    borrowDown(current){
+      if(!defaults.has('down'))defaults.set('down',current||10);
+      const dirty=typed.has('down');
+      typed.add('down');
+      return ()=>{
+        visited.delete('down');
+        if(dirty)typed.add('down');
+        else typed.delete('down');
+      };
+    },
+    changed(){if(mode)typed.add(mode);},
+    started(){visited.clear();typed.clear();hide();}
+  };
 }

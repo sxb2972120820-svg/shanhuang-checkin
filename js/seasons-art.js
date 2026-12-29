@@ -140,7 +140,7 @@ const rabbitSeasonsArt=(()=>{
       for(let i=0;i<4;i++){
         if(!a.alive())return;
         const date=moment(months[i],i),light=parkPainting.lightAt(date);
-        await parkPainting.picture(view,date,{rain:scene==='rain'});
+        await parkPainting.picture(view,date,{rain:scene==='rain',field:scene});
         if(!a.alive())return;
         // 单套和四季混搭共用取景和光线，只更换这一格的小兔与伙伴。
         const shot=series?.[i]||{item,friend};

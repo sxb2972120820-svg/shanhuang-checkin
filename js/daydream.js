@@ -34,12 +34,21 @@ const bunnyDaydream = (() => {
         kind = choices[Math.floor(random() * choices.length)];
         lastQuiet = kind;
       }
-      lastKind = kind;
-      lastOutfit = outfit;
       const speed = .96 + random() * .08;
+      return plan(now,outfit,kind,activity,speed);
+    }
+    let lastInvite;
+    function invite(now,outfit,hour,season,delay){
+      const activity=bunnyRecess.visit(outfit,hour,season,lastInvite?.outfit===outfit?lastInvite.activity:null);
+      lastInvite={outfit,activity};
+      return plan(now,outfit,'recess',activity,1,delay);
+    }
+    function plan(now,outfit,kind,activity,speed,delay=0){
+      lastKind=kind;
+      lastOutfit=outfit;
       // 自然收势后至少空出 45 秒。离屏期间不排队，回来也不补播。
       const longer = kind === 'recess';
-      const finish = now + (longer ? bunnyRecess.duration*1000 : 3300) / speed;
+      const finish = now + delay + (longer ? bunnyRecess.duration*1000 : 3300) / speed;
       nextAllowed = finish + 45000 + random() * 30000;
       // 不增加待机动作的总频率。每次坐完至少隔三分钟，中间保留原来的穿搭小习惯。
       if (longer) nextRest = finish + 180000 + random() * 45000;
@@ -51,7 +60,7 @@ const bunnyDaydream = (() => {
       nextAllowed += ms;
       nextRest += ms;
     }
-    return { postpone, take, get due() { return due; }, defer };
+    return { postpone, take, invite, get due() { return due; }, defer };
   }
 
   // 先看、再动、稍停，再把手放回去。耳尖、袖口和小物各有自己的延迟。

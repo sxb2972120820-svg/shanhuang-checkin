@@ -121,13 +121,8 @@ const rabbitMonths=(()=>{
       if(dialog.open)return;
       context=null;
       counts=null;
-      for(const {button,days}of tiles){
-        button.classList.remove('bloom');
-        button.removeAttribute('aria-label');
-        button.removeAttribute('aria-current');
-        button.removeAttribute('aria-pressed');
-        days.textContent='';
-      }
+      for(const {button}of tiles)button.firstChild.width=button.firstChild.height=1;
+      list.replaceChildren();tiles.length=0;
       years.replaceChildren();
       $('month-total').textContent='';
     });

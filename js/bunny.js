@@ -739,7 +739,7 @@ const bunnyLife = (() => {
       const close = Math.max(between(p.fist, .04, .86), between(p.cradle, .13, .51));
       targets.hello = point(ctx,184+25*Math.sin(angle*RAD),279-25*Math.cos(angle*RAD),s);
       wrist(ctx, 184, 279, angle, rabbit.curl[Math.round(close * 10)]);
-      if (p.flask || p.towel || p.fan) bunnyRecess.hand(ctx,p,angle,targets,s,PAD);
+      if (p.flask || p.towel || p.fan || p.jarDock) bunnyRecess.hand(ctx,p,angle,targets,s,PAD);
       if (p.sprig) rabbitSprig.hand(ctx,p,angle,targets,s,PAD);
       wrist(ctx,184,279,-36,rabbit.cuff);
       if (suit.support) {
@@ -965,6 +965,10 @@ const bunnyLife = (() => {
       ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
       bunnyDaydream.finish(ctx, id, p, targets);
     }
+    if (p.visit) {
+      ctx.setTransform(s,0,0,s,s*PAD,s*PAD);
+      bunnyRecess.visitor(ctx,p,targets.hello);
+    }
     if (p.mist) {
       ctx.setTransform(s, 0, 0, s, s * PAD, s * PAD);
       bunnyRecess.mist(ctx,p,targets);
@@ -987,6 +991,8 @@ const bunnyLife = (() => {
       leftStep: 0, rightStep: 0, leftToe: 0, rightToe: 0, leftKnee: 0, rightKnee: 0,
       recess: 0, stool: 0, seat: 0, press: 0, lap: 0, hangL: 0, hangR: 0,
       kickL: 0, kickR: 0, flask: 0, towel: 0, drink: 0, wipe: 0,
+      jar: 0, jarDock: 0, jarKind: 0, jarGlow: 0, jarTilt: 0, jarDrift: 0,
+      visit: 0, visitingLeaf: 0, visitAge: 0, departure: 0,
       fan: 0, spin: 0, wind: 0, fanTilt: 0, mist: 0, purse: 0,
       day: 0, lookX: 0, lookY: 0, elbow: 0, front: 0, fist: 0, crown: 0, hem: 0,
       flap: 0, pearl: 0, dab: 0, wheel: 0, toyY: 0, heart: 0, foldWing: 0,
@@ -1305,6 +1311,22 @@ const bunnyLife = (() => {
     if(starting&&['done','special','weight','duet'].includes(kind))return null;
     return actor;
   }
+  function invite(){
+    const actor=canNuzzle();
+    if(!actor||!actor.root.closest('#mascot-wrap')?.classList.contains('is-done')||
+       trainerLink?.dataset.phase==='running'||fingers.size>1||reduced.matches)return false;
+    // 长按不打断庆祝、换装彩蛋或正在进行的休息，也不排队补播。
+    if(['recess','done','special','weight','duet'].includes(actor.cue?.kind))return true;
+    const now=performance.now();
+    const from=actor.cue&&now-actor.last<250?motion(actor,now):null;
+    if(from?.recess)return true;
+    const wait=from?((from.day||from.active) ? .54 : .18):0;
+    const cue=quiet.invite(now,actor.item.id,new Date().getHours(),document.documentElement.dataset.season,wait*1000);
+    nuzzle.reset();
+    actor.cue={...cue,from,wait};
+    wake();
+    return true;
+  }
   const nuzzle=bunnyNuzzle.bind(document.getElementById('mascot-wrap'),document.getElementById('home-bunny'),
     (x,y)=>{
       const actor=canNuzzle();
@@ -1329,7 +1351,7 @@ const bunnyLife = (() => {
       actor.nextPractice=now+26000+Math.random()*13000;
       wake();
       return true;
-    });
+    },invite);
   function pauseIdle(cause) {
     if(resting){clearTimeout(resting);resting=0;}
     if(frame){cancelAnimationFrame(frame);frame=0;}
@@ -1373,7 +1395,7 @@ const bunnyLife = (() => {
     const elapsed = Math.max(0, (now - start) / 1000) * (actor.cue.speed || 1);
     const t = Math.max(0, elapsed - (actor.cue.wait || 0));
     const delta = gesture(kind, side, t, outfit, activity);
-    if (kind === 'recess') {
+    if (kind === 'recess' && (!from || elapsed>=actor.cue.wait)) {
       if (noticed !== undefined) bunnyRecess.notice(delta, (now - noticed)/1000);
       const playmate=actor.cue.partner;
       if(playmate)bunnyDuet.seated(delta,playmate.id,(now-playmate.at)/1000);
@@ -1403,6 +1425,7 @@ const bunnyLife = (() => {
   }
 
   function perform(id, kind, side = 1, activity, at) {
+    if(kind==='invite')return id==='home-bunny'&&invite();
     const actor = actors.get(id);
     if (!actor || still) return;
     if(id==='home-bunny')nuzzle.reset();
@@ -1420,7 +1443,7 @@ const bunnyLife = (() => {
       if(cue?.kind==='done'&&now-cue.start<1100)return;
     }
     if (cue?.kind === 'recess' && ['pet','belly','ear','shy','hello'].includes(kind)) {
-      const age = (now - cue.start) * cue.speed / 1000;
+      const age = (now - cue.start) * (cue.speed || 1) / 1000;
       if (age < bunnyRecess.duration - 1.88) {
         if (cue.noticed === undefined || now - cue.noticed > 1250) cue.noticed = now;
         wake();
@@ -1429,7 +1452,7 @@ const bunnyLife = (() => {
     }
     if (cue?.idle && ['daydream','scratch','doze','crown'].includes(cue.kind)
         && ['pet','belly','ear','shy'].includes(kind)) {
-      const age = (now - cue.start) * cue.speed;
+      const age = (now - cue.start) * (cue.speed || 1);
       if (age > 250 && age < 2800) kind = 'caught';
     }
     if (kind === 'show' && outfit === 'cloud') kind = 'sleep';
@@ -1487,6 +1510,50 @@ const bunnyLife = (() => {
     return actor.root.id==='home-bunny'?76:61;
   }
 
+  // 单独一帧被系统占用时，先保留支撑腿的位置。连续慢帧仍按节奏往前走，
+  // 避免每隔两三百毫秒只走 32 毫秒。新动作不承担按下之前的等待。
+  function advanceRest(cue,gap,now) {
+    const age=Math.max(0,now-cue.start);
+    const actual=Math.min(age,gap);
+    if(actual<=165)return 0;
+    const again=now-gap-(cue.slowAt??-Infinity)<620;
+    const step=actual>1150?42:again?158:actual>380?64:Math.round(165-(actual-165)*.46);
+    const skipped=actual-step;
+    cue.slowAt=now;
+    cue.start+=skipped;
+    if(cue.noticed!==undefined)cue.noticed+=Math.min(skipped,Math.max(0,now-cue.noticed));
+    if(cue.partner)cue.partner.at+=Math.min(skipped,Math.max(0,now-cue.partner.at));
+    return skipped;
+  }
+
+  // 首页连续慢帧时只省掉超出显示分辨率的采样。保持画布的 CSS 尺寸和触点坐标，
+  // 在闲下来后恢复。试衣放大、照相馆和导出的图始终沿用原来的精度。
+  function tuneHome(actor,gap,now) {
+    if(actor.root.id!=='home-bunny')return;
+    const surface=actor.ctx.canvas;
+    const slow=gap>108&&gap<1200;
+    let next=surface.width;
+    if(actor.recover){
+      if(slow)actor.recover=now+11500;
+      if(now<actor.recover||actor.cue||nuzzle.moving)return;
+      next=actor.resolution;
+      actor.recover=0;
+    }else{
+      actor.strain=slow&&actor.cue?(actor.strain||0)+1:Math.max(0,(actor.strain||0)-.55);
+      if(actor.strain<5)return;
+      actor.strain=0;
+      const width=surface.getBoundingClientRect().width;
+      if(!width)return;
+      next=Math.max(432,Math.ceil(width*devicePixelRatio));
+      if(next>actor.resolution*.91)return;
+      actor.recover=now+11500;
+    }
+    if(next!==surface.width){
+      surface.width=surface.height=next;
+      actor.last=-Infinity;
+    }
+  }
+
   // 手机熄屏、切后台或弹出扭蛋机时停止待机绘制。只运行看得见的一只。
   function tick(now) {
     frame = 0;
@@ -1497,10 +1564,7 @@ const bunnyLife = (() => {
     // 前台偶尔掉帧时延续之前的支撑姿势。熄屏、切后台仍走 pauseIdle。
     const gap = lastFrame ? now - lastFrame : 0;
     if (gap > 165 && gap < 3600 && actor.cue?.kind === 'recess' && !actor.cue.interval) {
-      const skipped = gap - 32;
-      actor.cue.start += skipped;
-      if (actor.cue.noticed !== undefined) actor.cue.noticed += Math.min(skipped, now - actor.cue.noticed);
-      quiet.defer(skipped);
+      quiet.defer(advanceRest(actor.cue,gap,now));
     } else if (gap > 1600) pauseIdle('gap');
     lastFrame = now;
     if (training?.open || !boutique.open && trainerLink?.dataset.phase==='running') {
@@ -1522,8 +1586,10 @@ const bunnyLife = (() => {
       if (!actor.cue && now>=actor.nextPractice && trainerLink?.dataset.phase==='running' && trainerLink.dataset.step!=='rest' &&
           (!segment||segment.left>5400) && !fingers.size && !isEditing()) {
         const i=actor.practiceCount++;
-        const kind=['step','warmup','reach'][i%3];
-        actor.cue={kind,side:i%2?1:-1,start:now,outfit:actor.item.id,idle:true};
+        // 只在打开的陪练里，偶尔跟练选好的项目。沿用原有间隔。
+        const activity=training?.open&&i%3===1&&trainerLink.dataset.step!=='ready'?rabbitCoach.sport:'';
+        const kind=activity?'done':['step','warmup','reach'][i%3];
+        actor.cue={kind,activity,side:i%2?1:-1,start:now,outfit:actor.item.id,idle:true};
         actor.nextPractice=now+29000+Math.random()*14000;
       }
     } else if (now >= quiet.due && !actor.cue) {
@@ -1536,6 +1602,7 @@ const bunnyLife = (() => {
       }
     }
     const time = (now - actor.start) / 1000;
+    tuneHome(actor,gap,now);
     const interval=cadence(actor,time);
     if(now-actor.last>=interval-(interval>32?9:0))display(actor,now);
     wake(interval-(now-actor.last));
@@ -1579,7 +1646,7 @@ const bunnyLife = (() => {
     if (!ctx) return null;
     root.appendChild(layer);
     const actor = {
-      root, ctx, visible: !observer, last: 0, ready: false, targets: {},
+      root, ctx, resolution, visible: !observer, last: 0, ready: false, targets: {},
       start: performance.now(), rhythm: { blink: 2.47, flick: 4.3, stretch: 9.4, side: -1 }
     };
     actor.practiceCount=0;

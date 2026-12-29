@@ -16,6 +16,29 @@ const rabbitCoach=(()=>{
   const editor=rabbitDiary.editor('coach-exercise');
   const goals=[...$('coach-presets').querySelectorAll('button')];
   const custom=$('coach-custom');
+  // 开练前可以选一项。选项只随这次计时保留，记入日记前仍可重新勾选。
+  const pick=$('coach-pick');
+  const sportOf=id=>typeof id==='string'&&Object.hasOwn(rabbitDiary.kinds,id)?id:'';
+  let planned='';
+  for(const [id,[label]] of Object.entries(rabbitDiary.kinds))pick.add(new Option(label,id));
+  function showSport(idle,active){
+    const sport=idle?planned:active?sportOf(session?.sport):'';
+    if(!idle)planned='';
+    pick.hidden=!idle;
+    if(pick.value!==sport)pick.value=sport;
+    set('coach-heading',!sport?'小兔陪练':sport==='other'?'其他运动':rabbitDiary.kinds[sport][0]+'陪练');
+  }
+  pick.onchange=()=>{
+    if(!dialog.open||pick.hidden||state().phase!=='idle'||!check())return;
+    planned=sportOf(pick.value);
+    showSport(true,false);
+    error('');focusSetup();
+  };
+  function firstStep(fallback){
+    const id=sportOf(session?.sport);
+    if(id&&(!session.interval||session.interval.work>=4))app.move('done',id);
+    else app.move(fallback);
+  }
   let app,session=null,raw=null,blocked='',timer=0,mode='up',selected=10;
   let review,carried,resetting=false,segment=null;
   const drafts=new Map();
@@ -150,6 +173,7 @@ const rabbitCoach=(()=>{
   }
   const routines=rabbitRoutines({
     read:configuration,error,redraw:focusSetup,
+    sport:()=>planned,title:()=>planned?rabbitDiary.kinds[planned][0]:'',
     ready:()=>dialog.open&&state().phase==='idle'&&check(),
     fill(type,value){
       if(type==='down'){
@@ -193,13 +217,16 @@ const rabbitCoach=(()=>{
     const t=now()+lead;
     const next={v:1,id:t.toString(36)+'_'+Math.random().toString(36).slice(2,11),
       day:app.formatDateKey(new Date(t)),start:t,since:t,base:0,goal:goal*minute,end:0};
+    if(planned)next.sport=planned;
     if(lead)next.lead=lead;
     if(group)Object.assign(next,{v:2,interval:group,goal:intervals.total(group)});
     if(!store(next))return;
+    if(borrowed){putBack();$('journal').close();}
     routines.started();
     forgetReview();
     paint();
-    app.move('warmup');
+    if(lead)app.move('warmup');
+    else firstStep('warmup');
   }
 
   function startNow(){
@@ -211,7 +238,7 @@ const rabbitCoach=(()=>{
     if(!store(next))return;
     cues.startNow?.(before,raw);
     paint();
-    app.move('step');
+    firstStep('step');
   }
   // 时钟沿用原来的分组坐标。提前开练只移到这一段休息的终点，
   // 未等完的毫秒另记，结算用时和休息时都要扣除，运动总量保持不变。
@@ -364,6 +391,9 @@ const rabbitCoach=(()=>{
       values.note=draft.note;
       values.sports=draft.fields.sports;
       values.minutes=(draft.fields.minutes||0)+added-draft.elapsed;
+    } else {
+      const sport=sportOf(session.sport);
+      if(sport)values.sports=[...new Set([...rabbitDiary.tags(values),sport])];
     }
     editor.reset(values);
     editor.offer(date,app.earlier(date),true);
@@ -455,7 +485,7 @@ const rabbitCoach=(()=>{
     }
     if(dialog.open&&(dialog.dataset.step==='ready')!==!!info.ready){
       paint();
-      if(!info.ready&&info.ms<1000&&!document.hidden)app.move('step');
+      if(!info.ready&&info.ms<1000&&!document.hidden)firstStep('step');
       return;
     }
     linkStatus(info);
@@ -479,7 +509,8 @@ const rabbitCoach=(()=>{
     }
     distance.sync(info,session?.id,resetting);
     const failed=!!blocked;
-    if(!idle)routines.hide();
+    showSport(idle,running||paused);
+    if(!idle){putBack();routines.hide();}
     $('coach-modes').hidden=!idle;
     $('coach-presets').hidden=!idle||mode!=='down';
     $('coach-state').hidden=idle;
@@ -533,8 +564,39 @@ const rabbitCoach=(()=>{
     if(c.width!==960)c.width=c.height=960;
     parkPainting.mirror(c);
   }
+  // 只借用日记上的分钟。关掉预览时还回原本填的数字，按下开始才建立今天的计时。
+  let borrowed=null;
+  function putBack(){
+    if(!borrowed)return;
+    const prior=borrowed;
+    borrowed=null;
+    mode=prior.mode;
+    selected=prior.selected;
+    custom.value=prior.text;
+    if(prior.invalid)custom.setAttribute('aria-invalid','true');
+    else custom.removeAttribute('aria-invalid');
+    prior.release();
+  }
+  function fromDay(minutes,sport){
+    if(dialog.open||!$('journal').open||!Number.isInteger(minutes)||minutes<1||minutes>1440)return;
+    open();
+    // 原来的计时优先，包括准备、暂停和待确认。即使是另一页刚开始的也先接着用。
+    if(state().phase!=='idle'){
+      $('journal').close();
+      return;
+    }
+    borrowed={mode,selected,text:custom.value,invalid:custom.getAttribute('aria-invalid')==='true',
+      release:routines.borrowDown(selected)};
+    planned=sportOf(sport);
+    mode='down';
+    selected=minutes;
+    custom.value=goals.some(el=>Number(el.dataset.goal)===minutes)?'':String(minutes);
+    custom.removeAttribute('aria-invalid');
+    paint();
+  }
   function open(){
     if(dialog.open)return;
+    putBack();
     app.hideToast();
     const before=raw;
     load();
@@ -583,7 +645,9 @@ const rabbitCoach=(()=>{
     $('coach-close').onclick=()=>dialog.close();
     dialog.addEventListener('close',()=>{
       if(dialog.open)return;
+      putBack();
       requested=stopping=leaving=null;
+      planned='';
       resetting=false;
       $('coach-park').width=$('coach-park').height=1;
     });
@@ -596,7 +660,7 @@ const rabbitCoach=(()=>{
       if(resetting){e.preventDefault();resetting=false;paint();}
     });
     $('coach-bunny').addEventListener('click',app.pet);
-    intervals.bind(()=>{error('');focusSetup();});
+    intervals.bind(()=>{routines.changed();error('');focusSetup();});
     for(const name of ['up','down','interval'])$('count-'+name).onclick=()=>{
       mode=name;
       custom.removeAttribute('aria-invalid');
@@ -605,6 +669,7 @@ const rabbitCoach=(()=>{
       focusSetup();
     };
     for(const button of goals)button.onclick=()=>{
+      routines.changed();
       selected=Number(button.dataset.goal);
       custom.value='';
       custom.removeAttribute('aria-invalid');
@@ -612,6 +677,7 @@ const rabbitCoach=(()=>{
       focusSetup();
     };
     custom.oninput=()=>{
+      routines.changed();
       const value=custom.value.normalize('NFKC').trim();
       selected=/^\d{1,4}$/.test(value)&&Number(value)<=1440?Number(value):0;
       custom.removeAttribute('aria-invalid');
@@ -707,5 +773,5 @@ const rabbitCoach=(()=>{
     new MutationObserver(copyScene).observe($('park-view'),{attributes:true,attributeFilter:['data-season']});
     update();
   }
-  return {bind,get segment(){return segment;}};
+  return {bind,fromDay,get segment(){return segment;},get sport(){return sportOf(session?.sport);}};
 })();

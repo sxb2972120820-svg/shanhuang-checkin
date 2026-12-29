@@ -188,27 +188,41 @@ const rabbitSky=(()=>{
     }
     c.restore();
   }
+  const country=rabbitLandscape({ramp,path,oval,glow,glint,mist});
   function paint(c,scene,light,floating=false,ground=true){
     c.save();
     c.lineCap=c.lineJoin='round';
+    if(land(scene))country[scene].still(c,light,floating);
     if(scene==='rain')rainbow(c,light,ground);
     if(scene==='balloon')clouds(c,light,floating);
     if(scene==='stars')wishes(c,light);
     c.restore();
   }
-  function fillFloat(canvas,night){
-    if(canvas.width!==box.w*3){
-      canvas.width=box.w*3;canvas.height=box.h*3;
+  function land(scene){return scene==='mill'||scene==='lake';}
+  function bounds(scene){
+    return scene==='balloon'?box:land(scene)?country[scene].box:null;
+  }
+  function fillFloat(canvas,light,scene){
+    const spot=bounds(scene);
+    if(!spot)return false;
+    const {x,y,w,h}=spot;
+    if(canvas.width!==w*3||canvas.height!==h*3||canvas.dataset.layer!==scene){
+      canvas.width=w*3;canvas.height=h*3;
       const style=canvas.style;
-      style.left=box.x/4+'%';style.top=box.y/4+'%';
-      style.width=box.w/4+'%';style.height=box.h/4+'%';
+      style.left=x/4+'%';style.top=y/4+'%';
+      style.width=w/4+'%';style.height=h/4+'%';
+      canvas.dataset.layer=scene;
     }
     const c=canvas.getContext('2d');
     if(!c)return false;
-    c.setTransform(3,0,0,3,-box.x*3,-box.y*3);
-    c.clearRect(box.x,box.y,box.w,box.h);
-    floatLayer(c,night);
+    c.setTransform(3,0,0,3,-x*3,-y*3);
+    c.clearRect(x,y,w,h);
+    c.save();
+    c.lineJoin=c.lineCap='round';
+    if(land(scene))country[scene].move(c,light);
+    else floatLayer(c,light.night);
+    c.restore();
     return true;
   }
-  return {paint,fillFloat,box};
+  return {paint,fillFloat,box,bounds,land};
 })();

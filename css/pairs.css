@@ -123,3 +123,35 @@
   .pair-card-label.alternative { font-size:11px; gap:1px; }
   .pair-card-label canvas { width:13px; flex-basis:13px; }
 }
+
+/* 试搭与原有搭配册共用照片区。只有预览时才显示两项选择。 */
+#pair-style {
+  display:flex; align-items:center; justify-content:center; gap:3px; min-height:44px;
+  font-size:13px; padding:0 4px; color:var(--ink-sub); font-weight:650; border-radius:14px;
+}
+#pair-style svg { width:22px; height:22px; stroke:currentColor; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; }
+#pair-style:active { background:var(--rose-wash); }
+#pairs .journal-head { gap:4px; white-space:nowrap; }
+#pairs .journal-head button { flex:none; min-width:44px; min-height:44px; }
+#pair-actions { display:grid; grid-template-columns:1fr 1.6fr; gap:9px; margin-top:13px; }
+#pair-actions button { padding:0 5px; min-height:44px; font-size:14px; font-weight:650; border-radius:16px; }
+#pair-cancel { color:var(--ink-main); background:var(--mild); box-shadow:inset 0 0 0 1px var(--line); }
+#pairs[data-fitting] #pair-apply:disabled { background:var(--rose-wash); box-shadow:none; color:var(--ink-sub); text-shadow:none; }
+#pairs[data-fitting] .pair-tags button { opacity:1; background:var(--mild); box-shadow:none; cursor:default; }
+#pairs[data-fitting] .pair-tags button::after { display:none; }
+#pairs[data-fitting] .pair-bar { text-align:center; justify-content:center; font-size:12px; line-height:1.6; }
+#pairs[data-fitting] .pair-card-picture { background-color:var(--sheet); }
+@media(max-width:363px){
+  #pairs .journal-head { padding-inline:7px 3px; gap:2px; }
+  #pair-title { font-size:16px; }
+  #pair-style,#pairs #pair-shot { padding-inline:4px; gap:2px; }
+  #pair-style svg { width:18px; }
+}
+@media(max-width:327px){
+  #pair-title { padding-left:2px; }
+  #pairs #pair-shot { min-width:44px; justify-content:center; }
+  #pairs #pair-shot svg { display:none; }
+}
+@media(orientation:landscape) and (max-height:510px) and (min-width:610px) {
+  #pair-actions { margin-top:8px; }
+}

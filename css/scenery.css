@@ -69,9 +69,13 @@ html[data-quiet] #mascot-stage .speech-bubble { visibility:hidden; }
   #open-scenery { gap:3px; font-size:12px; }
   #open-scenery svg { width:18px; }
 }
-@media(max-height:490px) and (min-width:570px) {
-  #scenery { width:min(620px,calc(100vw - 95px)); }
-  .scenery-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+@media(max-height:490px) and (min-width:546px) {
+  #scenery { width:min(720px,calc(100vw - 40px - env(safe-area-inset-left) - env(safe-area-inset-right))); }
+  .scenery-grid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; }
+  .scenery-grid span { font-size:12px; line-height:30px; }
+  .scenery-grid button { border-radius:14px; }
+  .scenery-grid [aria-pressed=true]::before { top:2px;right:2px;transform:scale(.76); }
+  .scenery-grid [aria-pressed=true]::after { top:9px;right:8px; }
   .scenery-switches { display:flex; gap:19px; }
   .scenery-switches button + button { border:0; }
 }
@@ -118,3 +122,28 @@ html[data-scenery=balloon] .boutique .glint.one,html[data-scenery=stars] .boutiq
   contain:strict; width:1px; height:1px;
 }
 @media(prefers-reduced-motion:reduce){ #motion-watch { width:2px; } }
+
+/* 风叶沿同一根轴慢慢转，船身只随水面起伏。沿用原公园离屏和减少动态效果的规则。 */
+#park-float[data-layer=mill] {
+  animation-name:meadowTurn; animation-duration:41s; animation-timing-function:linear;
+  transform-origin:50% 50%;
+}
+#park-float[data-layer=lake] {
+  animation-name:lakeFloat; animation-duration:15s; transform-origin:50% 80%;
+}
+@keyframes meadowTurn { to {transform:rotate(360deg);} }
+@keyframes lakeFloat {
+  0%,100% { transform:translate(0,0) rotate(0); }
+  26% { transform:translate(-1px,-.82px) rotate(-.93deg); }
+  54% { transform:translate(-2.15px,0) rotate(.56deg); }
+  78% { transform:translate(-1.25px,-.51px) rotate(-.37deg); }
+}
+@media(max-height:770px) and (max-width:545px) {
+  .scenery-grid canvas { max-height:clamp(53px,13dvh,91px); object-fit:cover; object-position:50% 54%; }
+  .scenery-grid { gap:8px; }
+}
+@media(max-height:590px) and (max-width:545px) {
+  .scenery-grid span { font-size:13px; line-height:27px; }
+  .scenery-grid canvas { max-height:clamp(49px,11dvh,65px); }
+  .scenery-switches { margin-top:8px; }
+}

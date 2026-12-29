@@ -19,29 +19,30 @@
   <link rel="manifest" href="./manifest.json">
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
-  <script src="./js/park.js?v=63"></script>
-  <link rel="stylesheet" href="./css/style.css?v=63">
-  <link rel="stylesheet" href="./css/park.css?v=63">
-  <link rel="stylesheet" href="./css/journal.css?v=63">
-  <link rel="stylesheet" href="./css/closet.css?v=63">
-  <link rel="stylesheet" href="./css/pairs.css?v=63">
-  <link rel="stylesheet" href="./css/garden.css?v=63">
-  <link rel="stylesheet" href="./css/coach.css?v=63">
-  <link rel="stylesheet" href="./css/backup.css?v=63">
-  <link rel="stylesheet" href="./css/studio.css?v=63">
-  <link rel="stylesheet" href="./css/friends.css?v=63">
-  <link rel="stylesheet" href="./css/offline.css?v=63">
-  <link rel="stylesheet" href="./css/lookup.css?v=63">
-  <link rel="stylesheet" href="./css/week.css?v=63">
-  <link rel="stylesheet" href="./css/interval.css?v=63">
-  <link rel="stylesheet" href="./css/scenery.css?v=63">
-  <link rel="stylesheet" href="./css/guide.css?v=63">
-  <link rel="stylesheet" href="./css/stamps.css?v=63">
-  <link rel="stylesheet" href="./css/months.css?v=63">
-  <link rel="stylesheet" href="./css/memory.css?v=63">
-  <link rel="stylesheet" href="./css/distance.css?v=63">
-  <link rel="stylesheet" href="./css/moonlight.css?v=63">
-  <link rel="stylesheet" href="./css/crowns.css?v=63">
+  <script src="./js/park.js?v=88"></script>
+  <link rel="stylesheet" href="./css/style.css?v=88">
+  <link rel="stylesheet" href="./css/park.css?v=88">
+  <link rel="stylesheet" href="./css/journal.css?v=88">
+  <link rel="stylesheet" href="./css/closet.css?v=88">
+  <link rel="stylesheet" href="./css/pairs.css?v=88">
+  <link rel="stylesheet" href="./css/garden.css?v=88">
+  <link rel="stylesheet" href="./css/coach.css?v=88">
+  <link rel="stylesheet" href="./css/backup.css?v=88">
+  <link rel="stylesheet" href="./css/studio.css?v=88">
+  <link rel="stylesheet" href="./css/friends.css?v=88">
+  <link rel="stylesheet" href="./css/offline.css?v=88">
+  <link rel="stylesheet" href="./css/lookup.css?v=88">
+  <link rel="stylesheet" href="./css/week.css?v=88">
+  <link rel="stylesheet" href="./css/interval.css?v=88">
+  <link rel="stylesheet" href="./css/scenery.css?v=88">
+  <link rel="stylesheet" href="./css/guide.css?v=88">
+  <link rel="stylesheet" href="./css/stamps.css?v=88">
+  <link rel="stylesheet" href="./css/months.css?v=88">
+  <link rel="stylesheet" href="./css/memory.css?v=88">
+  <link rel="stylesheet" href="./css/distance.css?v=88">
+  <link rel="stylesheet" href="./css/moonlight.css?v=88">
+  <link rel="stylesheet" href="./css/crowns.css?v=88">
+  <link rel="stylesheet" href="./css/vases.css?v=88">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -167,7 +168,7 @@
               <strong>扭蛋</strong>
               <span id="gacha-count"></span>
             </button>
-            <button type="button" class="mascot-wrap" id="mascot-wrap" aria-keyshortcuts="ArrowLeft ArrowRight" aria-label="摸摸小兔" aria-description="轻点手里的小物，看这套衣服的专属动作。轻轻横摸额头、点耳朵，或和小兔击掌。">
+            <button type="button" class="mascot-wrap" id="mascot-wrap" aria-keyshortcuts="ArrowLeft ArrowRight" aria-label="摸摸小兔" aria-description="轻点手里的小物，看这套衣服的专属动作。轻轻横摸额头、点耳朵，或和小兔击掌。打卡后按住额头半秒再松手，或按向下键，陪小兔坐一会儿。">
               <svg class="glint one" aria-hidden="true"><use href="#shine"/></svg>
               <svg class="glint two" aria-hidden="true"><use href="#shine"/></svg>
               <svg class="glint three" aria-hidden="true"><use href="#heart"/></svg>
@@ -281,6 +282,26 @@
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
   <!-- 补打卡极简小弹窗 -->
+  <dialog id="vase-box" aria-labelledby="vase-title" aria-describedby="vase-tip">
+    <header>
+      <h2 tabindex="-1" autofocus id="vase-title">小兔的花瓶架</h2>
+      <span id="vase-total"></span>
+      <button type="button" id="vase-close" aria-label="收起花瓶架">×</button>
+    </header>
+    <div id="vase-try">
+      <canvas width="640" height="520" id="vase-sample" role="img" aria-label="试插当月的花"></canvas>
+      <div class="pot-caption">
+        <span id="vase-season"></span>
+        <strong id="vase-name" role="status"></strong>
+        <span id="vase-tint"></span>
+      </div>
+    </div>
+    <div id="vase-grid" role="group" aria-label="试换花瓶"></div>
+    <p id="vase-tip"></p>
+    <p id="vase-error" role="alert"></p>
+    <button type="button" id="vase-use" class="jelly-btn">换这只</button>
+  </dialog>
+
   <dialog id="crown-box" aria-labelledby="crown-title" aria-describedby="crown-tip">
     <header>
       <h2 id="crown-title" tabindex="-1" autofocus>小兔的皇冠盒</h2>
@@ -348,6 +369,8 @@
       <button type="button" aria-pressed="false" data-scene="rain"><canvas width="1" height="1" aria-hidden="true"></canvas><span>彩虹细雨</span></button>
       <button type="button" aria-pressed="false" data-scene="balloon"><canvas width="1" height="1" aria-hidden="true"></canvas><span>云朵热气球</span></button>
       <button type="button" aria-pressed="false" data-scene="stars"><canvas width="1" height="1" aria-hidden="true"></canvas><span>星星灯</span></button>
+      <button type="button" aria-pressed="false" data-scene="mill"><canvas width="1" height="1" aria-hidden="true"></canvas><span>风车花田</span></button>
+      <button type="button" aria-pressed="false" data-scene="lake"><canvas width="1" height="1" aria-hidden="true"></canvas><span>湖畔白帆</span></button>
     </div>
     <div class="scenery-switches">
       <button type="button" role="switch" id="hide-hello" aria-checked="false"><span>隐藏小兔问候</span><i aria-hidden="true"></i></button>
@@ -375,8 +398,8 @@
       <details id="guide-time" name="bunny-guide">
         <summary><span aria-hidden="true"><svg><use href="#bunny-time"/></svg></span>陪练与休息</summary>
         <div class="guide-entry">
-          <p>点小闹钟选正计时、倒计时或分组。想先放好手机，可以点「5 秒后开始」。</p>
-          <p>分组只算运动时间。组间休息设为 5 秒以上时，能点「跳过休息」提前开练。结束后点确认才会记入手帐。</p>
+          <p>点小闹钟选计时方式。左上角能选运动，点星星记住它的倒计时或分组。翻开日记点分钟数，也能再练一次。</p>
+          <p>可选「5 秒后开始」。分组只算运动时间，休息设为 5 秒以上可以跳过。暂停后能加时，结束后确认才写入手帐。</p>
           <div class="guide-links">
             <button type="button" data-visit="timer" aria-haspopup="dialog">打开陪练</button>
           </div>
@@ -386,7 +409,7 @@
         <summary><span aria-hidden="true"><i class="guide-rabbit"></i></span>摸摸小兔</summary>
         <div class="guide-entry">
           <p>在额头上轻轻左右摸，或者点举起的小爪击掌。换好衣服后，点手里的小物，还有这套衣服的专属动作。</p>
-          <p>打卡后让小兔自己待一会儿，偶尔会坐下来晃晃脚。开启减少动态效果时，它会安静地待着。</p>
+          <p>打卡后小兔偶尔会坐下晃脚。按住额头半秒再松手，白天能看到当季的小动作，夜里会提灯。开启减弱动态效果时，小兔安静待着。</p>
           <div class="guide-links">
             <button type="button" data-visit="home">回到小兔身边</button>
           </div>
@@ -396,7 +419,7 @@
         <summary><span aria-hidden="true"><svg><use href="#guide-hanger"/></svg></span>喜欢的搭配</summary>
         <div class="guide-entry">
           <p>点「换装」试衣、换色。衣服旁的小爱心只收藏这件衣服。</p>
-          <p>想留下整套造型，去「搭配册」选好皇冠和伙伴，点「收好这身搭配」。以后点那张小卡，就能一套换回来。</p>
+          <p>搭配册里点「帮我搭」试穿三身。试搭也能拍照，点「穿上这身」才更换。想留下整套造型，点「收好这身搭配」。</p>
           <div class="guide-links">
             <button type="button" data-visit="closet" aria-haspopup="dialog">去衣橱</button>
             <button type="button" data-visit="pairs" aria-haspopup="dialog">看搭配册</button>
@@ -406,7 +429,7 @@
       <details id="guide-flower" name="bunny-guide">
         <summary><span aria-hidden="true"><svg><use href="#icon-guide-bloom"/></svg></span>花园与伙伴</summary>
         <div class="guide-entry">
-          <p>点小兔脚边的花圃，打过卡的月份可以「送一枝」。在花园里点「换伙伴」，就能邀请小动物一起出门。</p>
+          <p>点小兔脚边的花圃，打过卡的月份可以「送一枝」。点照片左上角换花瓶，点下面的「换伙伴」邀请小动物出门。</p>
           <p>集齐衣服后，继续扭蛋能遇见新伙伴。想单独看小兔，也可以选「只要小兔」。</p>
           <div class="guide-links">
             <button type="button" data-visit="garden" aria-haspopup="dialog">去花园</button>
@@ -416,8 +439,8 @@
       <details id="guide-diary" name="bunny-guide">
         <summary><span aria-hidden="true"><svg><use href="#icon-notebook"/></svg></span>手帐与书签</summary>
         <div class="guide-entry">
-          <p>点首页顶部的天数看手帐。翻到喜欢的日子，点照片左上角的小书签。「查找」可以按运动、伙伴或书签找回来。</p>
-          <p>想给自己定个小目标，可以在一周小花圃里选天数或分钟。</p>
+          <p>点首页顶部的天数看手帐。翻到喜欢的日子，点照片左上角的小书签。「查找」可以按运动、伙伴或书签找回来。点「全部时间」选「小兔足迹」，就能回看第一次和第 7 天、第 30 天等留影。</p>
+          <p>月记和年记点「最长连续」可以回看那几天。在放映室点「拼邮票」能做留影拼图。想定小目标可以去一周小花圃。</p>
           <div class="guide-links">
             <button type="button" data-visit="find" aria-haspopup="dialog">查找日记</button>
             <button type="button" data-visit="week" aria-haspopup="dialog">一周小花圃</button>
@@ -427,8 +450,8 @@
       <details id="guide-camera" name="bunny-guide">
         <summary><span aria-hidden="true"><svg viewBox="0 0 24 24" stroke="#a0585e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 6h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2Z" fill="#ffa4b1"/><circle cx="12" cy="13" r="4.2" fill="#fff9ec"/><circle cx="12" cy="13" r="2.3" stroke="none" fill="#9dafe2"/><path d="M17.8 9.3h1"/></svg></span>壁纸与贴纸</summary>
         <div class="guide-entry">
-          <p>手帐里点「拍照」，试试四季拍贴和花房壁纸。收好两套搭配后，还能在「四季」里点「混搭」。试穿不会换掉身上的衣服。</p>
-          <p>从写了运动的日记进入「拍照 → 贴纸」，可以把当时的小动作做成动图。图片里不会写上备注。</p>
+          <p>手帐里点「拍照」，试试四季拍贴。花房和月历都能切成锁屏壁纸。收好两套搭配后，还能在「四季」里点「混搭」。试穿不会换掉身上的衣服。</p>
+          <p>公园、奶油壁纸和贴纸都能从「动作册」选 24 种小动作。贴纸还可以做动图，画面不写备注。</p>
           <div class="guide-links">
             <button type="button" data-visit="camera" aria-haspopup="dialog">去拍照</button>
           </div>
@@ -451,7 +474,12 @@
     <section class="coach-stage">
       <canvas id="coach-park" width="1" height="1" aria-hidden="true"></canvas>
       <div class="coach-bar">
-        <h2 tabindex="-1" autofocus id="coach-title"><svg aria-hidden="true"><use href="#bunny-time"/></svg>小兔陪练</h2>
+        <div class="coach-choice">
+          <h2 tabindex="-1" autofocus id="coach-title"><svg aria-hidden="true"><use href="#bunny-time"/></svg><span id="coach-heading">小兔陪练</span></h2>
+          <select id="coach-pick" aria-label="这次练什么，选填" title="选择这次的运动">
+            <option value="">暂不选运动</option>
+          </select>
+        </div>
         <button id="coach-pin" type="button" hidden aria-pressed="false" aria-label="记住这次设置">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3.3Q12 .7 13.5 3.3L16 8l5 .8Q23.7 9.4 21.6 11.6l-3.7 3.6.8 5Q19 23 16.4 21.7L12 19.4l-4.4 2.3Q5 23 5.3 20.2l.8-5-3.7-3.6Q.3 9.4 3 8.8L8 8Z"/></svg>
           <span>记住</span>
@@ -593,10 +621,15 @@
           </button>
         </div>
         <div class="find-filters">
-          <label><select id="find-year" aria-label="按年份筛选"><option value="">全部年份</option></select></label>
+          <label><select id="find-year" aria-label="按时间或年份筛选"><option value="">全部时间</option></select></label>
           <label><select id="find-month" aria-label="按月份筛选"><option value="">全部月份</option></select></label>
           <label><select id="find-sport" aria-label="按运动筛选"><option value="">全部运动</option></select></label>
         </div>
+        <div id="find-dates" hidden>
+          <label><span>开始日期</span><input type="date" id="find-since" min="1000-01-01" aria-describedby="find-date-issue"></label>
+          <label><span>结束日期</span><input type="date" id="find-until" min="1000-01-01" aria-describedby="find-date-issue"></label>
+        </div>
+        <p id="find-date-issue" role="status" hidden></p>
         <div class="find-overview">
           <p id="find-summary" role="status" aria-live="polite" aria-atomic="true"></p>
           <button type="button" id="find-reset" hidden>重置</button>
@@ -627,7 +660,7 @@
       <div id="journal-paper" class="journal-paper">
         <div class="diary-photo">
           <canvas id="journal-photo" width="960" height="532" role="img" aria-label="公园的小兔"></canvas>
-          <div class="photo-title" aria-hidden="true">
+          <div class="photo-title">
             <span id="journal-kicker"></span>
             <div id="journal-count"></div>
             <span id="journal-sub"></span>
@@ -669,6 +702,9 @@
             <canvas id="garden-vase" width="960" height="780" aria-hidden="true"></canvas>
             <canvas id="garden-bird" width="480" height="390" aria-hidden="true"></canvas>
             <canvas id="garden-gift" width="0" height="0" aria-hidden="true" hidden></canvas>
+          </button>
+          <button type="button" id="garden-pot" aria-haspopup="dialog" aria-label="换花瓶">
+            <canvas width="128" height="96" aria-hidden="true"></canvas><span>换花瓶</span>
           </button>
           <p class="vase-label">
             <strong id="bouquet-title"></strong>
@@ -746,11 +782,19 @@
       <div id="journal-content"></div>
       <p id="journal-error" role="alert"></p>
     </div>
+    <div id="journal-edit" hidden role="status" aria-live="polite"></div>
   </dialog>
 
   <dialog id="memory" aria-labelledby="memory-title" aria-describedby="memory-source">
     <header>
       <h2 id="memory-title" tabindex="-1" autofocus>小兔放映室</h2>
+      <button type="button" id="memory-post" aria-haspopup="dialog" aria-label="用留影拼邮票">
+        <svg aria-hidden="true" viewBox="0 0 26 25" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7">
+          <path d="M2 5L23 3L25 20L4 22Z" fill="var(--rose-wash)"/>
+          <path d="M5 8L13 13L21 6M7 18L10 14M21 16L17 13"/>
+          <path d="M13 18Q4 12 10 10Q12 9 13 11Q15 8 17 10Q21 12 13 18Z" fill="#f8849d"/>
+        </svg>拼邮票
+      </button>
       <button type="button" class="book-close" id="memory-close" aria-label="收起放映室">×</button>
     </header>
     <p id="memory-source"></p>
@@ -785,6 +829,32 @@
     <button type="button" id="memory-jump">翻开当天日记</button>
   </dialog>
 
+  <dialog id="post-box" aria-labelledby="post-title" aria-describedby="post-help">
+    <header class="journal-head">
+      <h2 id="post-title" tabindex="-1" autofocus>小兔邮票册</h2>
+      <button type="button" id="post-tone" aria-label="换纸色" aria-pressed="false"><i aria-hidden="true"></i>换纸色</button>
+      <button type="button" class="book-close" id="post-close" aria-label="收起邮票册">×</button>
+    </header>
+    <div id="post-frame" aria-busy="false">
+      <button type="button" id="post-zoom" aria-label="放大看整张邮票" aria-haspopup="dialog" disabled>
+        <img id="post-photo" draggable="false" alt="" hidden>
+      </button>
+      <span id="post-making" role="status" hidden>正在拼照片…</span>
+      <button type="button" id="post-retry" hidden>再拼一次</button>
+    </div>
+    <div id="post-flip" hidden>
+      <button type="button" id="post-prev" aria-label="上一页邮票"><svg aria-hidden="true"><use href="#book-back"/></svg></button>
+      <span id="post-page" aria-live="polite"></span>
+      <button type="button" id="post-next" aria-label="下一页邮票"><svg aria-hidden="true"><use href="#book-back"/></svg></button>
+    </div>
+    <p id="post-help"></p>
+    <p id="post-error" role="alert"></p>
+    <div id="post-save">
+      <a class="soft-pink-btn" id="post-file" aria-disabled="true" download>下载原图</a>
+      <button type="button" class="soft-gray-btn" id="post-system" hidden>系统菜单</button>
+    </div>
+  </dialog>
+
   <dialog id="friends" aria-labelledby="friends-title">
     <div class="journal-head">
       <h2 id="friends-title" tabindex="-1" autofocus>公园伙伴</h2>
@@ -802,9 +872,40 @@
     </div>
   </dialog>
 
+  <dialog id="acts-box" aria-labelledby="acts-title">
+    <header>
+      <h2 tabindex="-1" autofocus id="acts-title">小兔动作册</h2>
+      <button type="button" id="acts-close" aria-label="收起动作册">×</button>
+    </header>
+    <div class="acts-body">
+      <h3 id="acts-day-title">日常</h3>
+      <div class="acts-grid" role="group" aria-labelledby="acts-day-title" id="acts-day"></div>
+      <h3 id="acts-sport-title">一起运动</h3>
+      <div class="acts-grid" role="group" aria-labelledby="acts-sport-title" id="acts-sport"></div>
+      <div class="acts-light-line">
+        <h3 id="acts-light-title">四季小灯</h3>
+        <div class="acts-grid" role="group" aria-labelledby="acts-light-title" id="acts-light"></div>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="studio" aria-labelledby="studio-title">
     <div class="journal-head">
       <h2 id="studio-title" tabindex="-1" autofocus>小兔照相馆</h2>
+      <button id="studio-acts" type="button" aria-label="打开小兔动作册" aria-haspopup="dialog" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="4"/>
+          <path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>
+          <path d="M10 9l4.5 3-4.5 3Z" fill="currentColor"/>
+        </svg><span>动作册</span>
+      </button>
+      <button id="studio-length" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="phone" d="M9 2h6q4 0 4 4v12q0 4-4 4H9q-4 0-4-4V6q0-4 4-4ZM10 5h4M10 19h4"/>
+          <path class="card" d="M6 4h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V7q0-3 3-3ZM4 17l4-3 3 2 5-5 5 5M8 9h1"/>
+        </svg>
+        <span>壁纸</span>
+      </button>
       <button id="studio-friend" type="button" aria-haspopup="dialog">
         <canvas width="108" height="94" aria-hidden="true"></canvas>
         <span>换伙伴</span>
@@ -847,7 +948,7 @@
         </button>
         <button type="button" id="studio-pose">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 1C9 9 9 10 2 11q7 1 8 10 2-9 9-10-8-1-9-10Z" fill="#ffce76"/><path d="M19 2v5m-2.5-2.5h5M19 16v6m-3-3h6"/></svg>
-          换姿势
+          <span>换姿势</span>
         </button>
         <button type="button" id="studio-mix" aria-pressed="false" aria-label="用搭配册混搭四季拍贴" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1021,6 +1122,9 @@
         <img src="./icons/stand.webp" class="mascot-img" alt="小兔试衣" width="627" height="627">
       </button>
       <span class="capsule" aria-hidden="true"></span>
+      <button type="button" id="prize-vase" aria-haspopup="dialog" aria-label="试用新花瓶" hidden>
+        <canvas width="260" height="196" aria-hidden="true"></canvas>
+      </button>
       <button type="button" id="prize-crown" aria-haspopup="dialog" aria-label="试戴新皇冠" hidden>
         <canvas width="260" height="195" aria-hidden="true"></canvas>
       </button>
@@ -1083,6 +1187,14 @@
   <dialog id="pairs" aria-labelledby="pair-title">
     <div class="journal-head">
       <h2 id="pair-title" tabindex="-1" autofocus>小兔搭配册</h2>
+      <button type="button" id="pair-style" aria-label="用已有的衣服帮我搭三身">
+        <svg viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M16 11 6 22Q3 24 2 21q-.4-1.1.9-2.2L14 9Z" fill="#ffacbd"/>
+          <path d="m15 3 2.7 3 4.1-.5-2.1 3.8 1.7 3.8-4.1-1-3.1 2.7-.3-4.1-3.5-2.2 3.7-1.6Z" fill="#ffe196"/>
+          <path d="M4 5v4M2 7h4m15 9v5m-2.5-2.5h5" fill="none"/>
+        </svg>
+        <span>帮我搭</span>
+      </button>
       <button type="button" id="pair-shot" aria-haspopup="dialog" aria-label="拍下当前搭配">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 6h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2Z" fill="#ffc0c7"/>
@@ -1116,6 +1228,10 @@
           </svg>
           <span>收好这身搭配</span>
         </button>
+        <div id="pair-actions" hidden>
+          <button type="button" id="pair-cancel">先不换</button>
+          <button type="button" id="pair-apply" class="soft-pink-btn" disabled>穿上这身</button>
+        </div>
         <p id="pair-error" role="alert"></p>
         <div class="pair-bar">
           <span id="pair-info" role="status" aria-atomic="true"></span>
@@ -1154,54 +1270,59 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=63"></script>
-  <script src="./js/palette.js?v=63"></script>
-  <script src="./js/outfits.js?v=63"></script>
-  <script src="./js/props.js?v=63"></script>
+  <script src="./js/tailor.js?v=88"></script>
+  <script src="./js/palette.js?v=88"></script>
+  <script src="./js/outfits.js?v=88"></script>
+  <script src="./js/props.js?v=88"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=63"></script>
-  <script src="./js/daydream.js?v=63"></script>
-  <script src="./js/tricks.js?v=63"></script>
-  <script src="./js/sky-art.js?v=63"></script>
-  <script src="./js/scenery.js?v=63"></script>
-  <script src="./js/duet.js?v=63"></script>
-  <script src="./js/nuzzle.js?v=63"></script>
-  <script src="./js/crowns.js?v=63"></script>
-  <script src="./js/cheers.js?v=63"></script>
-  <script src="./js/bunny.js?v=63"></script>
-  <script src="./js/diary.js?v=63"></script>
-  <script src="./js/botany.js?v=63"></script>
-  <script src="./js/fauna.js?v=63"></script>
-  <script src="./js/friends.js?v=63"></script>
-  <script src="./js/sprig.js?v=63"></script>
-  <script src="./js/garden.js?v=63"></script>
-  <script src="./js/calendar-art.js?v=63"></script>
-  <script src="./js/seasons-art.js?v=63"></script>
-  <script src="./js/decals.js?v=63"></script>
-  <script src="./js/sunroom.js?v=63"></script>
-  <script src="./js/prints.js?v=63"></script>
-  <script src="./js/gif.js?v=63"></script>
-  <script src="./js/animated.js?v=63"></script>
-  <script src="./js/studio.js?v=63"></script>
-  <script src="./js/lookup.js?v=63"></script>
-  <script src="./js/week-art.js?v=63"></script>
-  <script src="./js/week.js?v=63"></script>
-  <script src="./js/memory.js?v=63"></script>
-  <script src="./js/journal.js?v=63"></script>
-  <script src="./js/interval.js?v=63"></script>
-  <script src="./js/distance.js?v=63"></script>
-  <script src="./js/cues.js?v=63"></script>
-  <script src="./js/coach.js?v=63"></script>
-  <script src="./js/stamps.js?v=63"></script>
-  <script src="./js/months.js?v=63"></script>
-  <script src="./js/pairs.js?v=63"></script>
-  <script src="./js/archive.js?v=63"></script>
-  <script src="./js/backup.js?v=63"></script>
-  <script src="./js/offline.js?v=63"></script>
-  <script src="./js/drafts.js?v=63"></script>
-  <script src="./js/keepsake.js?v=63"></script>
-  <script src="./js/guide.js?v=63"></script>
-  <script src="./js/app.js?v=63"></script>
+  <script src="./js/recess.js?v=88"></script>
+  <script src="./js/daydream.js?v=88"></script>
+  <script src="./js/tricks.js?v=88"></script>
+  <script src="./js/landscape.js?v=88"></script>
+  <script src="./js/sky-art.js?v=88"></script>
+  <script src="./js/scenery.js?v=88"></script>
+  <script src="./js/duet.js?v=88"></script>
+  <script src="./js/nuzzle.js?v=88"></script>
+  <script src="./js/crowns.js?v=88"></script>
+  <script src="./js/cheers.js?v=88"></script>
+  <script src="./js/bunny.js?v=88"></script>
+  <script src="./js/diary.js?v=88"></script>
+  <script src="./js/botany.js?v=88"></script>
+  <script src="./js/pottery.js?v=88"></script>
+  <script src="./js/shelf.js?v=88"></script>
+  <script src="./js/fauna.js?v=88"></script>
+  <script src="./js/friends.js?v=88"></script>
+  <script src="./js/sprig.js?v=88"></script>
+  <script src="./js/garden.js?v=88"></script>
+  <script src="./js/calendar-art.js?v=88"></script>
+  <script src="./js/seasons-art.js?v=88"></script>
+  <script src="./js/decals.js?v=88"></script>
+  <script src="./js/sunroom.js?v=88"></script>
+  <script src="./js/prints.js?v=88"></script>
+  <script src="./js/gif.js?v=88"></script>
+  <script src="./js/animated.js?v=88"></script>
+  <script src="./js/studio.js?v=88"></script>
+  <script src="./js/lookup.js?v=88"></script>
+  <script src="./js/week-art.js?v=88"></script>
+  <script src="./js/week.js?v=88"></script>
+  <script src="./js/post.js?v=88"></script>
+  <script src="./js/memory.js?v=88"></script>
+  <script src="./js/journal.js?v=88"></script>
+  <script src="./js/interval.js?v=88"></script>
+  <script src="./js/distance.js?v=88"></script>
+  <script src="./js/cues.js?v=88"></script>
+  <script src="./js/coach.js?v=88"></script>
+  <script src="./js/stamps.js?v=88"></script>
+  <script src="./js/months.js?v=88"></script>
+  <script src="./js/stylist.js?v=88"></script>
+  <script src="./js/pairs.js?v=88"></script>
+  <script src="./js/archive.js?v=88"></script>
+  <script src="./js/backup.js?v=88"></script>
+  <script src="./js/offline.js?v=88"></script>
+  <script src="./js/drafts.js?v=88"></script>
+  <script src="./js/keepsake.js?v=88"></script>
+  <script src="./js/guide.js?v=88"></script>
+  <script src="./js/app.js?v=88"></script>
   <!-- park help begin -->
   <style>
     #park-help[hidden] { display:none!important }

@@ -96,7 +96,7 @@ const rabbitSprig=(()=>{
   const sticker=(g,id,prop,month,u)=>pose(g,id,duration*u,prop,month,true);
 
   // 花瓶保留整月枝数。兔子和伙伴各有一块落脚的位置，花朵不遮住它们。
-  function backdrop(canvas,m,count){
+  function backdrop(canvas,m,count,pot){
     const g=canvas.getContext('2d'),s=canvas.width/640;
     g.setTransform(s,0,0,s,320*s,0);
     flower.windowLight(g,m);
@@ -123,7 +123,7 @@ const rabbitSprig=(()=>{
     oval(102,461,78,10,'#c6e7dc','#a1c5ac',1.6);
     const vase=document.createElement('canvas');
     vase.width=480;vase.height=390;
-    flower.postcard(vase,m,count,true);
+    flower.postcard(vase,m,count,true,pot);
     g.drawImage(vase,-4,303,212,172.25);
     vase.width=vase.height=0;
     place(337,476,0,1,.14,()=>oval(0,0,157,157,wash(0,0,157,'#995c4a75','#c7765300')));
@@ -160,7 +160,7 @@ const rabbitSprig=(()=>{
     action.frame=0;
     if(!action.drawing)action.tick(performance.now());
   }
-  function play(out,item,month,count,friend,moving,still,fail){
+  function play(out,item,month,count,friend,moving,still,fail,pot){
     cancel();
     const wall=document.createElement('canvas'),figure=document.createElement('canvas');
     wall.width=out.width;wall.height=out.height;
@@ -198,7 +198,7 @@ const rabbitSprig=(()=>{
         else action.frame=requestAnimationFrame(tick);
       }
     }
-    try{backdrop(wall,month,count);tick(performance.now());}
+    try{backdrop(wall,month,count,pot);tick(performance.now());}
     catch{cancel();fail();}
   }
   return {play,finish,cancel,hand,freeze,sticker};

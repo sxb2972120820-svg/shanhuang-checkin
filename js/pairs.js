@@ -45,6 +45,58 @@ const rabbitPairs=(()=>{
   let ticket=0,running=false,batch,frame=0;
   const papers=['#ffdadc','#d8efe4','#f9e5c0','#dce8fb','#ebe0ff','#ffe3ce'];
 
+  // 试搭完全留在搭配册里。换一组或拍照都不写入衣橱。
+  let fitting=null,changedAt=-Infinity;
+  function readyToTry(){
+    const key=fitting?.code;
+    const ready=!!key&&$('picture').dataset.key===key;
+    $('apply').disabled=!ready;
+    $('shot').disabled=!!fitting&&!ready;
+  }
+  function trial(){
+    if(!fitting||!box.open||!fresh()||!allowed(fitting.code,shown))return null;
+    return spec(fitting.code);
+  }
+  function style(){
+    if(!box.open||$('style').disabled)return;
+    if(!fresh()){update();return;}
+    const draw=fitting?.draw||rabbitStylist(shown,keyOf(shown));
+    const options=draw();
+    if(!valid(options,shown)||options.length!==3)return;
+    fitting={draw,options,code:options[0]};
+    render();
+    body.scrollTop=0;
+  }
+  function cancel(){
+    if(!box.open||!fitting)return;
+    fitting=null;
+    render();
+    $('style').focus({preventScroll:true});
+    body.scrollTop=0;
+  }
+  function apply(){
+    if(!fresh()){update();return;}
+    if(!trial()||$('apply').disabled||$('picture').dataset.key!==fitting.code)return;
+    keep(wear(fitting.code,shown),stored||[],'穿好啦');
+    if(!fitting){
+      changedAt=performance.now();
+      $('style').focus({preventScroll:true});
+    }
+  }
+  function fittingControls(safe){
+    const trying=!!fitting;
+    box.toggleAttribute('data-fitting',trying);
+    $('style').disabled=!safe;
+    $('style').querySelector('span').textContent=trying?'换一组':'帮我搭';
+    $('style').setAttribute('aria-label',trying?'换一组三身试搭':'用已有的衣服帮我搭三身');
+    $('shot').setAttribute('aria-label',trying?'拍下试搭的造型':'拍下当前搭配');
+    $('crown').disabled=$('pal').disabled=trying;
+    $('save').hidden=trying;
+    $('actions').hidden=!trying;
+    cards.setAttribute('aria-label',trying?'选择试搭的造型':'已收好的搭配');
+    readyToTry();
+  }
+
   function dispose(rendering=false){
     ++ticket;
     cancelAnimationFrame(frame);frame=0;
@@ -77,6 +129,7 @@ const rabbitPairs=(()=>{
           node.width=node.height=side;
           node.getContext('2d').drawImage(out,0,0);
           node.dataset.key=code;
+          if(node===$('picture'))readyToTry();
         }catch{
           if(alive()){
             $('retry').hidden=false;
@@ -107,7 +160,8 @@ const rabbitPairs=(()=>{
     el.type='button';
     el.dataset.pair=code;
     el.setAttribute('aria-pressed',String(active));
-    el.setAttribute('aria-label',(active?'正在穿，':'换上，')+entry.description);
+    const verb=fitting?(active?'试搭中，':'试穿，'):(active?'正在穿，':'换上，');
+    el.setAttribute('aria-label',verb+entry.description);
     const art=document.createElement('span');
     art.className='pair-card-picture';
     const canvas=reuse||document.createElement('canvas');
@@ -147,8 +201,9 @@ const rabbitPairs=(()=>{
     shown=app.state.wardrobe;
     stored=app.read();
     const safe=stored===undefined||valid(stored,shown);
-    const list=safe&&stored||[];
-    const code=keyOf(shown),entry=spec(code);
+    if(!safe)fitting=null;
+    const list=fitting?.options||safe&&stored||[];
+    const code=fitting?.code||keyOf(shown),entry=spec(code);
     const current=list.includes(code);
     $('error').textContent=safe?'':'搭配册里有暂时读不出的款式，已原样保留。';
     $('save').disabled=!safe;
@@ -157,24 +212,25 @@ const rabbitPairs=(()=>{
     $('picture').setAttribute('aria-label',entry.description);
     $('crown').querySelector('span').textContent=entry.jewel;
     $('pal').querySelector('span').textContent=entry.name;
-    $('crown').setAttribute('aria-label','更换皇冠，当前是'+entry.jewel);
-    $('pal').setAttribute('aria-label','更换伙伴，当前是'+entry.name);
+    $('crown').setAttribute('aria-label',(fitting?'试戴':'更换皇冠，当前是')+entry.jewel);
+    $('pal').setAttribute('aria-label',(fitting?'试搭，':'更换伙伴，当前是')+entry.name);
     rabbitCrowns.paint($('crown').querySelector('canvas'),entry.item.crown);
     rabbitFriends.paint($('pal').querySelector('canvas'),entry.friend);
     print($('picture'),code,430);
+    fittingControls(safe);
     $('save').setAttribute('aria-pressed',String(current));
     $('save').querySelector('span').textContent=current?'从搭配册移出':'收好这身搭配';
     $('empty').hidden=!safe||!!list.length;
-    $('info').textContent=message||(list.length?'我的搭配 · '+list.length+' 身':'');
-    $('undo').hidden=!before;
+    $('info').textContent=fitting?'点小卡试穿 · 不消耗扭蛋':message||(list.length?'我的搭配 · '+list.length+' 身':'');
+    $('undo').hidden=!!fitting||!before;
     const pages=Math.ceil(list.length/pageSize);
-    page=Math.min(page,Math.max(0,pages-1));
+    if(!fitting)page=Math.min(page,Math.max(0,pages-1));
     $('pager').hidden=pages<=1;
     $('prev').disabled=page===0;
     $('next').disabled=page+1>=pages;
     $('page').textContent=pages?(page+1)+' / '+pages:'';
     cards.setAttribute('aria-busy','true');
-    const first=page*pageSize;
+    const first=fitting?0:page*pageSize;
     const visible=list.slice(first,first+pageSize);
     for(const key of visible){
       cards.append(card(key,key===code,ready.get(key),visible));
@@ -184,7 +240,7 @@ const rabbitPairs=(()=>{
     body.scrollTop=previousScroll;
     if(focused){
       const next=[...cards.children].find(el=>el.dataset.pair===focused);
-      (next||$('save')).focus({preventScroll:true});
+      (next||$(fitting?'style':'save')).focus({preventScroll:true});
     }
     if(!batch.length)cards.setAttribute('aria-busy','false');
     else frame=requestAnimationFrame(paint);
@@ -195,6 +251,7 @@ const rabbitPairs=(()=>{
   function update(){
     if(!app||!box.open||writing||fresh())return;
     before=null;
+    fitting=null;
     render();
   }
   function keep(w,keys,feedback,undo=false){
@@ -205,29 +262,39 @@ const rabbitPairs=(()=>{
     try{
       if(!app.write(w,keys)){
         const error=$('error').textContent;
-        if(!fresh()){before=null;render();}
+        if(!fresh()){before=fitting=null;render();}
         $('error').textContent=error||'没有保存成功，请再试一次。';
         return;
       }
       page=undo?before.page:keys.length>back.keys.length?0:page;
+      fitting=null;
       before=undo?null:back;
       render(feedback);
       if(undo)$('save').focus({preventScroll:true});
       if(undo||w!==back.wardrobe)body.scrollTop=0;
     }finally{writing=false;}
   }
-  function toggle(){
-    if(!box.open||$('save').disabled)return;
+  function toggle(event){
+    if(!box.open||fitting||$('save').disabled||event?.detail&&performance.now()-changedAt<340)return;
     const key=keyOf(shown),list=stored||[];
     if(list.includes(key))keep(shown,list.filter(x=>x!==key),'已移出，衣服还在衣橱里');
     else keep(shown,[key,...list],'已收进搭配册');
   }
   function use(code){
+    if(box.open&&fitting){
+      if(!fresh()){update();return;}
+      if(!fitting.options.includes(code)||fitting.code===code)return;
+      fitting.code=code;
+      render();
+      // 小屏幕上把试穿后的照片带回可视区域。
+      if($('picture').getBoundingClientRect().top<body.getBoundingClientRect().top)body.scrollTop=0;
+      return;
+    }
     if(!box.open||!stored?.includes(code)||code===keyOf(shown))return;
     keep(wear(code,shown),stored,'换好啦');
   }
   function move(delta){
-    if(!box.open)return;
+    if(!box.open||fitting)return;
     const n=page+delta;
     if(n<0||n*pageSize>=(stored?.length||0))return;
     page=n;
@@ -252,6 +319,8 @@ const rabbitPairs=(()=>{
     dispose();
     page=0;
     before=stored=shown=undefined;
+    fitting=null;changedAt=-Infinity;
+    fittingControls(true);
     $('undo').hidden=true;
     $('retry').hidden=true;
     $('error').textContent=$('info').textContent='';
@@ -267,6 +336,12 @@ const rabbitPairs=(()=>{
       body.scrollTop=0;
     };
     $('save').onclick=toggle;
+    $('style').onclick=style;
+    $('cancel').onclick=cancel;
+    $('apply').onclick=apply;
+    box.addEventListener('cancel',event=>{
+      if(fitting){event.preventDefault();cancel();}
+    });
     $('close').onclick=()=>box.close();
     $('retry').onclick=()=>render();
     $('crown').onclick=()=>rabbitKeepsake.open();
@@ -274,7 +349,7 @@ const rabbitPairs=(()=>{
     $('prev').onclick=()=>move(-1);
     $('next').onclick=()=>move(1);
     $('undo').onclick=()=>{
-      if(before)keep(before.wardrobe,before.keys,'已撤销',true);
+      if(!fitting&&before)keep(before.wardrobe,before.keys,'已撤销',true);
     };
     box.addEventListener('close',()=>{if(!box.open)clear();});
     box.addEventListener('click',e=>{
@@ -284,5 +359,5 @@ const rabbitPairs=(()=>{
     });
     document.getElementById('boutique').addEventListener('close',()=>{if(box.open)box.close();});
   }
-  return {bind,update,valid,forStudio};
+  return {bind,update,valid,forStudio,trial};
 })();

@@ -46,9 +46,31 @@ const bunnyRecess = (() => {
     spell:    ['frill',505, 33, 11, 47, 25, 20, 'rest', 78,  92],
     lily:     ['gown', 571, 55, 15, 35, 17, 11, 'rest', 61,  92]
   };
+  const lamplight=['light-spring','light-summer','light-autumn','light-winter'];
+  // 主动邀请时先看这个时段的公园。再邀请一次，做身上这套衣服的小习惯。
+  function visit(id,hour,season,previous){
+    const usual=looks[id]?.[7]||'rest';
+    const night=hour>=19||hour<5;
+    const scene=night?'light-'+season:
+      ({spring:'butterfly',summer:'fan',autumn:'ginkgo',winter:'warm'})[season];
+    if(!scene||night&&!lamplight.includes(scene))return usual;
+    return previous===scene?usual:scene;
+  }
   function choose(id, hour, random, season) {
     const usual = looks[id]?.[7] || 'rest';
-    if (usual === 'nap' || ((hour < 5 || hour >= 21) && random() < .68)) return 'nap';
+    // 白天坐稳以后才有可能遇见小访客，不新增计时或触发点。
+    if(hour>=6&&hour<19&&(season==='spring'||season==='autumn')){
+      const chance=usual==='nap' ? .14 : (usual==='tea'||usual==='hug') ? .22 : .32;
+      if(random()<chance)return season==='spring'?'butterfly':'ginkgo';
+    }
+    // 只有打过卡的首页会选用这组活动。夜深时先看看小兔是不是已经困了。
+    if((hour<5||hour>=21)&&random()<.68)return 'nap';
+    if(hour>=19||hour<5){
+      const scene='light-'+season;
+      const chance=usual==='nap' ? .12 : (usual==='tea'||usual==='hug') ? .18 : .24;
+      if(lamplight.includes(scene)&&random()<chance)return scene;
+    }
+    if(usual==='nap')return 'nap';
     // 汽水、抹茶和奶茶都用自己手里的杯子。礼服、花束和玩具保留在手上。
     if (usual === 'tea' || usual === 'hug') return usual;
     // 只换掉部分原有的坐姿。夏天扇风，冬天暖爪，夜间先保留打盹的机会。
@@ -219,7 +241,42 @@ const bunnyRecess = (() => {
       }
     }
 
-    if (mode === 'water') {
+    if(lamplight.includes(mode)){
+      // 视线先落到凳边。握住提环，抬手，灯身慢半拍摆回来，放稳以后再松爪。
+      const reach=at(3.07,3.74,8.91,9.63);
+      const pick=at(3.81,5.36,7.62,8.85);
+      const near=at(4.85,5.78,6.92,8.2);
+      const study=at(3.27,3.83,7.79,9.25);
+      const awake=at(4.04,5.23,7.74,8.72);
+      const wide=id==='lily'||id==='rain'||id==='teddy'||id==='dance';
+      const soft=Math.sin((t-5.1)*2.86);
+      const trail=time=>{
+        const dt=Math.max(0,t-time);
+        return Math.exp(-1.54*dt)*Math.sin(5.38*dt);
+      };
+      p.jarDock=p.stool;
+      p.jar=at(3.58,3.92,8.86,9.18);
+      if(p.jarDock)p.jarKind=lamplight.indexOf(mode);
+      if(p.jar){
+        p.jarGlow=(.995-.08*(1+soft))*awake;
+        p.jarTilt=13*trail(3.87)-8*trail(5.04)-10*trail(7.64)+5.9*trail(8.62)+1.8*soft*near;
+        p.jarDrift=Math.sin((t-4.4)*2.14)*p.jar;
+      }
+      p.leftArm=mix(p.leftArm,-62+(wide?24:28)*pick+.9*soft*near,reach);
+      p.elbow=mix(p.elbow,-39+49*pick+5*near-1.49*soft*near,reach);
+      p.wave=mix(p.wave,12-16*pick+2.6*near+.54*p.jarTilt,reach);
+      p.lookX-=study*(2.31+.42*pick);
+      p.lookY+=study*(2.65-.92*pick+.21*soft);
+      p.nod+=4.12*study-1.88*pick+.4*near*soft;
+      p.tilt-=3.15*study+1.65*near;
+      p.leftEar-=4.16*study+1.1*near-.14*p.jarTilt;
+      p.rightEar+=3.19*study+1.49*near;
+      p.sway-=1.32*reach;
+      p.torso-=.91*study;
+      p.blush+=.31*awake;
+      p.hum=Math.max(p.hum,.58*near);
+      close(5.81,6.18,6.49,6.85,.89);
+    }else if (mode === 'water') {
       const grab = at(3.02,4.16,7.66,8.87);
       const raise = at(4.16,5.61,6.58,7.99);
       const sip = at(5.22,5.64,6.62,7.16);
@@ -268,6 +325,38 @@ const bunnyRecess = (() => {
       p.trail += 3.52*breeze+1.27*float;
       p.blush += .23*breeze;
       close(5.21,5.86,7.16,7.67,.78);
+    } else if (mode === 'butterfly' || mode === 'ginkgo') {
+      // 先用余光看见，再抬手。翅膀歇稳时掌心跟着压一点，目光比指尖先离开。
+      const leaf=mode==='ginkgo';
+      const see=at(3.18,3.86,8.36,9.32);
+      const raise=at(3.53,5.08,7.68,9.19);
+      const land=at(5.09,5.76,7.02,7.77);
+      const track=at(3.24,3.85,4.08,5.14);
+      const go=at(7.36,7.98,8.3,9.28);
+      const shift=at(5.28,5.57,5.65,6.21);
+      const tip=at(6.78,7.42,7.69,8.26);
+      const wide=id==='lily'||id==='rain'||id==='teddy'||id==='dance';
+      const follow=.68*Math.sin((t-5.4)*3.5)*land;
+      p.visit=at(3.11,3.74,8.09,8.74);
+      p.visitingLeaf=p.visit&&leaf?1:0;
+      p.visitAge=p.visit?t:0;
+      p.leftArm=mix(p.leftArm,-32+(wide?-4:0)+1.24*follow-2.15*shift+2.5*tip,raise);
+      p.elbow=mix(p.elbow,21+(wide?2.2:0)-1.28*follow+(leaf?-5.4:3.1)*tip,raise);
+      p.wave=mix(p.wave,-6+1.6*follow-3.6*shift+(leaf?-9:5)*tip,raise);
+      p.fist-=.46*raise;
+      p.lookX-=2.67*see;
+      p.lookY+=1.16*see-(leaf?3.4:2.2)*track+(leaf?1.08:-2.56)*go;
+      p.nod+=2.83*land-2.55*track+(leaf?2.1:-2.3)*go;
+      p.tilt+=-3.12*see-1.56*land+1.52*tip;
+      p.leftEar+=-3.8*track-2.8*land+2.26*go;
+      p.rightEar+=2.26*raise-2.32*go;
+      p.flap+=1.85*go+1.24*follow;
+      p.hem+=.63*tip;
+      p.trail-=.88*raise;
+      p.flutter+=1.4*tip;
+      p.blush+=.24*land;
+      p.hum=Math.max(p.hum,track*.74);
+      close(6.13,6.4,6.7,7.14,.82);
     } else if (mode === 'towel') {
       const take = at(3.14,4.08,7.69,8.83);
       const dab = at(4,5.29,6.51,7.78);
@@ -319,6 +408,78 @@ const bunnyRecess = (() => {
   }
 
   // 被摸到时只抬头一下。膝盖、杯子和凳子沿着原来的时间继续，避免瞬间弹回站姿。
+  // 飞来时取公园里的弧线，落下后才切到掌心坐标。手腕、衣袖和小访客不会各走各的。
+  function landing(p,palm) {
+    const t=p.visitAge;
+    const leaf=p.visitingLeaf>.5;
+    const arrive=ramp(t,3.11,5.42),hold=ramp(t,4.5,5.34)*(1-ramp(t,7.18,7.77));
+    const depart=ramp(t,7.18,8.79);
+    const go=p.departure||0;
+    const step=arrive*Math.PI;
+    const x=mix(leaf?92:58,mix(150,palm[0],hold),arrive)
+        +(leaf?29:14)*Math.sin(2*step)*(1-.45*arrive)
+        -(leaf?70:86)*depart+Math.sin(depart*Math.PI)*(leaf?18:-9)-22*go;
+    const y=mix(leaf?191:285,mix(360,palm[1],hold),arrive)
+        -Math.sin(step)*(leaf?11:48)+Math.sin(4*step)*(leaf?3:12)
+        +(leaf?116:-105)*depart-Math.sin(depart*Math.PI)*(leaf?27:9)+(leaf?21:-23)*go;
+    const air=1-ramp(t,5.12,5.82)+ramp(t,6.98,7.59);
+    const tilt=leaf ? -21 + 20*Math.cos(step*2.7)*(1-arrive) + 4*Math.sin(t*3.2)
+        -73*depart+38*Math.sin(depart*Math.PI*2) : -9+3*Math.sin(t*3.4)-17*depart+8*Math.cos(step*4)*(1-arrive);
+    return {x,y,leaf,tilt,air};
+  }
+
+  function visitor(ctx,p,palm){
+    if(!(p.visit>.001)||!palm)return;
+    const {x,y,leaf,tilt,air}=landing(p,palm);
+    const t=p.visitAge;
+    ctx.save();
+    ctx.translate(x,y-3);
+    ctx.globalAlpha*=p.visit;
+    ctx.scale(.84+.16*p.visit,.84+.16*p.visit);
+    ctx.rotate(tilt*rad);
+    ctx.lineJoin=ctx.lineCap='round';
+    const {shape,oval,stroke}=brush(ctx);
+    if(leaf){
+      const wobble=1-.25*air*(.5+.5*Math.cos(t*6.2));
+      ctx.scale(wobble,1);
+      stroke('M2 3Q-4 -7 -2 -20','#ab5d39',4.2);
+      stroke('M2 2Q-4 -7 -2 -20','#ffd67c',1.87);
+      shape('M-2 -14 Q-5 -20 -29 -23 C-34 -24 -33 -29 -29 -30 Q-33 -35 -26 -36 Q-27 -42 -19 -41 C-16 -47 -11 -42 -8 -44 Q-4 -44 -2 -30 Q0 -47 5 -46 Q8 -46 10 -44 Q18 -48 21 -42 Q27 -42 26 -37 Q34 -36 30 -30 Q35 -25 29 -24 Q11 -23 -2 -14Z',
+        colors(ctx,1,-47,-4,-16,['#ffcd5c','#fff28a','#ffaf47']),'#a85c38',2.65);
+      for(const [tx,ty] of [[-25,-29],[-22,-35],[-15,-38],[-9,-39],[6,-40],[13,-40],[20,-35],[25,-30]]){
+        stroke('M-2 -16 Q'+(tx*.29-2)+' -27 '+tx+' '+ty,'#df8640',1.36);
+      }
+      stroke('M-29 -31Q-26 -35 -24 -34Q-25 -40 -19 -38M3 -41Q6 -45 10 -41Q15 -45 18 -40','#fffee0',2.54);
+    }else{
+      // 一对玫瑰色前翅盖在淡紫后翅上。停稳后合起一点，在爪尖慢慢扇一回。
+      const phase=2*Math.PI*(t*3.33+.083*Math.sin(2.1*t));
+      const pulse=.5+.5*Math.sin(phase);
+      const fold=.5+.5*Math.sin((t-5.75)*3.72);
+      const opening=mix(.67+.25*fold,.27+.72*pulse,air);
+      for(const side of [-1,1]){
+        ctx.save();
+        ctx.translate(.3,-12);
+        ctx.rotate((side<0?-.22:.15)+side*(.16-.17*opening));
+        ctx.scale(side*(.16+.84*opening)*(side<0?1.03:.93),.91+.09*opening);
+        shape('M1 -1C18 -14 30 -3 23 5C20 11 13 6 13 8Q6 10 1 -1Z',
+          colors(ctx,6,-9,18,13,['#ffe4eb','#ddb4f6','#a3a6ed']),'#99527b',2.5);
+        shape('M1 0 C0 -14 11 -31 25 -28 Q35 -26 31 -17 Q35 -7 23 -5 Q18 0 1 0Z',
+          colors(ctx,0,-28,0,-1,['#fb8aa7','#ffc7cf','#ffefcf']),'#a5496a',2.64);
+        stroke('M3 -3 Q13 -13 23 -15 M2 -3 Q8 -16 19 -21','#ec7da3',1.52);
+        oval(23,-21,4.2,3.1,'#fff6df');
+        oval(27,-14,2.2,2,'#fffaf2');
+        oval(17,3,2.6,1.9,'#ffebec');
+        ctx.restore();
+      }
+      stroke('M2 -19Q0 -27 -5 -29 M3 -19 Q7 -28 12 -27','#914f69',2);
+      oval(-5,-29,1.86,1.86,'#914f69');oval(12,-27,1.86,1.86,'#914f69');
+      ctx.rotate(.19);oval(-.9,-10,2.87,8.68,'#975271','#894b63',1.8);
+      oval(-.9,-18,3.85,3.75,'#bd6e77','#884964',1.77);
+      oval(-1.7,-19.2,1.06,1.08,'#fffbea');
+    }
+    ctx.restore();
+  }
+
   function notice(p, t) {
     if (t < 0 || t > 1.94) return;
     const perk = ramp(t,0,.34) * (1-ramp(t,.83,1.89));
@@ -427,8 +588,104 @@ const bunnyRecess = (() => {
   }
 
   // 下班的小用品。坐下后从凳边拿起，抓握点取自左腕；方向不随翻腕倒置。
+  // 灯盏沿提环转动。玻璃上的反光跟着灯，里面的一点花影有自己的微小摆动。
+  function lantern(ctx,p,tools){
+    const {shape,oval,stroke}=tools;
+    const tint=Math.max(0,Math.min(3,Math.round(p.jarKind)));
+    const [dark,edge,glaze,light]=[
+      ['#994d68','#fa9bab','#ffe4df','#ffda9e'],
+      ['#397e75','#71d3bc','#d6fbef','#fff392'],
+      ['#a85532','#ffae53','#ffe5b2','#ffd468'],
+      ['#6263a6','#9fa7fa','#e6eeff','#fff7a7']
+    ][tint];
+    ctx.save();
+    ctx.globalAlpha*=ramp(p.jarDock,.02,.76);
+    ctx.rotate(p.jarTilt*rad);
+    ctx.translate(-3,5);
+    const open=.82+.18*p.stool;
+    ctx.scale(open,open);
+    const glow=p.jarGlow;
+    if(glow>.01){
+      const halo=ctx.createRadialGradient(0,60,11,0,60,82);
+      halo.addColorStop(0,light+'bd');
+      halo.addColorStop(.51,light+'44');
+      halo.addColorStop(1,light+'00');
+      ctx.save();
+      ctx.globalAlpha*=glow;
+      ctx.fillStyle=halo;ctx.fillRect(-82,-22,164,164);
+      ctx.restore();
+    }
+    const handle='M-22 40C-26 -9 26 -9 22 40';
+    stroke(handle,'#995638',5.8);
+    stroke(handle,'#ffd892',2.5);
+    stroke('M-19 15Q-14 5-5 4','#fff5cb',1.55);
+    // 让手指压住弧形提环，提环仍能在掌心下转动。
+    if(p.jar<1){
+      ctx.save();
+      ctx.globalAlpha*=1-p.jar;
+      oval(0,3,5.5,5,'#c7805c','#8f5745',2);
+      oval(-1,2,2.8,2.6,'#ffe0a4');
+      ctx.restore();
+    }
+    ctx.save();ctx.globalAlpha*=p.jar;
+    shape('M-13 -2C-17 5-12 10-4 10C1 11 6 8 6 2Q5 -2 1 -3','#fff9f1','#bb7761',2.3);
+    stroke('M-8 5Q-5 7-3 6','#ffe1d9',2.1);
+    ctx.restore();
+    const bulb='M-20 38Q-30 44-31 61C-32 81-24 89 0 89C24 89 32 81 31 61Q30 44 20 38Z';
+    const glass=shape(bulb,colors(ctx,-26,38,30,80,[edge,glaze,'#fffce7',glaze,edge]),dark,2.8);
+    ctx.save();ctx.clip(glass);
+    const shine=ctx.createRadialGradient(-1,61,2,0,61,35);
+    shine.addColorStop(0,'#fffff7');shine.addColorStop(.67,light);shine.addColorStop(1,edge+'65');
+    ctx.globalAlpha*=.21+.68*glow;
+    ctx.fillStyle=shine;ctx.fillRect(-35,35,70,60);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(.93*p.jarDrift,62-1.61*p.jarDrift);
+    ctx.rotate(-.011*p.jarTilt);
+    if(tint===0){
+      for(let i=0;i<5;i++){
+        shape('M0 2C-11-4-8-22 0-13C8-22 11-4 0 2','#fc97b6',dark,1.8);
+        ctx.rotate(Math.PI*.4);
+      }
+      oval(0,0,4.5,4.5,'#ffe382','#b36835',1.8);
+    }else if(tint===1){
+      ctx.rotate(.14*p.jarDrift);
+      for(const side of [-1,1]){
+        ctx.save();ctx.scale(side,1);
+        shape('M3 1C6 -18 21 -16 17 -6Q15 1 3 3Z','#f6fffc',dark,1.9);
+        ctx.restore();
+      }
+      oval(0,6,6.6,9,'#ffdc4d','#8d643c',2);
+      oval(-1,7,3.8,5,'#fffbd2');oval(0,-3,5.7,5.5,'#674735');
+      oval(-1.6,-4,1.6,1.55,'#fff9e1');
+    }else if(tint===2){
+      ctx.rotate(.31+.13*p.jarDrift);
+      shape('M0 11Q-5 4 -17 -4C-21-10-9-18-3-15L0-8L3-15C12-17 20-9 17-4Q5 4 0 11Z','#ffaf3e',dark,2.2);
+      stroke('M0 16V5M-1 5L-9-7M1 5L9-7','#b6612d',1.9);
+    }else{
+      for(let i=0;i<6;i++){
+        stroke('M0 0V-16M-5.6-11L0-6L5.6-11',dark,4.6);
+        stroke('M0 0V-16M-5.6-11L0-6L5.6-11','#f6f8ff',2.34);
+        ctx.rotate(Math.PI/3);
+      }
+      oval(0,0,4,4,'#fffceb',dark,1.6);
+    }
+    ctx.restore();
+    oval(-22,73,2.5,2.6,'#fffef8');
+    oval(21,53-p.jarDrift*2,2.9,2.9,'#fffef8');
+    stroke('M-21 48Q-27 55-24 65','#fffffb',3.55);
+    stroke('M23 68Q23 75 17 78','#fffdf1',2.75);
+    shape('M-22 81Q0 87 22 81L25 87Q25 93 0 93Q-25 93-25 87Z',
+      colors(ctx,-23,87,24,88,[edge,glaze,edge]),dark,2.52);
+    shape('M-27 36Q-26 32-18 32L-15 26H15L18 32Q26 32 27 36L26 42Q21 46 14 42Q7 47 0 42Q-6 47-14 42Q-21 46-26 42Z',
+      colors(ctx,0,28,0,47,[glaze,edge,edge]),dark,2.6);
+    stroke('M-16 32H13','#fff9db',1.85);
+    oval(0,25,6,4.2,'#ffe58f','#a76340',2.1);
+    ctx.restore();
+  }
+
   function hand(ctx,p,angle,targets,scale,pad) {
-    if (!p.flask && !p.towel && !p.fan) return;
+    if (!p.flask && !p.towel && !p.fan && !p.jarDock) return;
     ctx.save();
     ctx.lineCap = ctx.lineJoin = 'round';
     const { shape, oval, stroke } = brush(ctx);
@@ -436,6 +693,16 @@ const bunnyRecess = (() => {
     ctx.translate(184+23*Math.sin(a),279-23*Math.cos(a));
     const m = ctx.getTransform();
     ctx.rotate(-Math.atan2(m.b,m.a));
+    if(p.jarDock){
+      // 提环先挂在凳边小木钉上。提起和放回各只切换一次受力点，始终只画一盏灯。
+      if(p.jar<1){
+        const open=p.stool;
+        const x=308-66*(1-open)-118*(.8+.2*open);
+        const y=609-12*(1-open)-131*(.83+.17*open);
+        ctx.translate((x+pad-m.e/scale)*(1-p.jar),(y+pad-m.f/scale)*(1-p.jar));
+      }
+      lantern(ctx,p,{shape,oval,stroke});
+    }
     if (p.flask) {
       ctx.globalAlpha *= ramp(p.flask,.04,.72);
       ctx.translate(-5,1);
@@ -913,6 +1180,20 @@ const bunnyRecess = (() => {
     p.fan *= 1-ramp(t,.22,.57);
     p.wind *= 1-ramp(t,0,.21);
     p.spin = from.spin;
+    if(from.jarDock){
+      p.jarDock=from.jarDock*(1-ramp(t,.51,.84));
+      // 小物先落稳，再让手腕跟随起身。图案在收手时不能串季。
+      p.jar=from.jar*(1-ramp(t,.09,.52));
+      p.jarGlow=from.jarGlow*(1-ramp(t,0,.34));
+      p.jarTilt=from.jarTilt*(1-ramp(t,0,.41))+4.3*Math.sin(ramp(t,0,.46)*Math.PI);
+      p.jarDrift=from.jarDrift;p.jarKind=from.jarKind;
+    }
+    if(from.visit){
+      p.visit=from.visit*(1-ramp(t,.01,.31));
+      p.visitAge=from.visitAge+t;
+      p.visitingLeaf=from.visitingLeaf;
+      p.departure=ramp(t,0,.33);
+    }
     p.stool = from.stool*(1-ramp(t,.96,1.54));
     p.seat = from.seat*hip;
     p.press = from.press*hip + from.seat*2.1*Math.sin(ramp(t,.02,.56)*Math.PI);
@@ -924,5 +1205,5 @@ const bunnyRecess = (() => {
     p.nod += 3.2*from.seat*Math.sin(ramp(t,.08,.89)*Math.PI);
     p.recess = Math.max(p.recess,from.recess*(1-ramp(t,.43,1.22)));
   }
-  return { duration, choose, intervals, pose, cool, warm, mist, notice, warmup, leave, sitY, stool, legs, stepLeg, dress, hand };
+  return { duration, lamplight, choose, visit, intervals, pose, cool, warm, mist, notice, warmup, leave, sitY, stool, legs, stepLeg, dress, hand, visitor };
 })();

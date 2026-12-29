@@ -68,19 +68,20 @@ const rabbitArchive = (() => {
 
   // 所有导入路径都重新核对结构、日期和款号。新字段用后续的格式版本处理，避免旧版静默丢失。
   function validate(data,isDay) {
-    const keepsCompanions=data?.version===7;
+    const withVase=data?.version===8;
+    const keepsCompanions=data?.version===7||withVase;
     const withPairs=keepsCompanions&&Object.hasOwn(data,'lookbook');
     const withBookmarks=data?.version===6||(keepsCompanions&&Object.hasOwn(data,'dayBookmarks'));
     const withCrowns=data?.version===5||withBookmarks||keepsCompanions;
     const withStamps=data?.version===4||withCrowns;
     const withGoal=data?.version===3||(withStamps&&Object.hasOwn(data,'weekGoal'));
     require(known(data,['version','createdAt','records','wardrobe','name',...(withPairs?['lookbook']:[]),...(withBookmarks?['dayBookmarks']:[]),...(withGoal?['weekGoal']:[])]) &&
-      [1,2,3,4,5,6,7].includes(data.version) && (!withGoal||rabbitWeek.valid(data.weekGoal)) &&
+      [1,2,3,4,5,6,7,8].includes(data.version) && (!withGoal||rabbitWeek.valid(data.weekGoal)) &&
       timestamp(data.createdAt) && text(data.name,6) && data.name.trim()===data.name && object(data.records));
     const w=data.wardrobe;
     const styles=new Set(outfits.styles.map(x=>x.id));
     require(known(w,['owned','wearing','spent','redeemed','tones','favorites',...(data.version>=2?['friends','guest']:[]),
-      ...(withStamps?['stamps','stamp']:[]),...(withCrowns?['crown']:[])]) &&
+      ...(withStamps?['stamps','stamp']:[]),...(withCrowns?['crown']:[]),...(withVase?['vase']:[])]) &&
       unique(w.owned,id=>styles.has(id)) && (w.wearing==='original'||w.owned.includes(w.wearing)) &&
       unique(w.redeemed,isDay) && Number.isSafeInteger(w.spent) && w.spent>=Math.max(w.owned.length,w.redeemed.length));
     for (const key of ['tones','favorites']) require(!(key in w)||unique(w[key],id=>w.owned.includes(id)));
@@ -93,6 +94,7 @@ const rabbitArchive = (() => {
       if ('stamp' in w) require(rabbitStamps.free.includes(w.stamp)||w.stamps?.includes(w.stamp));
     }
     if ('crown' in w)require(rabbitCrowns.owns(w,w.crown));
+    if (withVase)require(rabbitPots.owns(w,w.vase));
     let foundCrown='crown' in w,foundGuest=false;
     for (const [date,r] of Object.entries(data.records)) {
       require(isDay(date) && known(r,recordFields) && r.date===date && text(r.note,4096) && timestamp(r.checkedAt));
@@ -114,7 +116,7 @@ const rabbitArchive = (() => {
       if ('lastPractice' in r) require(text(r.lastPractice,100));
     }
     require(data.version!==5||foundCrown);
-    require(!keepsCompanions||foundGuest||withPairs);
+    require(data.version!==7||foundGuest||withPairs);
     if(withPairs)require(rabbitPairs.valid(data.lookbook,w)&&data.lookbook.length>0);
     if(withBookmarks){
       require(unique(data.dayBookmarks,k=>isDay(k)&&Object.hasOwn(data.records,k))&&data.dayBookmarks.length>0);
@@ -123,7 +125,7 @@ const rabbitArchive = (() => {
   }
 
   const make=(source,isDay)=>validate({
-    version:source.lookbook!==undefined||Object.values(source.records).some(r=>r?.guest!==undefined)?7:source.dayBookmarks?.length?6:source.wardrobe.crown||Object.values(source.records).some(r=>r?.crown)?5:
+    version:source.wardrobe.vase!==undefined?8:source.lookbook!==undefined||Object.values(source.records).some(r=>r?.guest!==undefined)?7:source.dayBookmarks?.length?6:source.wardrobe.crown||Object.values(source.records).some(r=>r?.crown)?5:
       source.wardrobe.stamps||source.wardrobe.stamp?4:source.weekGoal?3:source.wardrobe.guest||source.wardrobe.friends?2:1,
     createdAt:new Date().toISOString(),records:source.records,
     ...(source.lookbook!==undefined?{lookbook:source.lookbook}:{}),
@@ -168,6 +170,8 @@ const rabbitArchive = (() => {
     Object.assign(wardrobe,rabbitStamps.read({stamps,stamp:a.stamp||b.stamp},owned,wardrobe.friends,wardrobe.spent));
     const crown=a.crown||b.crown;
     if(crown)wardrobe.crown=crown;
+    const vase=a.vase||b.vase;
+    if(vase)wardrobe.vase=vase;
     const name=current.name||incoming.name;
     const weekGoal=current.weekGoal||incoming.weekGoal;
     const addGoal=!current.weekGoal&&!!incoming.weekGoal;
@@ -175,12 +179,13 @@ const rabbitArchive = (() => {
     const newBookmarks=dayBookmarks.length-(current.dayBookmarks?.length||0);
     const lookbook=union(current.lookbook,incoming.lookbook);
     const newPairs=lookbook.length-(current.lookbook?.length||0);
-    const update = newPairs>0 || newBookmarks>0 || addGoal || name!==current.name || ['owned','wearing','spent','redeemed','favorites','tones','friends','guest','stamps','stamp','crown'].some(
+    const update = newPairs>0 || newBookmarks>0 || addGoal || name!==current.name || ['owned','wearing','spent','redeemed','favorites','tones','friends','guest','stamps','stamp','crown','vase'].some(
       key=>JSON.stringify(a[key])!==JSON.stringify(wardrobe[key]));
     return {current,incoming,conflicts,added,addGoal,newBookmarks,newPairs,extra:owned.length-a.owned.length,
       newFriends:(wardrobe.friends?.length||0)-(a.friends?.length||0),
       newStamps:(wardrobe.stamps?.length||0)-(a.stamps?.length||0),
       newCrowns:rabbitCrowns.count(wardrobe)-rabbitCrowns.count(a),
+      newVases:rabbitPots.count(wardrobe)-rabbitPots.count(a),
       update:update||added.length>0,
       result(chosen) {
         const records={...current.records};
@@ -218,10 +223,11 @@ const rabbitArchive = (() => {
     if(sets(here.friends,there.friends)||here.guest!==there.guest)differences.push('伙伴');
     if(sets(here.stamps,there.stamps)||here.stamp!==there.stamp)differences.push('印章');
     if(here.crown!==there.crown||rabbitCrowns.count(here)!==rabbitCrowns.count(there))differences.push('皇冠');
+    if(here.vase!==there.vase||rabbitPots.count(here)!==rabbitPots.count(there))differences.push('花瓶');
     if(here.spent!==there.spent||sets(here.redeemed,there.redeemed))differences.push('扭蛋使用记录');
     if(differences.length)lines.push(differences.join('、')+'有变化。');
     const same=!lines.length;
-    if(same)lines.push('已核对打卡、备注、日记书签、每周约定、小兔的名字、衣橱、搭配册、伙伴和扭蛋记录。');
+    if(same)lines.push('已核对打卡、备注、日记书签、每周约定、小兔的名字、衣橱、搭配册、伙伴、印章、皇冠、花瓶和扭蛋记录。');
     const summary=same?'文件与本机保存的内容一致':missing.length?'文件未包含本机的 '+missing.length+' 天打卡':'查看文件和本机的差别';
     return {summary,same,lines};
   }

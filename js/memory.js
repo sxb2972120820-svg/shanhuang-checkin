@@ -142,6 +142,22 @@ const rabbitMemory=(()=>{
       }
     } finally {busy=false;}
   }
+  function pictureAt(place){
+    const key=items[place]?.key,rec=app.state.records[key];
+    if(!key||!rec)return null;
+    const date=app.pageLight(key,rec);
+    const known=app.collection.find(x=>x.id===rec.look);
+    const look=known||app.collection[0];
+    const style=rec.tone===1&&look.id!=='original'?{...look,tone:1}:look;
+    const item=rec.crown?{...style,crown:rec.crown}:style;
+    const pose=date.getHours()>=21||date.getHours()<5?5:(place+date.getMonth()+1+date.getDate())%5;
+    return {date,item,pose,guest:rabbitFriends.captured(rec),known:!!known};
+  }
+  function post(){
+    if(!room.open||!items.length)return;
+    pause();
+    rabbitPost.open({total:items.length,index,year:span==='year'?items[0].key.slice(0,4):'',read:pictureAt});
+  }
   function show(place,lazy=false){
     if(!room.open||!items[place])return;
     index=place;
@@ -149,13 +165,9 @@ const rabbitMemory=(()=>{
     const rec=app.state.records[key];
     if(!rec){close();return;}
     const year=span==='year';
-    const date=app.pageLight(key,rec);
+    const photo=pictureAt(place);
+    const {date,known,item}=photo;
     const month=date.getMonth()+1, day=date.getDate();
-    const known=app.collection.find(x=>x.id===rec.look);
-    const look=known||app.collection[0];
-    const style=rec.tone===1&&look.id!=='original'?{...look,tone:1}:look;
-    const item=rec.crown?{...style,crown:rec.crown}:style;
-    const pose=date.getHours()>=21||date.getHours()<5?5:(index+month+day)%5;
     const time=rec.backfilled?'补打':Number.isInteger(rec.atMinute)&&rec.atMinute>=0&&rec.atMinute<1440?
       String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0'):'';
     const sports=rabbitDiary.tags(rec);
@@ -170,6 +182,8 @@ const rabbitMemory=(()=>{
       (span==='find'?key.slice(0,4)+' 年 ':'')+month+' 月 '+day+' 日 · 星期'+'日一二三四五六'[date.getDay()];
     $('memory-summary').textContent=year?(duration||'本月的最后一次打卡'):
       ([label,duration].filter(Boolean).join(' · ')||'这一天打了卡');
+    const trail=span==='find'&&origin?.trail;
+    if(trail&&trail.marks.has(key))$('memory-source').textContent=trail.label+' · 第 '+trail.marks.get(key)+' 天';
     $('memory-jump').textContent=year?'查看 '+month+' 月记录':'翻开当天日记';
     cursorAt(key);
     retry.hidden=true;
@@ -178,7 +192,7 @@ const rabbitMemory=(()=>{
     screen.removeAttribute('aria-label');
     delete screen.dataset.date;
     controls();
-    pending={photo:{date,item,pose,guest:rabbitFriends.captured(rec)},rev:++ticket,key};
+    pending={photo,rev:++ticket,key};
     clearTimeout(slideTimer);
     slideTimer=lazy?setTimeout(()=>{
       slideTimer=0;
@@ -192,17 +206,22 @@ const rabbitMemory=(()=>{
     show(index+dir);
   }
   function refresh(){
+    rabbitPost.close();
     const group=items[index]?.group;
     pause();
     items=collect(span,keys,app.state.records);
     if(!items.length){close();return;}
     const period=items[0].key.split('-');
     const year=span==='year';
-    $('memory-title').textContent=period[0]+' 年'+(year?'':' '+Number(period[1])+' 月')+' · 小兔放映室';
+    const label=$('memory-title');
+    label.textContent=period[0]+' 年'+(year?'':' '+Number(period[1])+' 月');
+    const suffix=document.createElement('span');
+    suffix.textContent='放映室';
+    label.append(' · ',suffix);
     $('memory-source').textContent=year?'每月选用最后一次打卡的留影。':
       items.length>1?'按打卡日期排列，左右滑动翻看。':'这月的第一张留影。';
     if(span==='find'){
-      $('memory-title').textContent=origin?.starred?'书签放映室':'小兔放映室';
+      $('memory-title').textContent=origin?.trail?'小兔足迹':origin?.starred?'书签放映室':'小兔放映室';
       $('memory-source').textContent=items.length===1?'这一页的留影。':'按查找顺序翻看 '+items.length+' 张留影。';
     }
     arrange();
@@ -216,12 +235,13 @@ const rabbitMemory=(()=>{
     keys=found||view==='month'||view==='year'?dates:[];
     home.hidden=found||keys.length===0;
     results.hidden=!found||!keys.length;
-    if(!results.hidden)results.setAttribute('aria-label',(origin?.starred?'查看书签':'查看查找结果')+'，放映 '+keys.length+' 张留影');
+    if(!results.hidden)results.setAttribute('aria-label',(origin?.trail?'查看小兔足迹':origin?.starred?'查看书签':'查看查找结果')+'，放映 '+keys.length+' 张留影');
     else results.removeAttribute('aria-label');
     if(!home.hidden)home.setAttribute('aria-label',view==='year'?'在放映室看这一年':'在放映室看这个月');
     if(room.open)refresh();
   }
   function clean(){
+    rabbitPost.close();
     ++ticket;
     pending=null;
     clearTimeout(slideTimer);slideTimer=0;
@@ -255,6 +275,7 @@ const rabbitMemory=(()=>{
   function bind(options){
     app=options;
     home.onclick=results.onclick=open;
+    $('memory-post').onclick=post;
     seek.oninput=()=>seekTo(true);
     seek.onchange=()=>seekTo(false);
     $('memory-close').onclick=close;

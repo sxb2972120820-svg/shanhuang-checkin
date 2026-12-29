@@ -145,6 +145,8 @@ const rabbitKeepsake=(()=>{
       ++revision;waiting=null;
       cancelAnimationFrame(frame);frame=0;
       picture.width=picture.height=1;delete picture.dataset.crown;
+      for(const b of cards)b.firstChild.width=b.firstChild.height=1;
+      grid.replaceChildren();cards.length=0;
       $('mirror').setAttribute('aria-busy','false');
     });
     update();

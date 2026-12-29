@@ -102,6 +102,7 @@ const rabbitWeek=(()=>{
     steady();
     winningDay='';
     prize.hidden=badge.hidden=true;
+    if(badge.width>1){badge.width=badge.height=coin.width=coin.height=1;}
     prize.removeAttribute('aria-label');
     prize.removeAttribute('title');
     $('week-goal').firstElementChild.removeAttribute('hidden');
@@ -112,6 +113,7 @@ const rabbitWeek=(()=>{
     if(winningDay===day.date)return;
     removePrize();
     try{
+      coin.width=320;coin.height=416;badge.width=240;badge.height=264;
       if(!rabbitWeekArt.ribbon(coin,day.month,true)||!rabbitWeekArt.ribbon(badge,day.month))return;
     }catch{return;}
     const name=rabbitFlowers.names[day.month-1]+'花章';
@@ -295,6 +297,7 @@ const rabbitWeek=(()=>{
   function show(key){
     const w=collect(key);
     if(!editor.hidden&&w.start!==weekKey)clearForm();
+    if(picture.width!==980){picture.width=980;picture.height=580;}
     active=true;
     weekKey=w.start;
     chosen=key;
@@ -332,7 +335,8 @@ const rabbitWeek=(()=>{
     $('week-words').textContent='';
     $('week-activity').textContent='';
     delete picture.dataset.look;delete picture.dataset.crown;
-    picture.width=picture.width;
+    picture.width=picture.height=1;
+    delete picture.dataset.tone;delete picture.dataset.guest;
   }
   function bind(optionsAPI){
     app=optionsAPI;

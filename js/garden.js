@@ -17,6 +17,7 @@ const rabbitGarden=(()=>{
     giftMonth='';
     stillPose=false;
     gift.hidden=true;
+    $('garden-pot').hidden=false;
     gift.removeAttribute('data-phase');
     gift.width=gift.height=0;
     give.setAttribute('aria-pressed','false');
@@ -33,6 +34,7 @@ const rabbitGarden=(()=>{
     if(!n){restore();return;}
     if(!gift.width){gift.width=vase.width;gift.height=vase.height;}
     giftMonth=vase.dataset.month;
+    $('garden-pot').hidden=true;
     give.setAttribute('aria-pressed','true');
     give.querySelector('span').textContent='看花瓶';
     give.setAttribute('aria-label','回到花瓶');
@@ -40,7 +42,7 @@ const rabbitGarden=(()=>{
     rabbitSprig.play(gift,item,month,n,rabbitFriends.selected(),animate&&!reduced.matches,stillPose?1.95:undefined,()=>{
       restore();
       $('journal-error').textContent='小兔还没准备好，可以再试一次。';
-    });
+    },vase.dataset.vase);
   }
   function describeGift(){
     const who=flowers.names[month-1];
@@ -167,16 +169,20 @@ const rabbitGarden=(()=>{
     const continued=n>0&&giftMonth===ym;
     const title=flowers.names[month-1];
     $('bouquet-title').textContent=title+' · '+(n?n+' 枝':'小花苗');
-    const vase=$('garden-vase');
+    const vase=$('garden-vase'),bird=$('garden-bird');
+    if(vase.width!==960){vase.width=960;vase.height=780;}
+    if(bird.width!==480){bird.width=480;bird.height=390;}
     vase.dataset.month=ym;
     vase.dataset.count=String(n);
+    vase.dataset.vase=rabbitShelf.current();
+    rabbitShelf.badge(month);
     const friend=rabbitFriends.selected();
     const action=friend==='none'?'点一下，选一位小伙伴。':'点一下，逗逗'+rabbitFauna.names[friend]+'。';
     vaseLabel=month+' 月花瓶，'+(n?n+' 枝'+title:title+'花苗')+'。'+action;
     give.hidden=!n;
     if(continued)showGift(false);else restore();
     $('garden-friend').querySelector('span').textContent=friend==='none'?'选伙伴':'换伙伴';
-    flowers.postcard(vase,month,n);
+    flowers.postcard(vase,month,n,false,vase.dataset.vase);
     rabbitFriends.garden($('garden-bird'),month);
     buttons(yearTag,days,today);
   }
@@ -187,8 +193,11 @@ const rabbitGarden=(()=>{
     restore();
     for (const id of ['garden-vase','garden-bird']) {
       const canvas=$(id);
-      canvas.width=canvas.width;
+      canvas.width=canvas.height=1;
     }
+    const tray=$('garden-year');
+    for(const icon of tray.querySelectorAll('canvas'))icon.width=icon.height=1;
+    tray.replaceChildren();
   }
   function bind({show,page,wearingItem}){
     wearing=wearingItem;

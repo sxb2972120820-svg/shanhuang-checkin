@@ -5,18 +5,130 @@ const rabbitStudio = (() => {
   const $=key=>get('studio-'+key);
   const dialog=get('studio'), large=get('lightbox');
   const labels={park:'公园壁纸',cream:'奶油壁纸',room:'花房合照',calendar:'月历卡',seasons:'四季拍贴',sticker:'透明贴纸'};
-  const scenery=['season','rain','balloon','stars'];
-  const names=['原景','彩虹','气球','星灯'];
+  const scenery=['season','rain','balloon','stars','mill','lake'];
+  const names=['原景','彩虹','气球','星灯','风车','白帆'];
   const edges=['白边','桃粉边','无边'];
   const cuts=['全身','特写'];
-  let crown,sky=0,bouquet=0,border=0,cut=0;
+  let crown,pot,sky=0,bouquet=0,border=0,cut=0;
   const hours=['晨光','白天','夕阳','夜晚'];
   let app, preset, list=[], tones, style, pose, index, date, light,friend;
-  let stickerPose, photoPose, gift=false, tall=false;
+  let stickerPose, photoPose, gift=false, tall=false, calendarTall=false;
   let album,firstFrame=-1;
   const mixed=()=>style==='seasons'&&album&&firstFrame>=0;
   const specialSticker=()=>preset?.gift?rabbitDecals.giftPose:preset?.cheer;
   let photoUrl, file, pending, timer, revision=0, drawing=false, animation=false;
+
+  // 动作册只记录照相馆里的一次选择。原来的「换姿势」仍可直接切换。
+  const acts=get('acts-box');
+  const dayOrder=[0,1,4,19,5,17,2,18,3,16];
+  const sportOrder=Array.from({length:10},(_,i)=>6+i);
+  let picked=false,previewId=0,wallAct=null;
+  const onWall=()=>style==='park'||style==='cream';
+  const canPick=()=>style==='sticker'||onWall();
+  const selected=()=>onWall()?wallAct:pose;
+  function clearActs() {
+    previewId++;
+    for(const canvas of acts.querySelectorAll('canvas'))canvas.width=canvas.height=1;
+    get('acts-day').replaceChildren();
+    get('acts-sport').replaceChildren();
+    get('acts-light').replaceChildren();
+    acts.removeAttribute('aria-busy');
+  }
+  async function openActs() {
+    if(!dialog.open||!canPick()||!list.length||acts.open)return;
+    clearActs();
+    const token=previewId,item=outfit(),day=new Date(date);
+    const current=()=>dialog.open&&acts.open&&token===previewId;
+    const tasks=[];
+    for(const [id,group] of [['acts-day',dayOrder],['acts-sport',sportOrder],['acts-light',[20,21,22,23]]]){
+      const nodes=document.createDocumentFragment();
+      for(const code of group){
+        const button=document.createElement('button'),art=document.createElement('canvas'),label=document.createElement('span');
+        button.type='button';
+        button.setAttribute('aria-pressed',String(selected()===code));
+        button.dataset.act=String(code);
+        label.textContent=rabbitDecals.titles[code];
+        art.setAttribute('aria-hidden','true');
+        art.width=art.height=1;
+        button.append(art,label);
+        nodes.append(button);
+        tasks.push({art,code});
+      }
+      get(id).append(nodes);
+    }
+    acts.setAttribute('aria-busy','true');
+    acts.showModal();
+    acts.querySelector('.acts-body').scrollTop=0;
+    // 每次只渲染一张同款试穿。收起就停止，避免小屏设备同时保留多张原图。
+    let start=performance.now();
+    for(const {art,code} of tasks){
+      if(!current())return;
+      try {
+        await rabbitPrint.draw(art,{item,date:day,pose:code,style:'sticker',friend:'none',border:2},184,current);
+      } catch {
+        if(current())art.hidden=true;  // 文字按钮仍可选，回相纸后可以重试
+      }
+      if(!current()){art.width=art.height=1;return;}
+      if(performance.now()-start>10){
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        start=performance.now();
+      }
+    }
+    if(current())acts.setAttribute('aria-busy','false');
+  }
+  function bindActs(){
+    $('acts').onclick=openActs;
+    get('acts-close').onclick=()=>acts.close();
+    acts.addEventListener('close',()=>{if(!acts.open)clearActs();});
+    acts.addEventListener('click',event=>{
+      if(!acts.open||!dialog.open||!canPick())return;
+      if(event.target===acts){
+        const r=acts.getBoundingClientRect();
+        if(event.clientX<r.x||event.clientX>r.right||event.clientY<r.y||event.clientY>r.bottom)acts.close();
+        return;
+      }
+      const btn=event.target.closest('[data-act]');
+      if(!btn)return;
+      const next=Number(btn.dataset.act);
+      acts.close();
+      if(selected()===next)return;
+      // 两种壁纸共用一个试拍动作。它只覆盖取景，原照片和贴纸的姿势各自保留。
+      if(onWall()){
+        wallAct=next;
+        compose();
+        return;
+      }
+      if(!picked&&specialSticker()==null)photoPose=pose;
+      picked=true;
+      pose=stickerPose=next;
+      compose();
+    });
+    acts.addEventListener('keydown',e=>{
+      if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
+      const dir={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1}[e.key];
+      if(!dir)return;
+      e.preventDefault();
+      const buttons=Array.from(acts.querySelectorAll('[data-act]'));
+      const i=buttons.indexOf(e.target);
+      if(i<0){(buttons.find(b=>b.getAttribute('aria-pressed')==='true')||buttons[0])?.focus();return;}
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+        buttons[(i+buttons.length+dir)%buttons.length].focus();
+        return;
+      }
+      // 横屏时两组并排，最末一排只有四盏灯。上下键跟着画面中最近的一列走。
+      const center=el=>{
+        const r=el.getBoundingClientRect();
+        return {el,x:r.left+r.width/2,y:r.top+r.height/2};
+      };
+      const here=center(e.target),rows=buttons.map(center);
+      const ahead=rows.filter(row=>dir*(row.y-here.y)>10);
+      const pool=ahead.length?ahead:rows;
+      const top=(dir>0?Math.min:Math.max)(...pool.map(row=>row.y));
+      const near=pool.filter(row=>Math.abs(row.y-top)<10);
+      near.sort((a,b)=>Math.abs(a.x-here.x)-Math.abs(b.x-here.x));
+      near[0]?.el.focus();
+    });
+  }
 
   function outfit() {
     const item=list[index];
@@ -72,10 +184,19 @@ const rabbitStudio = (() => {
   function release() {
     if (large.open) large.close();
     get('lightbox-photo').removeAttribute('src');
+    $('photo').removeAttribute('src');
     drop(photoUrl);
     photoUrl=null;
   }
+  function clearProof() {
+    const paper=$('zoom').querySelector('canvas');
+    if(!paper)return;
+    paper.remove();
+    paper.width=paper.height=0;
+  }
   function reset() {
+    if(acts.open)acts.close();
+    clearActs();picked=false;wallAct=null;
     if(chooser.open)chooser.close();
     clearTimeout(timer);
     rabbitAnimated.cancel();
@@ -83,13 +204,13 @@ const rabbitStudio = (() => {
     pending=null;
     disableSave();
     release();
-    $('photo').removeAttribute('src');
-    $('zoom').querySelector('canvas')?.remove();
+    clearProof();
     $('photo').hidden=false;
     $('system').hidden=true;
     list=[];
     animation=false;
-    preset=tones=crown=stickerPose=photoPose=album=null;
+    calendarTall=false;
+    pot=preset=tones=crown=stickerPose=photoPose=album=null;
     firstFrame=-1;
     dialog.removeAttribute('data-mix');
   }
@@ -124,8 +245,11 @@ const rabbitStudio = (() => {
           if(!alive())continue;
           // 不必等编码完成就能看到新造型。预览画布即将编码的原图。
           canvas.setAttribute('aria-hidden','true');
+          clearProof();
           $('photo').hidden=true;
           $('zoom').append(canvas);
+          // 画布已接住预览，先放掉上一张原图，再编码和解码新图。
+          release();
           $('loading').hidden=true;
           if(navigator.onLine!==false){
             blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
@@ -151,14 +275,24 @@ const rabbitStudio = (() => {
         }
         if (!alive()) continue;
         image.id='studio-photo';
-        const subject=task.series?'四季混搭':task.tall?'花房壁纸':labels[task.style];
+        const subject=task.series?'四季混搭':task.tall?
+          (task.style==='calendar'?'月历壁纸':'花房壁纸'):labels[task.style];
         image.alt=subject+' · '+task.caption;
         if(task.tall)image.dataset.tall='yes';
+        if(task.style==='room'){
+          image.dataset.vase=task.pot;
+          if(task.pot!=='bunny')image.alt+=' · '+rabbitPots.find(task.pot).name;
+        }
         image.draggable=false;
         image.dataset.outfit=task.item.id;
         image.dataset.tone=String(task.item.tone||0);
         image.dataset.crown=task.item.crown||'gold';
         image.dataset.pose=String(task.pose);
+        if(task.act!=null){
+          image.dataset.act=String(task.act);
+          image.alt+=' · '+rabbitDecals.titles[task.act];
+          if(task.act===rabbitDecals.giftPose)image.alt+=' · '+rabbitFlowers.names[task.date.getMonth()];
+        }
         image.dataset.month=String(task.date.getMonth()+1);
         image.dataset.year=String(task.date.getFullYear());
         image.dataset.scene=task.scene;
@@ -189,8 +323,8 @@ const rabbitStudio = (() => {
         image.dataset.print=task.style;
         image.dataset.friend=task.friend;
         if (!task.series&&task.friend!=='none') image.alt+='和'+rabbitFauna.names[task.friend];
+        if(task.moving)release();
         $('photo').replaceWith(image);
-        release();
         photoUrl=temp;
         temp=null;
         const when=task.style==='calendar'?'-'+image.dataset.year+'-'+image.dataset.month.padStart(2,'0'):'';
@@ -213,7 +347,6 @@ const rabbitStudio = (() => {
       } catch {
         if (alive()) {
           release();
-          $('photo').removeAttribute('src');
           $('file').textContent='下载原图';
           $('retry').hidden=false;
           $('error').textContent=task.moving?'动图暂时没画好。可重试，或点静图。':'照片暂时没画好，稍后再试一次。';
@@ -224,9 +357,12 @@ const rabbitStudio = (() => {
         }
       } finally {
         drop(temp);
-        canvas.remove();
-        $('photo').hidden=false;
-        canvas.width=canvas.height=0;
+        // 快速滑动时只保留眼前这一帧，等下一张画好再换，避免中间闪白。
+        if(!dialog.open||!pending||pending.moving){
+          clearProof();
+          $('photo').hidden=false;
+        }
+        if(!canvas.isConnected)canvas.width=canvas.height=0;
         if (alive()) {
           $('loading').hidden=true;
           $('frame').setAttribute('aria-busy','false');
@@ -240,17 +376,14 @@ const rabbitStudio = (() => {
     if (!dialog.open || !list.length) return;
     disableSave();
     rabbitAnimated.cancel();
-    if(animation){
-      release();
-      $('photo').removeAttribute('src');
-    }
+    if(animation)release();
     animation=moving===true&&style==='sticker';
     const series=mixed()?album.frames(firstFrame):null;
     const item=series?series[0].item:outfit();
     const caption=rabbitPalette.title(item.id,item.tone)||item.name;
     const month=date.getMonth()+1;
     dialog.dataset.print=style;
-    const wallpaper=style==='room'&&tall;
+    const wallpaper=style==='room'&&tall||style==='calendar'&&calendarTall;
     dialog.dataset.tall=wallpaper?'yes':'no';
     $('format').hidden=style!=='room';
     $('format').querySelector('span').textContent=tall?'合照':'壁纸';
@@ -260,6 +393,9 @@ const rabbitStudio = (() => {
       btn.setAttribute('aria-pressed',String(btn.dataset.print===style));
     }
     const isCard=style==='calendar',seasons=style==='seasons',sticker=style==='sticker';
+    $('length').hidden=!isCard;
+    $('length').querySelector('span').textContent=calendarTall?'卡片':'壁纸';
+    $('length').setAttribute('aria-label',calendarTall?'换成月历卡':'换成月历壁纸');
     $('month').querySelector('span').textContent=seasons?'换花':month+' 月';
     $('month').setAttribute('aria-label',isCard?date.getFullYear()+' 年 '+month+' 月，选择年月':month+' 月'+rabbitFlowers.names[month-1]+'，切换到下个月');
     if(seasons){
@@ -268,6 +404,9 @@ const rabbitStudio = (() => {
     }
     if(isCard)$('month').setAttribute('aria-haspopup','dialog');
     else $('month').removeAttribute('aria-haspopup');
+    const act=onWall()?wallAct:null;
+    $('acts').hidden=!canPick();
+    $('pose').querySelector('span').textContent=act==null?'换姿势':'还原';
     $('motion').hidden=!sticker;
     $('motion').setAttribute('aria-pressed',String(animation));
     $('motion').querySelector('span').textContent=animation?'取消':'动图';
@@ -298,7 +437,7 @@ const rabbitStudio = (() => {
     $('guide').textContent=sticker?rabbitDecals.titles[pose]+' · 透明 PNG，点纸边或构图可切换。':seasons?'春夏秋冬各一张，点换花可以换一组花。':isCard?'点月份选择年月，图片只含插画和月历。':labels[style]+' · '+(list.length<2?'点图放大，长按存图。':'左右滑试穿，点图放大，长按存图。');
     if(seasons&&album)$('guide').textContent=series?
       '左右滑轮换四格，再点「混搭」回到单套。':'点「混搭」，轮流穿搭配册里收好的造型。';
-    if(wallpaper)$('guide').textContent='花房壁纸 · 为时间留白，点月份换花。';
+    if(wallpaper)$('guide').textContent=isCard?'月历壁纸 · 点月份换年月，上方留给时钟。':'花房壁纸 · 为时间留白，点月份换花。';
     const holding=style==='room'&&gift||sticker&&pose===rabbitDecals.giftPose;
     if(holding&&sticker){
       const name=rabbitFlowers.names[month-1];
@@ -307,6 +446,13 @@ const rabbitStudio = (() => {
     }else if(holding){
       $('guide').textContent='手捧'+rabbitFlowers.names[month-1]+' · 点月份换花，点姿势换动作。';
       $('pose').setAttribute('aria-label','手捧'+rabbitFlowers.names[month-1]+'，换姿势');
+    }
+    if(act!=null){
+      const action=rabbitDecals.titles[act];
+      $('pose').setAttribute('aria-label',action+'，还原壁纸姿势');
+      $('guide').textContent=action+' · '+(act===rabbitDecals.giftPose?
+        rabbitFlowers.names[month-1]+'，点月份换花。':
+        act>=20&&style==='park'&&light!==3?'切到夜晚，看看小灯的暖光。':'点「还原」回到原来的姿势。');
     }
     const progress=$('loading');
     progress.setAttribute('role',animation?'progressbar':'status');
@@ -324,7 +470,7 @@ const rabbitStudio = (() => {
     $('retry').hidden=true;
     $('error').textContent='';
     $('frame').setAttribute('aria-busy','true');
-    pending={moving:animation,gift:holding,tall:wallpaper,item,date:new Date(date),pose,style,friend:series?series[0].friend:friend,series,firstFrame,caption,bouquet,border,cut,scene:sticker||$('scene').hidden?'season':scenery[sky],rev:++revision};
+    pending={moving:animation,pot,gift:holding,tall:wallpaper,item,date:new Date(date),pose:act??pose,act,style,friend:series?series[0].friend:friend,series,firstFrame,caption,bouquet,border,cut,scene:sticker||$('scene').hidden?'season':scenery[sky],rev:++revision};
     clearTimeout(timer);
     timer=setTimeout(next,56);
   }
@@ -345,8 +491,10 @@ const rabbitStudio = (() => {
     reset();
     preset=fromPairs?null:app.scene();
     const closet=app.state.wardrobe;
+    pot=closet.vase||'bunny';
     album=rabbitPairs.forStudio();
-    const remembered=preset?.item;
+    const fitting=fromPairs?rabbitPairs.trial():null;
+    const remembered=fitting?.item||preset?.item;
     crown=remembered?remembered.crown:closet.crown;
     list=app.collection.filter(s=>s.id==='original'||closet.owned.includes(s.id));
     tones=new Set(closet.tones||[]);
@@ -357,15 +505,15 @@ const rabbitStudio = (() => {
     index=Math.max(0,list.findIndex(s=>s.id===(remembered?.id||closet.wearing)));
     date=new Date(preset?.date||Date.now());
     border=cut=0;
-    tall=false;
+    tall=calendarTall=false;
     bouquet=(date.getMonth()+1)%3;
     light=timePreset(date);
-    sky=remembered?0:Math.max(0,scenery.indexOf(rabbitScenes.scene));
+    sky=remembered&&!fromPairs?0:Math.max(0,scenery.indexOf(rabbitScenes.scene));
     pose=preset?.position??0;
     stickerPose=specialSticker();
     style=preset?.garden?'room':'park';
     gift=!!preset?.gift;
-    partner(preset?.guest||rabbitFriends.selected());
+    partner(fitting?.friend||preset?.guest||rabbitFriends.selected());
     dialog.showModal();
     dialog.querySelector('.studio-body').scrollTop=0;
     compose();
@@ -402,6 +550,7 @@ const rabbitStudio = (() => {
         grid.append(btn);
       }
     }
+    get('choose-title').textContent=calendarTall?'月历壁纸':'月历卡';
     pickYear=date.getFullYear();
     showYear();
     chooser.showModal();
@@ -461,6 +610,12 @@ const rabbitStudio = (() => {
       if(document.hidden&&animation&&dialog.open&&$('frame').getAttribute('aria-busy')==='true')compose();
     });
     bindYear();
+    bindActs();
+    $('length').onclick=()=>{
+      if(style!=='calendar')return;
+      calendarTall=!calendarTall;
+      compose();
+    };
     $('format').onclick=()=>{
       if(style!=='room')return;
       tall=!tall;
@@ -482,6 +637,7 @@ const rabbitStudio = (() => {
     };
     $('light').onclick=()=>{ light=(light+1)%4;timeOfDay();compose(); };
     $('pose').onclick=()=>{
+      if(onWall()&&wallAct!=null){wallAct=null;compose();return;}
       // 日记的运动和花园的捧花各带来一个专属贴纸。其他版式独立记住原姿势。
       if(style==='room'&&gift){gift=false;pose=0;compose();return;}
       if(style==='room'&&pose===5&&preset?.gift){gift=true;compose();return;}
@@ -498,7 +654,7 @@ const rabbitStudio = (() => {
     };
     for (const b of dialog.querySelectorAll('[data-print]')) b.onclick=()=>{
       if (style===b.dataset.print) return;
-      if(specialSticker()!=null){
+      if(picked||specialSticker()!=null){
         if(b.dataset.print==='sticker') {photoPose=pose;pose=stickerPose;}
         else if(style==='sticker'){stickerPose=pose;pose=photoPose;}
       }

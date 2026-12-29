@@ -52,7 +52,7 @@
 .sport-glyph { width:22px; height:22px; }
 .exercise-editor button[aria-pressed=true] { background:var(--rose-wash); color:var(--pink-deep); border-color:var(--pink-main); }
 .duration { display:grid; grid-template-columns: repeat(4,minmax(0,1fr)) minmax(92px,1.85fr); gap:5px; margin-top:8px; }
-.duration button,.duration label { min-height:39px; font-variant-numeric:tabular-nums; font-size:14px; }
+.duration button,.duration label { min-height:40px; font-variant-numeric:tabular-nums; font-size:14px; }
 .duration label {
   border:1px solid var(--line); background:var(--rim); display:flex; align-items:center; border-radius:12px;
   padding:0 6px 0 0; white-space:nowrap;
@@ -233,7 +233,15 @@
 .entry-sports { display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:7px; }
 .entry-sports > span { display:inline-flex; align-items:center; background:var(--rose-wash); border-radius:11px; padding:4px 7px; gap:3px; font-size:13px; font-weight:600; }
 .entry-sports svg { width:18px; height:18px; }
-.entry-sports .logged-minutes { background:transparent; color:var(--pink-deep); }
+.entry-sports .logged-minutes {
+  display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:5px 9px;
+  background:var(--rose-wash); color:var(--pink-deep); border-radius:14px;
+  font-size:13px; font-weight:700; flex-wrap:wrap; justify-content:center;
+}
+.day-repeat { display:inline-flex; align-items:center; gap:2px; }
+.day-repeat::before { content:""; height:13px; margin-right:4px; border-left:1px solid; opacity:.3; }
+.day-repeat svg { width:15px; height:15px; }
+.entry-sports .logged-minutes:active { filter:brightness(.95); }
 .note-prose { white-space:pre-wrap; font-size:15px; line-height:30px; overflow-wrap:anywhere; background:repeating-linear-gradient(transparent 0 29px,var(--line) 29px 30px); }
 .entry-actions { display:flex; align-items:center; gap:14px; }
 .book-primary,.book-minor { display:block; font-size:14px; border-radius:16px; padding:0 18px; min-height:44px; font-weight:650; }
@@ -398,4 +406,62 @@
   .journal[data-span="month"] .photo-title { top:10%; gap:2px; }
   .journal[data-span="year"] .photo-title { top:10%; gap:2px; left:5%; }
   .journal:is([data-span="month"],[data-span="year"]) #journal-sub { padding-top:3px; }
+}
+
+/* 手帐照片里的连续天数。点击范围向上下留白扩展，不挤压照片。 */
+.chain-open {
+  position:relative; display:inline-flex; align-items:center; gap:6px; color:inherit;
+  font:inherit; line-height:1.36; letter-spacing:normal; padding:0 4px; margin-left:-3px; border-radius:6px;
+  background:#fff8ef8a;
+}
+[data-light="night"] .chain-open { background:#25274180; }
+#photo-seal { pointer-events:none; }
+.chain-open::before { content:""; position:absolute; inset:50% 0 auto; height:44px; transform:translateY(-50%); }
+.chain-open::after,.chain-line::after {
+  content:""; display:block; width:5px; height:5px; border:solid currentColor; border-width:0 1.7px 1.7px 0;
+  transform:translateY(-1.5px) rotate(45deg);
+}
+.chain-open[aria-expanded=true]::after { transform:translateY(1px) rotate(225deg); }
+.chain-line {
+  width:100%; min-height:44px; display:flex; align-items:center; gap:11px; padding:0 9px;
+  font-size:15px; font-weight:650; font-variant-numeric:tabular-nums; color:var(--ink-main); border-radius:11px;
+}
+.chain-line::after { transform:rotate(-45deg); color:var(--pink-deep); }
+.chain-line:active:enabled,.chain-more:active:enabled { background:var(--rose-wash); transform:none; }
+.chain-trail { position:relative; flex:1; display:grid; place-items:center; color:var(--pink-deep); }
+.chain-trail::before { content:""; width:100%; position:absolute; border-top:2px dotted currentColor; opacity:.46; }
+.chain-line:active .chain-trail svg { background:var(--rose-wash); }
+.chain-trail svg { position:relative; width:15px; height:15px; padding:0 4px; box-sizing:content-box; fill:currentColor; background:var(--paper); }
+.chain-more { width:100%; min-height:44px; color:var(--pink-deep); font-weight:600; font-size:13px; border-radius:10px; }
+@media(max-width:340px) {
+  .chain-line { gap:8px; padding:0 4px; font-size:14px; }
+}
+@media (max-height:460px) {
+  .journal:is([data-span="month"],[data-span="year"]) .photo-title { top:7%; gap:3px; }
+  .journal:is([data-span="month"],[data-span="year"]) #journal-sub { padding-top:3px; }
+}
+
+/* 修改日记时给撤销留出位置，不盖住正在查看的记录。 */
+#journal-edit {
+  display:flex; flex:none; align-items:center; justify-content:center; gap:8px; min-height:44px;
+  margin:1px 12px 9px; padding:0 5px; background:var(--rose-wash); border-radius:15px;
+  color:var(--ink-main); font-size:13px; font-weight:550;
+}
+#journal-edit button { min-height:44px; padding:0 8px; border-radius:14px; color:var(--pink-deep); font-weight:750; flex:none; }
+#undo-edit { min-height:44px; white-space:nowrap; }
+@media (max-width:340px) {
+  #journal-edit { margin-inline:7px; gap:3px; font-size:12px; }
+  #toast:has(#undo-edit) { gap:3px; font-size:13px; padding-inline:12px 5px; }
+}
+
+/* 在窄屏年记里把连续天数与伙伴的脸分开，按钮仍有 44 像素高的触摸区。 */
+@media(max-width:390px) {
+  .journal[data-span="year"] .photo-title { left:4%; }
+  .journal[data-span="year"] #journal-sub { font-size:11px; }
+  .journal[data-span="year"] .chain-open { padding-inline:1px 0; gap:3px; margin-left:-2px; }
+}
+@media(max-width:325px) {
+  .journal[data-span="year"] .photo-title { top:7%; left:3.5%; }
+  .journal[data-span="year"] .chain-open { gap:2px; letter-spacing:-.2px; word-spacing:-2px; }
+  .journal[data-span="year"] .chain-open::after { width:4px; height:4px; }
 }

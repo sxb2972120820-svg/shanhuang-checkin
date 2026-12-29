@@ -3,12 +3,20 @@ const rabbitDecals=(()=>{
   'use strict';
   const titles=['招招手','穿搭彩蛋','吹吹风','暖暖爪','好开心','打个盹',...bunnyCheers.names,'闻闻花'];
   const giftPose=titles.length-1;
+  titles.push('春日粉蝶','银杏飘落','喝口水','春樱灯','夏萤灯','秋叶灯','冬雪灯');
+  function freeze(g,id,pose,prop,month){
+    return pose===giftPose?rabbitSprig.sticker(g,id,prop,month,.45):frameAt(g,id,pose);
+  }
   function still(g,id,pose,prop,month){
-    const p=pose===giftPose?rabbitSprig.sticker(g,id,prop,month,.45):frameAt(g,id,pose);
+    const p=freeze(g,id,pose,prop,month);
     p.noGround=true;
     return p;
   }
   function frameAt(g,id,pose) {
+    if(pose>=20&&pose<=23)return g('recess',-1,5.51,id,bunnyRecess.lamplight[pose-20]);
+    if(pose===17)return g('recess',-1,5.83,id,'butterfly');
+    if(pose===18)return g('recess',-1,7.14,id,'ginkgo');
+    if(pose===19)return g('recess',-1,6.01,id,'water');
     if(pose>=6)return bunnyCheers.still(g,id,pose);
     if(pose===1)return id==='original'?g('weight',1,.71,id):g('special',1,1.38,id);
     if(pose===2)return g('recess',-1,5.87,id,'fan');
@@ -86,7 +94,12 @@ const rabbitDecals=(()=>{
     ['#ffe8e4','#ffbdc6','#da778d'],['#fff2cc','#ffd298','#d58a57'],
     ['#ddf7f0','#9ee0dc','#5caaaa'],['#ffe8e3','#f7b2a9','#d87e76'],
     ['#f2e8ff','#d8bfff','#a68ad1'],['#e7f0ff','#b5cdf7','#738ec4'],
-    ...bunnyCheers.fabric,['#e0f7e8','#acdfc6','#70ac95']
+    ...bunnyCheers.fabric,['#e0f7e8','#acdfc6','#70ac95'],
+    ['#e5efff','#d4c8fa','#9983cc'],
+    ['#fff6db','#ffdb99','#db9150'],
+    ['#d8fcf6','#a6e3ee','#599abd'],
+    ['#ffe3f3','#eba0bb','#ac6389'],['#d9fff4','#83d6cf','#458e91'],
+    ['#ffefd3','#f4c482','#b67140'],['#e5e4ff','#b2caff','#786aaa']
   ];
   const cx=500,cy=565,r=355;
   function fit(canvas,a=measure(canvas),zoom=1460){
@@ -254,10 +267,18 @@ const rabbitDecals=(()=>{
     g.drawImage(under,0,0);
     g.restore();
   }
+  // 动作册的小样不画伙伴和纸边。按同一取景框排齐耳尖和脚底，省去逐张读取像素。
+  // 256 方格中，站姿的上、下界为 13 和 240，坐姿为 34 和 235，提灯最左到 41。
+  function sample(g,canvas,pose){
+    const lamp=pose>=20&&pose<=23;
+    const seated=lamp||pose===2||pose===5||pose===17||pose===18||pose===19;
+    if(seated)g.drawImage(canvas,lamp?6:13,24,224,224,0,0,1000,1000);
+    else g.drawImage(canvas,0,0,1000,1000);
+  }
   async function draw(out,{item,date,pose,friend,cut,border},width,{sheet,free,alive}){
     out.width=out.height=width;
     const g=out.getContext('2d',{willReadFrequently:true});
-    const rabbit=sheet(Math.max(720,Math.min(1600,Math.round(width*(cut?1.34:1.05)))));
+    const rabbit=sheet(width<=196?256:Math.max(720,Math.min(1600,Math.round(width*(cut?1.34:1.05)))));
     let guest,edge;
     try {
       g.setTransform(width/1000,0,0,width/1000,0,0);
@@ -271,6 +292,10 @@ const rabbitDecals=(()=>{
       };
       await bunnyLife.portrait(rabbit,item,pose,portrait,cut?matte:null);
       if(!alive())return;
+      if(width<=196&&!cut&&friend==='none'&&border===2&&pose>=0&&pose<titles.length){
+        sample(g,rabbit,pose);
+        return;
+      }
       if(!cut)a=measure(rabbit);
       if(friend!=='none'){
         guest=sheet(544);
@@ -290,5 +315,5 @@ const rabbitDecals=(()=>{
       if(edge)free(edge);
     }
   }
-  return {draw,titles,giftPose,motion:{measure,fit,corner,sideBySide,full,closeup,paperPixels}};
+  return {draw,titles,giftPose,freeze,motion:{measure,fit,corner,sideBySide,full,closeup,paperPixels}};
 })();

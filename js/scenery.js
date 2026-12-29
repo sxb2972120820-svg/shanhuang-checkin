@@ -4,8 +4,8 @@ const rabbitScenes=(()=>{
   const $=id=>document.getElementById(id);
   const root=document.documentElement;
   const storeKey='shanhuang_park_v1';
-  const available=['season','rain','balloon','stars'];
-  const names=['四季原景','彩虹细雨','云朵热气球','星星灯'];
+  const available=['season','rain','balloon','stars','mill','lake'];
+  const names=['四季原景','彩虹细雨','云朵热气球','星星灯','风车花田','湖畔白帆'];
   const media=matchMedia('(prefers-reduced-motion: reduce)');
   const changes=new EventTarget();
   let reported=media.matches;
@@ -78,7 +78,7 @@ const rabbitScenes=(()=>{
     const g=layer.getContext('2d');
     try{
       if(!g)return;
-      // 共用同一份背景，四张小画只补画各自的云朵、雨和彩灯。
+      // 天空小景共用底图，风车和湖水则画在路灯后。
       const light=parkPainting.lightAt(date);
       await parkPainting.picture(layer,date,{sky:true});
       if(token!==ticket||!modal.open)return;
@@ -87,6 +87,11 @@ const rabbitScenes=(()=>{
         c.width=layer.width;c.height=layer.height;
         const ctx=c.getContext('2d');
         if(!ctx)continue;
+        if(rabbitSky.land(el.dataset.scene)){
+          await parkPainting.picture(c,date,{sky:true,field:el.dataset.scene});
+          if(token!==ticket||!modal.open)return;
+          continue;
+        }
         ctx.drawImage(layer,0,0);
         ctx.translate(0,-70);
         rabbitSky.paint(ctx,el.dataset.scene,light);

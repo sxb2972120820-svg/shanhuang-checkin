@@ -31,6 +31,12 @@ html[data-season] { background: var(--zenith); }
 [data-season] .bunny { filter: var(--fur-light, none); }
 [data-season] .app-title { color: var(--title-ink); text-shadow: 0 2px 0 #fff9; }
 [data-season] .today-date { color: var(--date-ink); text-shadow: 0 1px 2px #fff8; }
+/* 天色介于明暗之间时，一小片柔光托住细字号的日期。 */
+[data-season] #open-scenery { isolation:isolate; }
+[data-season] #open-scenery::after {
+  content:""; position:absolute; inset:-13px -26px; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse closest-side, var(--date-veil,transparent) 57%, transparent);
+}
 [data-season] .stats {
   border-color: var(--rim);
   background: color-mix(in srgb, var(--porcelain) 82%, transparent);

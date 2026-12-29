@@ -161,7 +161,7 @@ const rabbitSunroom=(()=>{
     g.restore();
   }
 
-  function wall(g,m,{sheet,free,accent,rng}){
+  function wall(g,m,{sheet,free,accent,rng,vessel}){
     const {line,pen,place,wash,shape,disk,oval}=F.brush(g);
     const rand=rng(8314+m);
     const [milk,pink,rim]=accent;
@@ -205,7 +205,7 @@ const rabbitSunroom=(()=>{
     });
     const pot=sheet(640,520);
     try{
-      F.postcard(pot,m,[5,5,9,7,7,5,6,10,11,6,7,12][m-1],true);
+      F.postcard(pot,m,[5,5,9,7,7,5,6,10,11,6,7,12][m-1],true,vessel);
       oval(146,1639,91,16,'#82594721');
       oval(146,1634,87,15,'#fff9ea','#c2836b8a',1.6);
       oval(146,1631,80,12,cold?'#d0ebdf':'#fee1c3');

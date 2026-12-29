@@ -130,6 +130,9 @@ const parkPainting = (() => {
     set('zenith', sky);
     set('title-ink', readable(titleLight));
     set('date-ink', readable(dateLight));
+    const veil = skyInk ? .095 * ease(dateLight,.13,.18) : .108 * (1-ease(dateLight,.18,.29));
+    set('date-veil', veil<.001 ? 'transparent' :
+      'rgba('+(skyInk?'24,22,56,':'255,246,237,')+veil.toFixed(3)+')');
     set('horizon', hex(colors[2]));
     set('path', hex(colors[5]));
     set('page', surface);
@@ -324,18 +327,23 @@ const parkPainting = (() => {
     if(!mirror||!revision)return;
     mirror.drawImage(view,0,0,canvas.width,canvas.height);
     if(float&&!float.hidden){
-      const {x,y,w,h}=rabbitSky.box;
+      const {x,y,w,h}=rabbitSky.bounds(view.dataset.scenery);
       mirror.drawImage(float,x*canvas.width/400,y*canvas.height/400,w*canvas.width/400,h*canvas.height/400);
     }
   }
   function copyWindow() {
-    if (!boutique.open || !revision || pane.dataset.frame === String(revision)) return;
+    if(!boutique.open){
+      if(pane.width>1)pane.width=pane.height=1;
+      delete pane.dataset.frame;
+      return;
+    }
+    if (!revision || pane.dataset.frame === String(revision)) return;
     if (pane.width !== 960) pane.width = pane.height = 960;
     mirror(pane);
     pane.dataset.frame = String(revision);
   }
 
-  function paintPark(ctx,light,photo,lights,scene) {
+  function paintPark(ctx,light,photo,lights,scene,floating=false) {
     ctx.drawImage(photo, 0, 0, 400, 400);
     tint(ctx, light);
     if (light.lamps > .01) {
@@ -348,7 +356,7 @@ const parkPainting = (() => {
       }
     }
     sunlight(ctx, light);
-    if(scene==='rain')rabbitSky.paint(ctx,scene,light);
+    if(scene==='rain'||rabbitSky.land(scene))rabbitSky.paint(ctx,scene,light,floating);
     moonlight(ctx, light.night);
     lightPost(ctx, 103, 292, .96, light);
     lightPost(ctx, 298, 288, .77, light);
@@ -386,7 +394,7 @@ const parkPainting = (() => {
       if (image === currentImage) lamps = reflected ||= highlights(image);
       else lamps = highlights(image);
     }
-    paintPark(c,light,image,lamps,options.rain?'rain':undefined);
+    paintPark(c,light,image,lamps,options.rain?'rain':options.field);
     if (lamps && lamps !== reflected) lamps.width = lamps.height = 0;
     c.restore();
     return { season: light.season, night: light.night, gold:light.gold };
@@ -396,8 +404,8 @@ const parkPainting = (() => {
     ctx.setTransform(view.width / 400, 0, 0, view.height / 400, 0, 0);
     if (light.lamps > .01) reflected ||= highlights(currentImage);
     const scene=rabbitScenes.scene;
-    paintPark(ctx,light,currentImage,reflected,scene);
-    float.hidden=scene!=='balloon'||!rabbitSky.fillFloat(float,light.night);
+    float.hidden=!rabbitSky.fillFloat(float,light,scene);
+    paintPark(ctx,light,currentImage,reflected,scene,!float.hidden);
     if(float.hidden&&float.width>1)float.width=float.height=1;
     if(scene==='balloon'||scene==='stars')rabbitSky.paint(ctx,scene,light,!float.hidden);
     view.dataset.scenery=scene;

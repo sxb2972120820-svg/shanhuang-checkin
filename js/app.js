@@ -67,7 +67,7 @@
 
   // ---------------- Storage ----------------
   let storedRaw, unreadable=false, savedExtras = {}, wardrobeExtras = {};
-  const wardrobeFields=new Set(['owned','wearing','spent','redeemed','friends','guest','favorites','tones','stamps','stamp','crown']);
+  const wardrobeFields=new Set(['owned','wearing','spent','redeemed','friends','guest','favorites','tones','stamps','stamp','crown','vase']);
   function loadData() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -143,7 +143,8 @@
   }
 
   function reportFailure(msg) {
-    if ($('crown-box').open) $('crown-error').textContent=msg;
+    if ($('vase-box').open) $('vase-error').textContent=msg;
+    else if ($('crown-box').open) $('crown-error').textContent=msg;
     else if ($('stamp-book')?.open) $('stamp-error').textContent=msg;
     else if ($('friends')?.open) $('friends-error').textContent=msg;
     else if ($('pairs')?.open) $('pair-error').textContent=msg;
@@ -205,6 +206,7 @@
       }))
     };
     if(rabbitCrowns.owns(wardrobe,data?.crown))wardrobe.crown=data.crown;
+    if(rabbitPots.owns(wardrobe,data?.vase))wardrobe.vase=data.vase;
     return wardrobe;
   }
 
@@ -237,6 +239,7 @@
     if ($('coach').open) dressBunny('coach-bunny');
     rabbitFriends.home();
     rabbitKeepsake.update();
+    rabbitShelf.update();
     rabbitPairs.update();
   }
 
@@ -359,11 +362,12 @@
 
   let bunnyName = '';
   let previewSpeechTimer;
+  const savedName=() => (localStorage.getItem(NAME_KEY) || '').trim().slice(0, 6);
   function readName() {
     try {
-      bunnyName = (localStorage.getItem(NAME_KEY) || '').trim().slice(0, 6);
+      bunnyName = savedName();
     } catch {
-      bunnyName = '';
+      // 存储暂时不可用时，保留上一次读到的名字。
     }
     $('mascot-wrap').setAttribute('aria-label', '摸摸' + (bunnyName || '小兔'));
     if ($('boutique').dataset.panel === 'closet') $('boutique-title').textContent = closetTitle();
@@ -488,7 +492,12 @@
     const dialog = $('name-dialog');
     if (!dialog) return; // 离线缓存正在更新时，旧首页仍能打卡、换装。
     const input = $('bunny-name');
+    const submit = dialog.querySelector('[type=submit]');
+    let originalName = '';
     $('name-bunny').addEventListener('click', () => {
+      readName();
+      originalName = bunnyName;
+      submit.textContent = '就叫这个';
       input.value = bunnyName;
       $('name-error').textContent = '';
       dialog.showModal();
@@ -500,6 +509,14 @@
       event.preventDefault();
       const name = input.value.trim();
       try {
+        const latest = savedName();
+        if (latest !== originalName && latest !== name) {
+          readName();
+          originalName = latest;
+          $('name-error').textContent = '另一页刚改为「' + (latest || '小兔') + '」。取消可保留它，确认可改用这里的名字。';
+          submit.textContent = '确认更改';
+          return;
+        }
         if (name) localStorage.setItem(NAME_KEY, name);
         else localStorage.removeItem(NAME_KEY);
       } catch {
@@ -533,7 +550,7 @@
   }
 
   let revealTimer;
-  function showPanel(panel, justCompleted = false, neighbor = null, badge = null, gem = null) {
+  function showPanel(panel, justCompleted = false, neighbor = null, badge = null, gem = null, vase = null) {
     const dialog = $('boutique');
     const closet = panel === 'closet';
     const result = panel === 'result';
@@ -548,7 +565,7 @@
     clearTimeout(previewSpeechTimer);
     $('name-bunny')?.classList.toggle('hidden', !closet);
     $('boutique-error').textContent = '';
-    const resultTitle = gem ? '新皇冠 · '+gem.name : badge ? '收到'+rabbitFauna.names[badge]+'印章' : neighbor ? rabbitFauna.names[neighbor]+'来啦！' : justCompleted ? `${styles.length} 套集齐啦！` : '换好啦！';
+    const resultTitle = vase ? '新花瓶 · '+vase.name : gem ? '新皇冠 · '+gem.name : badge ? '收到'+rabbitFauna.names[badge]+'印章' : neighbor ? rabbitFauna.names[neighbor]+'来啦！' : justCompleted ? `${styles.length} 套集齐啦！` : '换好啦！';
     $('boutique-title').textContent = closet ? closetTitle() : result ? resultTitle : '小兔扭蛋机';
     $('closet-panel').classList.toggle('hidden', !closet);
     $('gacha-panel').classList.toggle('hidden', closet);
@@ -561,6 +578,7 @@
     rabbitFriends.reveal(neighbor);
     rabbitStamps.reveal(badge);
     rabbitKeepsake.reveal(gem);
+    rabbitShelf.reveal(vase);
     if (closet) {
       renderWearing();
       renderCloset();
@@ -580,15 +598,19 @@
       if(!result&&rabbitCrowns.next(state.wardrobe)){
         $('boutique-message').textContent='随机换装还会送皇冠 · '+rabbitCrowns.count(state.wardrobe)+' / '+rabbitCrowns.paid.length+' 顶';
       }
+      if(!result&&rabbitPots.next(state.wardrobe)){
+        $('boutique-message').textContent='随机换装还会送花瓶 · '+rabbitPots.count(state.wardrobe)+' / '+rabbitPots.paid.length+' 只';
+      }
       // 结果页进度跟着刚收到的礼物。重新进扭蛋机时仍可一键查看公园伙伴册。
-      const [title,value,max,unit]=gem?
+      const [title,value,max,unit]=vase?
+        ['花瓶架',rabbitPots.free+rabbitPots.count(state.wardrobe),rabbitPots.all.length,'只']:gem?
         ['皇冠盒',rabbitCrowns.free+rabbitCrowns.count(state.wardrobe),rabbitCrowns.all.length,'顶']:badge?
         ['伙伴印章',marks,rabbitFauna.ids.length,'枚']:album?
         ['公园伙伴',buddies.length,rabbitFauna.ids.length,'位']:['衣橱',owned.length,styles.length,'套'];
       const book=$('gacha-friends');
       book.hidden=!album;
-      book.setAttribute('aria-label',gem?'试戴新皇冠':badge?'试盖新印章':'打开公园伙伴册');
-      book.onclick=gem?()=>$('prize-crown').click():badge?()=>$('prize-stamp').click():()=>rabbitFriends.open();
+      book.setAttribute('aria-label',vase?'试用新花瓶':gem?'试戴新皇冠':badge?'试盖新印章':'打开公园伙伴册');
+      book.onclick=vase?()=>$('prize-vase').click():gem?()=>$('prize-crown').click():badge?()=>$('prize-stamp').click():()=>rabbitFriends.open();
       $('meter-title').textContent=title+(album?'  ›':'收集');
       $('album-count').textContent=value+' / '+max+' '+unit;
       $('album-progress').setAttribute('aria-label',title+'收集进度');
@@ -604,6 +626,7 @@
       if (neighbor)hint=full?'下次扭蛋还会送新印章':'点新伙伴，可以带它去公园';
       if(badge)hint=marks===rabbitFauna.ids.length?'伙伴印章集齐啦，下次还有新皇冠':'点新印章，可以试盖在日历上';
       if(gem)hint=value===max?'皇冠集齐啦，点新皇冠试戴':'点新皇冠，给小兔试戴';
+      if(vase)hint=value===max?'花瓶集齐啦，点花瓶试一试':'点新花瓶，试插这个月的花';
       $('gacha-progress').textContent = hint;
       $('draw').disabled = !available;
       $('draw').classList.toggle('hidden', !available);
@@ -623,6 +646,7 @@
     const neighbor = missing.length?null:rabbitFriends.reward(state.wardrobe);
     const badge = missing.length||neighbor?null:rabbitStamps.reward(state.wardrobe);
     const gem=missing.length||neighbor||badge?null:rabbitCrowns.next(state.wardrobe);
+    const vase=missing.length||neighbor||badge||gem?null:rabbitPots.next(state.wardrobe);
     // 先一次性保存扣次、解锁及穿戴，动画中关掉页面也能保留结果。
     if (!saveData(state.records, {
       ...state.wardrobe,
@@ -636,13 +660,14 @@
     rabbitFriends.reveal(null);
     rabbitStamps.reveal(null);
     rabbitKeepsake.reveal(null);
+    rabbitShelf.reveal(null);
     dialog.classList.add('drawing');
     $('draw').disabled = $('switch-panel').disabled = true;
     $('draw').textContent = '扭蛋中…';
     $('boutique-message').textContent = '小兔正在换衣服…';
     revealTimer = setTimeout(() => {
       finishDraw();
-      if (dialog.open) showPanel('result', missing.length === 1,neighbor,badge,gem);
+      if (dialog.open) showPanel('result', missing.length === 1,neighbor,badge,gem,vase);
     }, rabbitScenes.motion.matches ? 0 : 950);
   }
 
@@ -861,6 +886,7 @@
     $('today-date-label').textContent = formatTodayTitle(todayKey);
 
     $('mascot-wrap').classList.toggle('is-done', done);
+    $('mascot-wrap').setAttribute('aria-keyshortcuts',done?'ArrowLeft ArrowRight ArrowDown':'ArrowLeft ArrowRight');
     clearTimeout(speechTimer);
     $('mascot-speech').textContent = greeting();
 
@@ -1179,17 +1205,18 @@
       $('day-modal-cancel').textContent='暂存';
       return;
     }
-    if (editingRecord) {
-      const next=rabbitDiary.change(editingRecord,fields,note);
+    const before=editingRecord;
+    if (before) {
+      const next=rabbitDiary.change(before,fields,note);
       if(!saveData({...state.records,[key]:next}))return;
       if (key===getTodayKey())endInline();
       renderAll();
-      if(!$('journal').open)showToast('记录已更新');
     } else if (!addCheckin(key,note,'已补打 '+formatShortDate(key),fields)) return;
     const resumed=drafts.current();
     drafts.drop(resumed);
     closeBackfillModal(false);
     if(resumed&&!$('journal').open)toDate(key);
+    if(before)editedNotice(key,before,state.records[key]);
   }
 
   // 计时结果只在用户确认后进入原有打卡。合并前再次核对备注、时长和另一页的修改。
@@ -1243,24 +1270,67 @@
     return true;
   }
 
+  // 只给刚编辑过的那一天留一个短暂的撤销入口。原记录随提示消失，不另写一份。
+  function editedNotice(key,before,after){
+    const home=!$('journal').open;
+    const same=(before.note||'')===(after.note||'')&&before.minutes===after.minutes&&
+      JSON.stringify(before.sports||[])===JSON.stringify(after.sports||[]);
+    if(same){
+      if(home)showToast('记录已更新');
+      return;
+    }
+    const date=key===getTodayKey()?'今天':formatShortDate(key);
+    const message=text=>showToast(text,3000,null,true);
+    const started=Date.now();
+    showToast(date+'的记录已更新',10000,()=>{
+      if(Date.now()-started>=10000||Date.now()<started)return message('提示已过期，已保留当前内容');
+      if(!drafts.same(state.records[key],after))return message('记录有变化，已保留最新内容');
+      if(state.modalDate===key||key===currentDay&&inlineRecord||drafts.first(key))return message('这天还有小记，请先核对');
+      // 在原来的保存检查中再核对本机版本。只改这一条，保留其余日期、衣橱和书签。
+      if(!saveData({...state.records,[key]:before})){
+        if($('journal').open)message('未能撤销，请核对最新记录');
+        return;
+      }
+      renderAll();
+      message(date+'的修改已撤销');
+    },true);
+  }
+
   function hideToast() {
     clearTimeout(state.toastTimer);
     $('toast').classList.add('hidden');
     $('toast').replaceChildren();
+    $('journal-edit').hidden=true;
+    $('journal-edit').replaceChildren();
   }
-  function showToast(msg, duration=2300, restore) {
-    const el=$('toast');
+  window.addEventListener('pagehide',()=>{if($('undo-edit'))hideToast();});
+  $('journal').addEventListener('close',()=>{
+    if(!$('journal').open&&!$('journal-edit').hidden)hideToast();
+  });
+  function showToast(msg, duration=2300, restore, edit=false) {
+    hideToast();
+    const book=edit&&$('journal').open;
+    const el=$(book?'journal-edit':'toast');
     el.textContent=msg;
     if (restore) {
       const button=document.createElement('button');
       button.type='button';
-      button.id='restore-checkin';
-      button.textContent='恢复';
-      button.addEventListener('click',restore,{once:true});
+      button.id=edit?'undo-edit':'restore-checkin';
+      button.textContent=edit?'撤销修改':'恢复';
+      button.addEventListener('click',event=>{
+        if(!button.isConnected||book&&!$('journal').open)return;
+        const keyboard=event.detail===0;
+        hideToast();
+        restore();
+        if(keyboard){
+          const focus=book?'journal-title':state.records[currentDay]?'toggle-edit-note-btn':'checkin-today-btn';
+          $(focus).focus({preventScroll:true});
+        }
+      },{once:true});
       el.append(button);
     }
-    el.classList.remove('hidden');
-    clearTimeout(state.toastTimer);
+    if(book)el.hidden=false;
+    else el.classList.remove('hidden');
     state.toastTimer=setTimeout(hideToast,duration);
   }
 
@@ -1283,28 +1353,50 @@
     renderCalendar();
   }
 
+  let scatter=0;
+  function clearHearts(){
+    if(!scatter)return;
+    cancelAnimationFrame(scatter);
+    scatter=0;
+    const canvas=$('confetti-canvas');
+    canvas.width=canvas.height=1;
+    for(const field of ['top','bottom','height'])canvas.style.removeProperty(field);
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHearts();});
+  window.addEventListener('pagehide',clearHearts);
+  window.addEventListener('resize',clearHearts);
+  rabbitScenes.motion.addEventListener('change',clearHearts);
+
   function launchCuteConfetti() {
-    if (rabbitScenes.motion.matches) return;
+    clearHearts();
+    if (document.hidden||rabbitScenes.motion.matches) return;
     const canvas = $('confetti-canvas');
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // y(t) = 123t² - vt，0 到 1.4 秒内最多上移 103、下移 82 像素。
+    // 上下再给旋转的爱心留余量。只用这一带，不在日历下方保留空白大图。
+    const rect = $('home-bunny').getBoundingClientRect();
+    const top=Math.max(0,Math.floor(rect.top+rect.height*.42-122));
+    const end=Math.min(window.innerHeight,Math.ceil(rect.top+rect.height*.60+103));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = window.innerWidth;
-    const h = window.innerHeight;
+    const h = end-top;
+    if(h<=0||!w)return;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
+    canvas.style.top=top+'px';
+    canvas.style.height=h+'px';
+    canvas.style.bottom='auto';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // 庆祝从两侧向外轻轻散开，不挡住脸或手势。
-    const rect = $('home-bunny').getBoundingClientRect();
     const colors = ['#f96085', '#ffaabb', '#ffc963', '#f9829c'];
     const particles = Array.from({ length: 18 }, (_, i) => {
       const side = i % 2 ? 1 : -1;
       return {
         side,
         x: rect.left + rect.width * (.5 + side * (.46 + Math.random() * .25)),
-        y: rect.top + rect.height * (.42 + Math.random() * .18),
+        y: rect.top - top + rect.height * (.42 + Math.random() * .18),
         vx: 14 + Math.random() * 59,
         vy: 114 + Math.random() * 111,
         size: 4.5 + Math.random() * 4,
@@ -1328,7 +1420,7 @@
     function tick(now) {
       ctx.clearRect(0, 0, w, h);
       const time = (now - start) / 1000;
-      if (time > 1.64 || document.hidden || rabbitScenes.motion.matches) return;
+      if (time > 1.64 || document.hidden || rabbitScenes.motion.matches) return clearHearts();
       for (const p of particles) {
         const t = time - p.delay;
         if (t <= 0 || t >= 1.4) continue;
@@ -1345,9 +1437,9 @@
         }
         ctx.restore();
       }
-      requestAnimationFrame(tick);
+      scatter=requestAnimationFrame(tick);
     }
-    requestAnimationFrame(tick);
+    scatter=requestAnimationFrame(tick);
   }
 
   // ---------------- Events ----------------
@@ -1402,12 +1494,30 @@
     // 在本地午夜换日。主屏幕应用在后台可能被暂停，返回时再核对一次。
     let hiddenAt = 0;
     let clockTimer;
-    function refreshDate() {
+    // iOS 恢复主屏幕应用时，挂起期间的 storage 事件可能还没送达。
+    // 先比对快照。内容没变就别中断扭蛋揭晓、试穿、陪练或尚未提交的输入。
+    function syncFromStorage(key) {
+      if (key === null || key === NAME_KEY) readName();
+      if (key !== null && key !== STORAGE_KEY) return;
+      try {
+        if (!unreadable && localStorage.getItem(STORAGE_KEY) === storedRaw) return;
+      } catch {
+        // 暂时读不到存储时保留当前画面。保存前还会重新核对。
+        return;
+      }
+      finishDraw();
+      loadData();
+      syncEditors();
+      renderAll();
+      if ($('boutique').open) showPanel($('boutique').dataset.panel === 'closet' ? 'closet' : 'gacha');
+    }
+    function refreshDate(event) {
       clearTimeout(clockTimer);
       if (document.hidden) {
         hiddenAt = Date.now();
         return;
       }
+      if (event || hiddenAt) syncFromStorage(null);
       alignDay();
       clearTimeout(speechTimer);
       $('mascot-speech').textContent = greeting();
@@ -1446,15 +1556,7 @@
       setMemoOpen($('memo-wrap').classList.contains('hidden'));
     });
     $('mascot-wrap').addEventListener('click', pet);
-    window.addEventListener('storage', e => {
-      if (e.key === NAME_KEY) return readName();
-      if (e.key !== STORAGE_KEY && e.key !== null) return;
-      finishDraw();
-      loadData();
-      syncEditors();
-      renderAll();
-      if ($('boutique').open) showPanel($('boutique').dataset.panel === 'closet' ? 'closet' : 'gacha');
-    });
+    window.addEventListener('storage', e => syncFromStorage(e.key));
     $('checkin-today-btn').addEventListener('click', checkinToday);
     $('today-note-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
@@ -1489,11 +1591,12 @@
       }
       const fields=doneEditor.read();
       if (!fields) return;
-      const edited = rabbitDiary.change(inlineRecord,fields,$('today-edit-input').value);
+      const before=inlineRecord;
+      const edited = rabbitDiary.change(before,fields,$('today-edit-input').value);
       if (!saveData({ ...state.records, [todayKey]: edited })) return;
       endInline();
       renderAll();
-      showToast('记录已更新');
+      editedNotice(todayKey,before,edited);
     }
 
     $('today-save-note-btn').addEventListener('click', saveTodayNote);
@@ -1601,6 +1704,11 @@
       renderAll();
       return true;
     }});
+    rabbitShelf.bind({state,select:vase=>{
+      if(!rabbitPots.owns(state.wardrobe,vase)||!saveData(state.records,{...state.wardrobe,vase}))return false;
+      if($('journal').open)rabbitJournal.refresh();
+      return true;
+    }});
     rabbitKeepsake.bind({state,wearingItem,select:crown=>{
       if(!rabbitCrowns.owns(state.wardrobe,crown)||!saveData(state.records,{...state.wardrobe,crown}))return false;
       renderRewards();
@@ -1615,7 +1723,7 @@
     rabbitPairs.bind({state,collection,read:()=>savedExtras.lookbook,write:storePairs});
     rabbitBackup.bind({isDay,formatDateKey,source:backupSource,save:restoreBackup});
     rabbitCoach.bind({isDay,getTodayKey,formatDateKey,formatShortDate,earlier,source:practiceSource,save:savePractice,alreadySaved:savedPractice,
-      paint:()=>dressBunny('coach-bunny'),move:kind=>companion?.perform('coach-bunny',kind),
+      paint:()=>dressBunny('coach-bunny'),move:(kind,sport)=>companion?.perform('coach-bunny',kind,1,sport),
       pet,hideToast});
     renderAll();
     welcome();

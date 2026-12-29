@@ -69,6 +69,7 @@ const rabbitBackup = (() => {
       const contents=['备注','名字','衣橱','伙伴','扭蛋'];
       if(here.wardrobe.stamp||here.wardrobe.stamps)contents.push('印章');
       if(here.wardrobe.crown||rabbitCrowns.count(here.wardrobe))contents.push('皇冠');
+      if(here.wardrobe.vase||rabbitPots.count(here.wardrobe))contents.push('花瓶');
       if(here.weekGoal)contents.push('每周约定');
       if(here.lookbook?.length)contents.push('搭配册');
       if(here.dayBookmarks?.length)contents.push('日记书签');
@@ -196,9 +197,11 @@ const rabbitBackup = (() => {
       info.newFriends?'新伙伴 '+info.newFriends+' 位':'',
       info.newStamps?'新印章 '+info.newStamps+' 枚':'',
       info.newCrowns?'新皇冠 '+info.newCrowns+' 顶':'',
+      info.newVases?'新花瓶 '+info.newVases+' 只':'',
       info.newPairs?'新搭配 '+info.newPairs+' 身':'',
       info.newBookmarks?'新书签 '+info.newBookmarks+' 枚':'',
       info.incoming.wardrobe.crown?(info.current.wardrobe.crown?'保留本机皇冠':'带入佩戴的皇冠'):'',
+      info.incoming.wardrobe.vase?(info.current.wardrobe.vase?'保留本机花瓶':'带入选好的花瓶'):'',
       info.addGoal?'带入每周约定':info.incoming.weekGoal?'保留本机的每周约定':''
     ].filter(Boolean);
     put('diff',[additions.join(' · '),'合并后可扭蛋 '+available+' 次'].filter(Boolean).join('\n'));

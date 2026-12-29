@@ -1,77 +1,83 @@
-const CACHE_NAME = 'shanhuang-cute-v63';
+const CACHE_NAME = 'shanhuang-cute-v88';
 const ASSETS = [
   './',
   './index.html',
-  './css/style.css?v=63',
-  './css/park.css?v=63',
-  './css/journal.css?v=63',
-  './css/closet.css?v=63',
-  './css/pairs.css?v=63',
-  './css/garden.css?v=63',
-  './css/coach.css?v=63',
-  './css/backup.css?v=63',
-  './css/studio.css?v=63',
-  './css/friends.css?v=63',
-  './css/offline.css?v=63',
-  './css/lookup.css?v=63',
-  './css/week.css?v=63',
-  './css/interval.css?v=63',
-  './css/scenery.css?v=63',
-  './css/guide.css?v=63',
-  './css/stamps.css?v=63',
-  './css/months.css?v=63',
-  './css/memory.css?v=63',
-  './css/distance.css?v=63',
-  './css/moonlight.css?v=63',
-  './css/crowns.css?v=63',
-  './js/park.js?v=63',
-  './js/tailor.js?v=63',
-  './js/palette.js?v=63',
-  './js/outfits.js?v=63',
-  './js/props.js?v=63',
-  './js/recess.js?v=63',
-  './js/daydream.js?v=63',
-  './js/tricks.js?v=63',
-  './js/sky-art.js?v=63',
-  './js/scenery.js?v=63',
-  './js/duet.js?v=63',
-  './js/nuzzle.js?v=63',
-  './js/crowns.js?v=63',
-  './js/cheers.js?v=63',
-  './js/bunny.js?v=63',
-  './js/diary.js?v=63',
-  './js/botany.js?v=63',
-  './js/fauna.js?v=63',
-  './js/friends.js?v=63',
-  './js/sprig.js?v=63',
-  './js/garden.js?v=63',
-  './js/calendar-art.js?v=63',
-  './js/seasons-art.js?v=63',
-  './js/decals.js?v=63',
-  './js/sunroom.js?v=63',
-  './js/prints.js?v=63',
-  './js/gif.js?v=63',
-  './js/animated.js?v=63',
-  './js/studio.js?v=63',
-  './js/lookup.js?v=63',
-  './js/week-art.js?v=63',
-  './js/week.js?v=63',
-  './js/memory.js?v=63',
-  './js/journal.js?v=63',
-  './js/interval.js?v=63',
-  './js/distance.js?v=63',
-  './js/cues.js?v=63',
-  './js/coach.js?v=63',
-  './js/stamps.js?v=63',
-  './js/months.js?v=63',
-  './js/pairs.js?v=63',
-  './js/archive.js?v=63',
-  './js/backup.js?v=63',
-  './js/offline.js?v=63',
-  './js/drafts.js?v=63',
-  './js/keepsake.js?v=63',
-  './js/guide.js?v=63',
-  './js/app.js?v=63',
+  './css/style.css?v=88',
+  './css/park.css?v=88',
+  './css/journal.css?v=88',
+  './css/closet.css?v=88',
+  './css/pairs.css?v=88',
+  './css/garden.css?v=88',
+  './css/coach.css?v=88',
+  './css/backup.css?v=88',
+  './css/studio.css?v=88',
+  './css/friends.css?v=88',
+  './css/offline.css?v=88',
+  './css/lookup.css?v=88',
+  './css/week.css?v=88',
+  './css/interval.css?v=88',
+  './css/scenery.css?v=88',
+  './css/guide.css?v=88',
+  './css/stamps.css?v=88',
+  './css/months.css?v=88',
+  './css/memory.css?v=88',
+  './css/distance.css?v=88',
+  './css/moonlight.css?v=88',
+  './css/crowns.css?v=88',
+  './css/vases.css?v=88',
+  './js/park.js?v=88',
+  './js/tailor.js?v=88',
+  './js/palette.js?v=88',
+  './js/outfits.js?v=88',
+  './js/props.js?v=88',
+  './js/recess.js?v=88',
+  './js/daydream.js?v=88',
+  './js/tricks.js?v=88',
+  './js/landscape.js?v=88',
+  './js/sky-art.js?v=88',
+  './js/scenery.js?v=88',
+  './js/duet.js?v=88',
+  './js/nuzzle.js?v=88',
+  './js/crowns.js?v=88',
+  './js/cheers.js?v=88',
+  './js/bunny.js?v=88',
+  './js/diary.js?v=88',
+  './js/botany.js?v=88',
+  './js/pottery.js?v=88',
+  './js/shelf.js?v=88',
+  './js/fauna.js?v=88',
+  './js/friends.js?v=88',
+  './js/sprig.js?v=88',
+  './js/garden.js?v=88',
+  './js/calendar-art.js?v=88',
+  './js/seasons-art.js?v=88',
+  './js/decals.js?v=88',
+  './js/sunroom.js?v=88',
+  './js/prints.js?v=88',
+  './js/gif.js?v=88',
+  './js/animated.js?v=88',
+  './js/studio.js?v=88',
+  './js/lookup.js?v=88',
+  './js/week-art.js?v=88',
+  './js/week.js?v=88',
+  './js/post.js?v=88',
+  './js/memory.js?v=88',
+  './js/journal.js?v=88',
+  './js/interval.js?v=88',
+  './js/distance.js?v=88',
+  './js/cues.js?v=88',
+  './js/coach.js?v=88',
+  './js/stamps.js?v=88',
+  './js/months.js?v=88',
+  './js/stylist.js?v=88',
+  './js/pairs.js?v=88',
+  './js/archive.js?v=88',
+  './js/backup.js?v=88',
+  './js/offline.js?v=88',
+  './js/drafts.js?v=88',
+  './js/keepsake.js?v=88',
+  './js/guide.js?v=88',
+  './js/app.js?v=88',
   './manifest.json',
   './icons/favicon.svg',
   './icons/icon-180.png',
@@ -89,77 +95,83 @@ const ASSETS = [
 
 // 发布时按文件内容更新下面的清单。文本统一按 UTF-8 和 LF 核对。
 const EXPECTED = {
-  "index.html": "f7862e219a0d7622545659f944d11f7b3d10e156058d292c8af41d21fa430ae9",
-  "css/style.css": "c572e8aa54edffb08d48d28a0aa4baa2ef50ca4dffc80907d8601be0ded0c284",
-  "css/park.css": "2c83e3bfb965bdac1dcf76dc403d038d41067ce42ecf4d5a5f71870b3edf0ba3",
-  "css/journal.css": "d3beee934d30a96438196302ce690e3a0c8b9f6a6c73edfd239f35f2b797bb3e",
+  "index.html": "f04ca999f7f1dd07374620dc941bdf91a69cc4f6244d62c1371ef9ebf25d72dc",
+  "css/style.css": "0b2ef217b12e160c8384b7575c77c56f8d02adb5fd62e8d79f0561f7a1ed0b82",
+  "css/park.css": "da1ed6c47eeaec3f8d5ac69e21e0e422d1d7968ef2091fd339b273c015b9c48e",
+  "css/journal.css": "1da5bb9899f39983d94f5264c2fcca39134f185c499366686b2dd311dbf2ab72",
   "css/closet.css": "5a52e3635817591ce25d51dc5e6a6b1302c2469df83a59f406573bb1b4fa8793",
-  "css/pairs.css": "205f1a75cf63aac96520ea51328905361a056f42748157ac1160f533265b112e",
+  "css/pairs.css": "1d981c847e2886ac380b62452a4d96fac0f67f994c0fb25bd3bdecdd0b40b1fb",
   "css/garden.css": "a2cbe7505239870e9930951372004fda5e4879d449f11ef05b8fb475d45625e0",
-  "css/coach.css": "db2fc0b5b0f09d81d9e78a97ff7d20f2949121f9a13a3710a9cafe5350c8535e",
+  "css/coach.css": "0de4c1668d8b4c6b301c050fedd71fa5a2f045df8cd0164fc07a62a5f8c438c8",
   "css/backup.css": "1a7b939919bfc32a4561dc6a5977c8b576c214ab168490930fa3c8ec6aaa06a9",
-  "css/studio.css": "2f1aa71d19b411a9c3b869a98caa5986a2ad26191970fb16fb18cbd103f8e4fe",
+  "css/studio.css": "930cd9cfde676de6711b68295dfd052ce97beba52ea3f34390ab606aa1838f23",
   "css/friends.css": "ec06cf6d96076afff535d7e4c854378c1823e9dce647c6c4c322d089a189f358",
   "css/offline.css": "ba8fef5ad34031af42516cce2b39ae12cec5e54b849bb8e342bf2ce286ead388",
-  "css/lookup.css": "df7c37458b658acc9fe9b719867ecd85616dbaefa4b5f4185283c0d4cfc65872",
+  "css/lookup.css": "540281136203a33e6adf9ebf041240debc2860bbb203b12f6b862eefd2316208",
   "css/week.css": "1679bf35b37b6a37b08ab3b2ce4ffad3536bc242a1eeead8dbd2812272044dd2",
   "css/interval.css": "b54480c2cbbe05ac2d84f36c1e5a22106b3f67f7171bd515a3b68693c9fc2efa",
-  "css/scenery.css": "274adc4dcef13887f7de6e2cd6f2b5db644bf3d6470772c57d0f5aae6f32da40",
+  "css/scenery.css": "3a5c61eb61d5dd23c25c3b30f061f8b43e99b62d06477fac081585893a6c5ec8",
   "css/guide.css": "349db9f532ec1b55790fa9152668009b9a0b1736c322037814c75f953f50785c",
   "css/stamps.css": "f1cb7cc68bd8ee2b1dadd82c37c8c5a844b787b4654f32d309dc4602e676d75b",
   "css/months.css": "4a51795b3aece14e7125450ad0dd831b396693f64f3dec75a5f252454224dcd5",
-  "css/memory.css": "ce0416b1a9a6bf5e631184a346d65c6f269bf24a9709a74b6988dadcaf7bb0e1",
-  "css/distance.css": "ca3df74a241c12ba8a8b2e4d380b9a6a014a578d58cd52b411630eafc6671dfc",
+  "css/memory.css": "9974ee663dbbbed7f6cc0bc0c116a6a663f0489c8057fab3685d3133d49998a1",
+  "css/distance.css": "15fb5f1d2e716e1054737d1f7ba1d7588f2ef8f6339c20d7e16ac00846be7c50",
   "css/moonlight.css": "0c454770e25e6d53c975498929d60b17e6f6f8845e5aab4c9ab6bc3d8367d5e5",
   "css/crowns.css": "c496154ca14ab21a0c4296f5180bbaec2ad590a1c607bbabb2fb021548184f8b",
-  "js/park.js": "0a1edeed0035bb8ed635ffe9220295b36f18f7f2b46edfe693b81622596344e5",
+  "css/vases.css": "a5b5207d0886f3b4be50252519b4d286fa5f8734404366b37b2626b5f3f0243d",
+  "js/park.js": "3fd807ccc1440d4a9af2004d912b3ef0c1bf7bd1b09d4ac56c14ccf975a825a5",
   "js/tailor.js": "8e742cf7ff29af00f7b219bd09aba2410432d334bbc8a630b44b74a89a46af93",
   "js/palette.js": "d7c7226e556461fa737d20dbbf9e8890515e73c7754afd2c09508796fdcbadc1",
   "js/outfits.js": "a9434719805a903b7248227caedce8949f0f00d544826460face27d5a349570c",
   "js/props.js": "c2fb08d93d607e644be875e330af090107282b86b158fbbb508ee02a860df2a1",
-  "js/recess.js": "788ed4b5a99e0f16d6be459105fd5bad8c74197d3c67061a12454987a2a2d531",
-  "js/daydream.js": "df63497d19d093c917a5e5389b85b09df2a3764b6f43525e561446b6931c279f",
+  "js/recess.js": "3660c781fde8275d25f4fa523dc718e1a0464b43085f6758a0524a543b4f3999",
+  "js/daydream.js": "a7940bbf56882b81b652dba3bac51feb9c29325266db967cb5c2649623b3ac96",
   "js/tricks.js": "97c6db5956419fc732ec081c694dd50ec3dc69bd27d9f8090f56e3fcfcae2d3b",
-  "js/sky-art.js": "3443f6b48a92ddbe493a8bf4143204817f8fb43cff31822e341955fba74eb989",
-  "js/scenery.js": "8621edac1a35a6427738d55b5489733f333c9285798cecb3391dbd7e89c3f040",
+  "js/landscape.js": "8fc0d4eb69eb8191bdb1ad1e8699a8156704ac7766facaa18a831978a084f33c",
+  "js/sky-art.js": "153c2ff9669d93a28287d50542b9c4bc7bf890d54cd1331e7fa414ec552c0907",
+  "js/scenery.js": "8f392a9d5bd5e9d003d44d323d54b4d5dccbfb91e45fa38e973f71ecf5fb5bd3",
   "js/duet.js": "210b8ac51ccea9ac49966b844ad3129925628f7b12b0c5c842ba44917f613171",
-  "js/nuzzle.js": "bf76e012976c9840fff7fb6e322d45e3158769e844adb681697ea9e556bbd0ff",
+  "js/nuzzle.js": "7d112cd46ecbfddf21aba5369069d1c21f322b57b22060b84845e0ca20811be0",
   "js/crowns.js": "c343770877d3f05c64e3c77b3494e1c88b87e04eadff6fa9a2b506a7cf66e117",
-  "js/cheers.js": "f28ec49f37ada51b5e9786739689beab42094b159820f12b8e7bb2972e11c50e",
-  "js/bunny.js": "496e75dd8ce29c028dbea5f42404022ac364feddf124fa9f0735a115383f22ae",
-  "js/diary.js": "b3aa39485b30c037483a8f996ae6e5518b7be0b6bc4c233ae96da67fea1e385b",
-  "js/botany.js": "6e037a69c4e6eb9eb9db326eac589c27863f52e4953a458f56b3871115644f9b",
+  "js/cheers.js": "cb4f6d519d9b22618feb48951c6c4f85ad98fff281b60e0ee812c0c7b47c3bab",
+  "js/bunny.js": "46e1b0bdd485a280e7fcede815ba1b266d92a3224e4f10e45d92b6ab018dda91",
+  "js/diary.js": "0ebe9f0889c764c5943eafc0ce2cb25e1e4393f11693674c09d5f08d319f99f3",
+  "js/botany.js": "622578d0aa4b2d0fbdfbf2e2b8f698e8b44e5a3058833cb32fe8d97a6c2547c7",
+  "js/pottery.js": "4c19fa42ecb106fa955fd82ce2644f4ea396c6a07255fe2db852c84ab1ba8a42",
+  "js/shelf.js": "04c0d4c8e6e1d8f6d4cc55b0d60dfd621b2255d64707d04c5a77ef91a0e48e1f",
   "js/fauna.js": "5420938cea484320878dd3547201b9ad46fceb2acdc81bae993e681903cf840a",
-  "js/friends.js": "9e5246786ce843fea6ec802dab10f9db471040f336108f59e8f5e363885491c9",
-  "js/sprig.js": "069cd1653ee4e33e5adcc43749c16537485d5c5c3c8d93047e99f924ae2433b2",
-  "js/garden.js": "34e987806b10228d0fd56f1ff338055f028e1a4255adbf036db9c637cba437eb",
-  "js/calendar-art.js": "8d75ec28f2fa413d054044cb007d51a7b3e7ee09befc3555d3a90e335bb59cdf",
-  "js/seasons-art.js": "d3fc4d5a6d5ae82a5849f769ab16d6d5a8bc6d6da7d4f30039ceb1d708017b3d",
-  "js/decals.js": "5f66323b2f172d84a09e62b6116f041a12882f46b316a5e4fae829fd75c0bec0",
-  "js/sunroom.js": "c2d33556109163053bac16cab89877f1babf4c46cf7b119ed15e2d49b0ceb752",
-  "js/prints.js": "ed79738a30cbac4409cf50e7ebed331c8ab6ce9131bd08b8c5c85e3337b15d20",
+  "js/friends.js": "ed0828ae5f0b14e8fdda3fd0bd2653cc34f20c0a824a1d251debceb8a5ee5d15",
+  "js/sprig.js": "3bc6f8fa0020e1233d44228d93b080bfbc0c2beb978987dfefb5b59a569cf1f1",
+  "js/garden.js": "fdac276d91829efeca33223bf586e0b1e8e8c547adda4788194333ca579d09fa",
+  "js/calendar-art.js": "a58d3f572704ead8149bebce4712dbed18eaaa41e00db348f24b7982e143f7ee",
+  "js/seasons-art.js": "a01df90fae37623ead7c84e855a30e9f6692f463b288834340ec5964fc15c72f",
+  "js/decals.js": "15e6ef30224870bb51e22b2316f11ce21513a50fadf52af51ef6d0afa8078676",
+  "js/sunroom.js": "1efe76712335a0839b9c3f2ae1d23482ea6d0fc6f9696010a0f83c607a5fe3a0",
+  "js/prints.js": "7513a741268dc0638b3be3901059b4f920ca9dfae7402f7552cda1b5f4521105",
   "js/gif.js": "f6b554c1b69ac40488a622bda164c8a8259f0f914de3080f54c6db013cffa9c8",
-  "js/animated.js": "1f7ab336a9852cfa9491194ba812209feae0bfe04d4eb7919a5115665608557c",
-  "js/studio.js": "22d5bd9f928f648530086fb31131449e10dd01d26e897f0012828bc0e6639339",
-  "js/lookup.js": "93f87f9e675e83a821c9f1917f5e2746caceb9c59187b86777b77328b10b2a82",
+  "js/animated.js": "4df8013ef82d9035a8f1477f83a5f5ac3f8265ad84b91523236ec1e867257550",
+  "js/studio.js": "165662ce6e75e30c06f5b19e187625d35b9b2e04f3eeac621b27c65016129c8b",
+  "js/lookup.js": "64d2f89fa1dcb69ebce053a4106a0e35c691cbd8160361d1469f498146fb64b5",
   "js/week-art.js": "ed70a583a7d8a2076f1bd073dd76902a473540f382b68ab72f9b2e4843bc2615",
-  "js/week.js": "30d2ab1d88bd090b28b291f7c5b97a31575180936d1de3a8b4aba6d506066a8b",
-  "js/memory.js": "7b2f117534152dbd9c579ea6a2f76100684717fef2e1e571dfaaa0a48de7a21a",
-  "js/journal.js": "9959c88922644083e5aba56515b1e64f495da35d052c73d3a215397718ab53af",
-  "js/interval.js": "9c19b96e3e53ccd3f8e2bccecd981af51f30b104af2eabbe0164f18e8e21346e",
+  "js/week.js": "56d2f7be143f6f40e3e95418bef4ffccc681c92cdd1a51eb18bd9eafeefbd128",
+  "js/post.js": "0aaac93968f4916973f0ea6db02db2b0062878b2d9a6ffea092048dd925827b7",
+  "js/memory.js": "ad69e65b04481a35582df7faa1dcf145c3aa8d0a773713a97c87f16e573f6f80",
+  "js/journal.js": "15ea35178b4471fb0679b854bd28b8c30bf0aa083deb963dc710821234ab80c2",
+  "js/interval.js": "a728d9787c49334cb6c9baf6b9dc4a60d820b0ba5978371de07ceb5df95c0b21",
   "js/distance.js": "3fc988c7f9363119d679a041e4aac3f59809b046d2128c51f3acf626eee2e24a",
   "js/cues.js": "50abe91df4c7f74272ad0df1bb9d7b948321f26afd003943f907edea31227f12",
-  "js/coach.js": "7a264971d39a5ee6e2e02b63df049dc2ef34c4598cb5e62f3781ac6c22567b0c",
+  "js/coach.js": "34ed8894be449de9d26baa2f1fe052d35839ff968445495926f2f29f75054b61",
   "js/stamps.js": "05a3fac83a135df875cda83bc2d0b4199d1bda85fb9bdd7b1f88f2c91f358c97",
-  "js/months.js": "f069063631855fbf5fc0ae09697f2cd36d0b25eb583ae7454560c679e572cb56",
-  "js/pairs.js": "2a865bdaf7acdf6fc2576a7b2de466100672c2c6b3130b45bbe8621c98af44ce",
-  "js/archive.js": "6df44d8a096c71c48f12a3bc65c35180b3c0478a7ee160c0f7262e4423c72865",
-  "js/backup.js": "96ff1453545ec08f41e5160887d208b57b7b094ceec46d32f0ed94727577e8da",
+  "js/months.js": "8ccaba535af60ba75ee14f492aab8e66dcba1c28e6bc09de909628b7fbb318b6",
+  "js/stylist.js": "73c0f01561a2d91c90eff5a3f54749c81dd2f4bc866b7a87ca70d4e26e6c5337",
+  "js/pairs.js": "bceb0316ff3a5bd4fa518e97d337bf9bffd48fe77550e3e77ce10328670b18bd",
+  "js/archive.js": "77e5b5d9339e38f7c35eb5d4ae055e81c930ad12a5bf9aedbd83c0f32b52d482",
+  "js/backup.js": "1efbcd30568293fde77ab436f6869f8207ecf0971979e7b5c25345f361bfeab5",
   "js/offline.js": "bd47f73b565e9e6ac109442b77d11b2d5b6a1e42d498e7e0dcae78ba5d89e002",
   "js/drafts.js": "1ce6083bd2f4372dd0d9562767932d5c7bd096c81f2414bc8879f6e6c3916d43",
-  "js/keepsake.js": "cdffdf87aa2f1bacc8ad543c2d890b3e65c96e2864aa18ebd39736ebaa7035f8",
-  "js/guide.js": "2df4ccb995de5b62fbb047b200814032ef2ce03593fff6de40fc0ac8716f8b60",
-  "js/app.js": "8f26ae7c925a6a97e70e946e7055450c83f9e2a7870a6d7861a2da485776ce6e",
+  "js/keepsake.js": "1e16c718c6c4dfdbf31be0b18e2c6d231407a445d4a77b1c816b8a5c8d462edc",
+  "js/guide.js": "dcd032f057b3c70c3de1d150326d2de50070758bd2ebf43c312a83aabfddb49f",
+  "js/app.js": "608db3ead3a955d15da0eebf14a69467396ac11fbce27fe1bdf7d13c82294883",
   "manifest.json": "6edb312799c3b63146025a79e553fc462c54e9af1eb5fdcf0d87e317eb38a712",
   "icons/favicon.svg": "7488a3b50607f81a86664fcab96a548bb1f9e1921e2fdda77029499388a431b0",
   "icons/icon-180.png": "e5030527cc603f1b3e1908a3baa0730b8dbf14736e86edef90ec5f633ce14d90",
@@ -237,6 +249,20 @@ async function olderBundles() {
   return list.sort((a,b)=>b.version-a.version);
 }
 
+// 初装先核对首页刚用到的文件。某些浏览器在这里仍会联网，等待时间与重新下载相同。
+async function installedAsset(path) {
+  const stop=new AbortController();
+  const timer=setTimeout(()=>stop.abort(),19000);
+  try {
+    const found=await fetch(address(path),{
+      mode:'same-origin',credentials:'same-origin',cache:'only-if-cached',redirect:'error',signal:stop.signal
+    });
+    if(await valid(path,found.clone()))return found;
+  } catch { /* 浏览器也可能用网络异常表示没有命中。 */ }
+  finally {clearTimeout(timer);}
+  if(stop.signal.aborted)throw new Error('离线资源等待超时');
+  return getFile(path);
+}
 async function installBundle() {
   // 资源新旧由本版清单核对。命中旧缓存时仍验内容，失败才单独下载。
   const ready=[];
@@ -249,7 +275,7 @@ async function installBundle() {
         if(hit&&await valid(path,hit.clone())){ready[i]=hit;return;}
       } catch { /* 旧包或单项不可读，照常联网获取。 */ }
     }
-    ready[i]=await getFile(path);
+    ready[i]=!old&&keyOf(path)!=='index.html'?await installedAsset(path):await getFile(path);
   });
   const existed=await caches.has(CACHE_NAME);
   const cache=await caches.open(CACHE_NAME);
@@ -295,6 +321,9 @@ async function offlineStatus(repair) {
   } else {
     const have=new Set((await cache.keys()).map(r=>r.url));
     good=ASSETS.filter(p=>have.has(address(p))).length;
+    await Promise.all(['./','./index.html'].map(async path=>{
+      if(have.has(address(path))&&!await cachedCover(cache,path))good--;
+    }));
   }
   return {version:VERSION,total:ASSETS.length,missing:ASSETS.length-good};
 }
@@ -305,26 +334,42 @@ self.addEventListener('message',event=>{
     .then(state=>port.postMessage(state),()=>port.postMessage({version:VERSION,failed:true})));
 });
 
+async function cachedCover(cache,path) {
+  // 主屏幕入口可能是目录或 index.html，两份应和同一份首页清单相符。
+  // 只有一份损坏时先借另一份打开，完整性检查仍会提示补齐。
+  try {
+    const response=await cache.match(address(path));
+    if(response&&await valid(path,response.clone()))return response;
+  } catch {}
+  return null;
+}
+
 async function deliver(request,path) {
   let cache;
+  const home=keyOf(path)==='index.html';
   try {
     cache=await caches.open(CACHE_NAME);
-    const hit=await cache.match(address(path));
-    if (hit)return hit;
-    if (request.mode==='navigate') {
-      const other=await cache.match(address(path==='./'?'./index.html':'./'));
-      if (other)return other;
+    if(home){
+      const doc=await cachedCover(cache,path) || await cachedCover(cache,path==='./'?'./index.html':'./');
+      if(doc)return doc;
+    } else {
+      const hit=await cache.match(address(path));
+      if(hit)return hit;
     }
   } catch { /* 浏览器暂时不允许缓存时优先保证能在线打开 */ }
   if(cache) {
     try {return await refill(cache,path);}
     catch {if(request.mode!=='navigate')return Response.error();}
   }
-  if(request.mode!=='navigate')return fetch(request);
+  if(request.mode!=='navigate'||!home)return fetch(request);
   // 仍然优先使用在线首页，它可能已经是完整的新版本。只有取不到时才显示应急卡。
   try {
     const next=await fetch(request);
-    if(next.ok&&/text\/html/i.test(next.headers.get('content-type')||''))return next;
+    if(next.ok&&/text\/html/i.test(next.headers.get('content-type')||'')){
+      // 网络返回的可能已是下一版，可以沿用它。空白页、门户页和截断的首页都回到应急卡。
+      const source=await next.clone().text();
+      if(source.includes('id="checkin-today-btn"')&&/<\/html>\s*$/i.test(source))return next;
+    }
   } catch {}
   return new Response(PARK_HELP,{headers:{
     'Content-Type':'text/html; charset=utf-8',

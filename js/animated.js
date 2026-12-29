@@ -12,6 +12,8 @@ const rabbitAnimated=(()=>{
   const side=320,delay=5;  // 每帧百分之五秒
   const counts=[48,66,66,66,46,72];
   counts[rabbitDecals.giftPose]=86;
+  counts[17]=104;counts[18]=108;counts[19]=80;
+  for(let i=20;i<=23;i++)counts[i]=88;
   const tau=2*Math.PI;
   function ease(a,b,t){
     const x=Math.max(0,Math.min(1,(t-a)/(b-a)));
@@ -52,9 +54,57 @@ const rabbitAnimated=(()=>{
     return p;
   }
 
+  // 从同一个坐稳的姿势接头，起落消去边缘速度。掌心碰到花蝶时保留原来完整的关节运动。
+  function visitorFrame(g,id,pose,u){
+    const drink=pose===19;
+    const mode=drink?'water':pose===18?'ginkgo':'butterfly';
+    const t=drink?4.15+3.80*u:3.09+6.10*u;
+    const p=g('recess',-1,t,id,mode);
+    const base=g('recess',-1,4.16,id,drink?'water':'rest');
+    const amount=ease(0,.16,u)*(1-ease(.81,1,u));
+    base.kickL=base.kickR=0;
+    if(!drink){base.lookX=-.88;base.lookY=.55;base.tilt=-1.3;base.hum=.07;}
+    for(const key of Object.keys(base)){
+      if(key==='visitAge'||key==='visitingLeaf'||key==='visit')continue;
+      p[key]=base[key]+amount*(p[key]-base[key]);
+    }
+    return p;
+  }
+
+  // 固定提环与掌心的握点。手腕先动，灯随后摆回，回到起始位置时仍有一点呼吸。
+  function lamplight(g,id,pose,u){
+    const mode=bunnyRecess.lamplight[pose-20];
+    const p=g('recess',-1,5.51,id,mode);
+    const feet=g('recess',-1,3.51+5.65*u,id,mode);
+    const diff=feet.kickL-feet.kickR-p.kickL+p.kickR;
+    p.kickL=feet.kickL;p.kickR=feet.kickR;
+    p.sway+=.26*diff;p.hem+=.47*diff;p.trail-=1.36*diff;p.flutter+=2.25*diff;
+    const angle=tau*u;
+    const breath=Math.sin(angle),follow=Math.sin(angle-.64),tip=Math.sin(2*angle-.25);
+    const nod=ease(.06,.34,u)-ease(.56,.85,u);
+    const late=ease(.13,.41,u)-ease(.64,.93,u);
+    p.nod+=3.6*nod+.63*breath;
+    p.tilt+=2.34*follow-1.2*nod;
+    p.rise+=1.65*breath;p.torso+=.86*breath;p.roll+=.78*follow;
+    p.leftArm+=1.38*tip+.85*breath;
+    p.elbow+=2.8*nod+1.04*follow;
+    p.wave+=2.37*tip-1.24*late;
+    p.jarTilt=4.14*Math.sin(2*angle-1.27)+2.3*follow;
+    p.jarGlow=.86-.125*Math.cos(angle-.43);
+    p.jarDrift=Math.sin(2*angle-1.68);
+    p.leftEar-=4.82*late-1.14*follow;p.rightEar+=3.51*late+1.6*follow;
+    p.flap+=3.37*late;p.toyY+=.71*breath;
+    p.blink=ease(.32,.42,u)-ease(.53,.67,u);
+    p.smile=.92*p.blink;p.blush+=.08*nod;
+    p.lookX*=.34+.66*nod;p.lookY*=.32+.68*nod;
+    return p;
+  }
+
   function frame(g,id,pose,hasProp,cut,u,month){
     let p;
     if(pose===rabbitDecals.giftPose)p=rabbitSprig.sticker(g,id,hasProp,month,u);
+    else if(pose>=20&&pose<=23)p=lamplight(g,id,pose,u);
+    else if(pose>rabbitDecals.giftPose)p=visitorFrame(g,id,pose,u);
     else if(pose>=6)p=bunnyCheers.motion(g,id,pose,u);
     else if(pose===1)p=id==='original'?g('weight',1,u*2.21,id):g('special',1,u*3.3,id);
     else if(pose===2||pose===5)p=seated(g,id,u,pose===5);
