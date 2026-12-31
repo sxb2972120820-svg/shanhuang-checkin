@@ -401,6 +401,15 @@
   .journal .journal-head button { white-space:nowrap; flex-shrink:0; }
 }
 
+@media (max-width:294px) {
+  .journal .journal-head :is(#open-studio,#open-backup) svg {display:none}
+  .journal #journal-title {font-size:14px}
+  .top-header .app-title {font-size:17px;letter-spacing:.02em}
+  .top-header .crown-icon {width:24px}
+  .top-header #open-scenery {margin-left:0;font-size:11px;gap:2px}
+  .top-header #open-scenery svg {width:15px}
+  .top-header .stats div {min-width:46px;padding-inline:2px}
+}
 /* 较窄的月记为盖章留白，年记需要容下三位数的天数。 */
 @media (max-width:390px) {
   .journal[data-span="month"] .photo-title { top:10%; gap:2px; }

@@ -13,6 +13,11 @@ const rabbitOffline=(()=>{
   const supported=()=>!!usable;
   const newer=()=>!!bundle&&!bundle.failed&&!bundle.missing&&bundle.version>number;
   const setInfo=msg=>{text('offline-explain',msg);};
+  // 恢复联网和新缓存接管时会再次核对。还有小记、计时或备份时，保留具体的等待原因。
+  function explainUpdate() {
+    const warning=$('backup').open&&app.locked();
+    setInfo(warning||'现在这页可以继续用，想更新时再打开新版。');
+  }
   function state(info) {
     if(info)bundle=info;
     const installed=bundle&&!bundle.failed;
@@ -63,7 +68,7 @@ const rabbitOffline=(()=>{
         const wasPartial=bundle?.missing||bundle?.failed;
         reason='';
         state(info);
-        if(newer())setInfo('现在这页可以继续用，想更新时再打开新版。');
+        if(newer())explainUpdate();
         else if(info.missing)setInfo('联网后点「补齐文件」即可修复。');
         else if(wasPartial&&!info.failed)setInfo('离线内容已备好。');
       }
@@ -160,7 +165,7 @@ const rabbitOffline=(()=>{
       repaired=await ask(worker,navigator.onLine!==false);
       reason='';
       bundle=repaired;
-      if(newer()) setInfo('新版已备好，可以继续用当前页。');
+      if(newer()) explainUpdate();
       else if(repaired.failed||repaired.missing) setInfo('没有补齐，请检查网络和存储空间后再试。');
       else if(navigator.onLine===false) setInfo('当前离线，联网后可以检查更新。');
       else if(!updated) setInfo('本机离线内容完整。暂时没能确认新版。');
@@ -182,6 +187,9 @@ const rabbitOffline=(()=>{
     $('bundle-check').onclick=check;
     $('bundle-news').onclick=reopen;
     $('open-backup').addEventListener('click',()=>later());
+    $('backup-inputs').addEventListener('input',()=>{
+      if(!busy&&newer())explainUpdate();
+    });
     sw.addEventListener('controllerchange',()=>later(40));
     const start=async()=>{
       lastCheck=Date.now();

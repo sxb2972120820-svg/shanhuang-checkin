@@ -19,30 +19,31 @@
   <link rel="manifest" href="./manifest.json">
 
   <link rel="preload" href="./icons/rabbit-base.webp" as="image">
-  <script src="./js/park.js?v=88"></script>
-  <link rel="stylesheet" href="./css/style.css?v=88">
-  <link rel="stylesheet" href="./css/park.css?v=88">
-  <link rel="stylesheet" href="./css/journal.css?v=88">
-  <link rel="stylesheet" href="./css/closet.css?v=88">
-  <link rel="stylesheet" href="./css/pairs.css?v=88">
-  <link rel="stylesheet" href="./css/garden.css?v=88">
-  <link rel="stylesheet" href="./css/coach.css?v=88">
-  <link rel="stylesheet" href="./css/backup.css?v=88">
-  <link rel="stylesheet" href="./css/studio.css?v=88">
-  <link rel="stylesheet" href="./css/friends.css?v=88">
-  <link rel="stylesheet" href="./css/offline.css?v=88">
-  <link rel="stylesheet" href="./css/lookup.css?v=88">
-  <link rel="stylesheet" href="./css/week.css?v=88">
-  <link rel="stylesheet" href="./css/interval.css?v=88">
-  <link rel="stylesheet" href="./css/scenery.css?v=88">
-  <link rel="stylesheet" href="./css/guide.css?v=88">
-  <link rel="stylesheet" href="./css/stamps.css?v=88">
-  <link rel="stylesheet" href="./css/months.css?v=88">
-  <link rel="stylesheet" href="./css/memory.css?v=88">
-  <link rel="stylesheet" href="./css/distance.css?v=88">
-  <link rel="stylesheet" href="./css/moonlight.css?v=88">
-  <link rel="stylesheet" href="./css/crowns.css?v=88">
-  <link rel="stylesheet" href="./css/vases.css?v=88">
+  <script src="./js/park.js?v=89"></script>
+  <link rel="stylesheet" href="./css/style.css?v=89">
+  <link rel="stylesheet" href="./css/park.css?v=89">
+  <link rel="stylesheet" href="./css/journal.css?v=89">
+  <link rel="stylesheet" href="./css/closet.css?v=89">
+  <link rel="stylesheet" href="./css/pairs.css?v=89">
+  <link rel="stylesheet" href="./css/garden.css?v=89">
+  <link rel="stylesheet" href="./css/coach.css?v=89">
+  <link rel="stylesheet" href="./css/backup.css?v=89">
+  <link rel="stylesheet" href="./css/studio.css?v=89">
+  <link rel="stylesheet" href="./css/friends.css?v=89">
+  <link rel="stylesheet" href="./css/offline.css?v=89">
+  <link rel="stylesheet" href="./css/lookup.css?v=89">
+  <link rel="stylesheet" href="./css/week.css?v=89">
+  <link rel="stylesheet" href="./css/interval.css?v=89">
+  <link rel="stylesheet" href="./css/scenery.css?v=89">
+  <link rel="stylesheet" href="./css/guide.css?v=89">
+  <link rel="stylesheet" href="./css/stamps.css?v=89">
+  <link rel="stylesheet" href="./css/months.css?v=89">
+  <link rel="stylesheet" href="./css/memory.css?v=89">
+  <link rel="stylesheet" href="./css/distance.css?v=89">
+  <link rel="stylesheet" href="./css/moonlight.css?v=89">
+  <link rel="stylesheet" href="./css/crowns.css?v=89">
+  <link rel="stylesheet" href="./css/vases.css?v=89">
+  <link rel="stylesheet" href="./css/wreath.css?v=89">
 </head>
 <body>
   <!-- 共享图标与服装图层 -->
@@ -92,6 +93,19 @@
           <circle cx="17" cy="21" r="1.7" fill="#ff8d92" stroke="#954353" stroke-width="1"/>
           <path d="M9 21h.3M24.5 21h.3M17 28v.45" fill="none" stroke="#bf795b"/>
         </g>
+      </symbol>
+      <symbol id="wreath-flower" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 19C2 18 1 9 7 6M13 19c9-1 10-10 4-13"/>
+        <path fill="#9ac89f" stroke="#46765e" stroke-width="1.1" d="M5 13q-4 0-4-4 4 0 4 4Zm14 0q4 0 4-4-4 0-4 4ZM7 16q-1-4 3-4 0 4-3 4Zm10 0q1-4-3-4 0 4 3 4Z"/>
+        <path d="M12 3c1-3 5-1 3 1 4 1 2 5-1 4 0 3-4 3-4 0-3 1-5-3-1-4-2-2 2-4 3-1Z" fill="#ffb9be" stroke-width="1.2"/>
+        <circle cx="12" cy="5.5" r="1.4" fill="#ffdc71" stroke-width=".8"/>
+        <path d="M12 19C6 12 5 24 12 19c7 5 6-7 0 0Zm0 .6-2 3m2-3 2 3" fill="#ff99b2"/>
+      </symbol>
+      <symbol id="wreath-cross" viewBox="0 0 20 20">
+        <path d="m3.5 3.5 13 13m0-13-13 13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="wreath-chevron" viewBox="0 0 20 20">
+        <path d="m6.5 2.4 7.6 7.6-7.6 7.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </symbol>
       <symbol id="book-back" viewBox="0 0 20 20">
         <path d="M12.3 4.7 7 10l5.3 5.3" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
@@ -441,6 +455,7 @@
         <div class="guide-entry">
           <p>点首页顶部的天数看手帐。翻到喜欢的日子，点照片左上角的小书签。「查找」可以按运动、伙伴或书签找回来。点「全部时间」选「小兔足迹」，就能回看第一次和第 7 天、第 30 天等留影。</p>
           <p>月记和年记点「最长连续」可以回看那几天。在放映室点「拼邮票」能做留影拼图。想定小目标可以去一周小花圃。</p>
+          <p>年记里，每个打过卡的月份都会开一朵花。点「花环」看当月最后一次打卡的穿搭，也能存成锁屏。</p>
           <div class="guide-links">
             <button type="button" data-visit="find" aria-haspopup="dialog">查找日记</button>
             <button type="button" data-visit="week" aria-haspopup="dialog">一周小花圃</button>
@@ -688,6 +703,9 @@
             </svg><span>再穿一次</span>
           </button>
           <span id="journal-worn" role="status" aria-live="polite"></span>
+          <button id="open-wreath" type="button" aria-haspopup="dialog" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#wreath-flower"/></svg><span>花环</span>
+          </button>
           <button type="button" id="open-memory" aria-haspopup="dialog" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4" fill="#fff8ec" stroke="currentColor" stroke-width="1.7"/>
               <path d="M5 7h1m3 0h1m4 0h1m3 0h1M5 17h1m3 0h1m4 0h1m3 0h1" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"/>
@@ -783,6 +801,67 @@
       <p id="journal-error" role="alert"></p>
     </div>
     <div id="journal-edit" hidden role="status" aria-live="polite"></div>
+  </dialog>
+
+  <dialog id="wreath" aria-labelledby="wreath-title" aria-describedby="wreath-tip" class="wreath-sheet">
+    <header>
+      <h2 id="wreath-title" tabindex="-1" autofocus>四季花环</h2>
+      <button type="button" id="wreath-close" aria-label="收起花环" class="wreath-x"><svg aria-hidden="true"><use href="#wreath-cross"/></svg></button>
+    </header>
+    <div id="wreath-scene">
+      <div id="wreath-art" aria-busy="false" role="img" aria-label="花环里的小兔"></div>
+      <div id="wreath-pick" role="group" aria-label="有打卡的月份"></div>
+      <button id="wreath-bunny" type="button" aria-label="看小兔闻花" hidden></button>
+      <span id="wreath-loading" role="status" hidden>在编花环…</span>
+      <button id="wreath-retry" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#wreath-flower"/></svg>
+        <span>花环还没画好</span><strong>重新画一次</strong>
+      </button>
+    </div>
+    <div class="wreath-info">
+      <div id="wreath-flip">
+        <button type="button" id="wreath-prev" aria-label="上一朵花"><svg aria-hidden="true"><use href="#wreath-chevron"/></svg></button>
+        <div aria-live="polite" aria-atomic="true">
+          <h3 id="wreath-current"></h3>
+          <p id="wreath-days"></p>
+        </div>
+        <button type="button" id="wreath-next" aria-label="下一朵花"><svg aria-hidden="true"><use href="#wreath-chevron"/></svg></button>
+      </div>
+      <p id="wreath-tip">点花看当月的小兔</p>
+      <div class="wreath-actions">
+        <button type="button" id="wreath-save" aria-haspopup="dialog" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="19" height="19" rx="3"/>
+            <path d="m3 15 5-5 10 11m-5-6 3-3 5 5"/><circle cx="15.8" cy="7.4" r="1.3"/>
+          </svg>存花环图
+        </button>
+        <button type="button" id="wreath-month" class="wreath-primary">去看月记<svg aria-hidden="true"><use href="#wreath-chevron"/></svg></button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="wreath-print" aria-labelledby="wreath-print-title" aria-describedby="wreath-print-tip" class="wreath-sheet">
+    <header>
+      <h2 id="wreath-print-title" tabindex="-1" autofocus>花环原图</h2>
+      <button type="button" id="wreath-pose">换姿势</button>
+      <button type="button" id="wreath-size">换成锁屏</button>
+      <button type="button" id="wreath-print-close" aria-label="收起原图" class="wreath-x"><svg aria-hidden="true"><use href="#wreath-cross"/></svg></button>
+    </header>
+    <div id="wreath-preview" aria-busy="false">
+      <button type="button" id="wreath-zoom" aria-haspopup="dialog" aria-label="放大看原图" disabled>
+        <img id="wreath-image" alt="" hidden draggable="false">
+      </button>
+      <span id="wreath-making" role="status" hidden>正在画…</span>
+      <button id="wreath-redraw" type="button" hidden>重新画一次</button>
+    </div>
+    <div class="wreath-info">
+      <p id="wreath-print-tip">原图开满十二朵花，长按图片可保存。</p>
+      <p id="wreath-error" role="alert"></p>
+      <div class="wreath-actions">
+        <button type="button" id="wreath-system" hidden>系统菜单</button>
+        <a id="wreath-file" class="wreath-primary" download aria-disabled="true">下载原图</a>
+      </div>
+    </div>
   </dialog>
 
   <dialog id="memory" aria-labelledby="memory-title" aria-describedby="memory-source">
@@ -1270,59 +1349,60 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./js/tailor.js?v=88"></script>
-  <script src="./js/palette.js?v=88"></script>
-  <script src="./js/outfits.js?v=88"></script>
-  <script src="./js/props.js?v=88"></script>
+  <script src="./js/tailor.js?v=89"></script>
+  <script src="./js/palette.js?v=89"></script>
+  <script src="./js/outfits.js?v=89"></script>
+  <script src="./js/props.js?v=89"></script>
   <img id="rabbit-art" src="./icons/rabbit-base.webp" alt="" aria-hidden="true" hidden>
-  <script src="./js/recess.js?v=88"></script>
-  <script src="./js/daydream.js?v=88"></script>
-  <script src="./js/tricks.js?v=88"></script>
-  <script src="./js/landscape.js?v=88"></script>
-  <script src="./js/sky-art.js?v=88"></script>
-  <script src="./js/scenery.js?v=88"></script>
-  <script src="./js/duet.js?v=88"></script>
-  <script src="./js/nuzzle.js?v=88"></script>
-  <script src="./js/crowns.js?v=88"></script>
-  <script src="./js/cheers.js?v=88"></script>
-  <script src="./js/bunny.js?v=88"></script>
-  <script src="./js/diary.js?v=88"></script>
-  <script src="./js/botany.js?v=88"></script>
-  <script src="./js/pottery.js?v=88"></script>
-  <script src="./js/shelf.js?v=88"></script>
-  <script src="./js/fauna.js?v=88"></script>
-  <script src="./js/friends.js?v=88"></script>
-  <script src="./js/sprig.js?v=88"></script>
-  <script src="./js/garden.js?v=88"></script>
-  <script src="./js/calendar-art.js?v=88"></script>
-  <script src="./js/seasons-art.js?v=88"></script>
-  <script src="./js/decals.js?v=88"></script>
-  <script src="./js/sunroom.js?v=88"></script>
-  <script src="./js/prints.js?v=88"></script>
-  <script src="./js/gif.js?v=88"></script>
-  <script src="./js/animated.js?v=88"></script>
-  <script src="./js/studio.js?v=88"></script>
-  <script src="./js/lookup.js?v=88"></script>
-  <script src="./js/week-art.js?v=88"></script>
-  <script src="./js/week.js?v=88"></script>
-  <script src="./js/post.js?v=88"></script>
-  <script src="./js/memory.js?v=88"></script>
-  <script src="./js/journal.js?v=88"></script>
-  <script src="./js/interval.js?v=88"></script>
-  <script src="./js/distance.js?v=88"></script>
-  <script src="./js/cues.js?v=88"></script>
-  <script src="./js/coach.js?v=88"></script>
-  <script src="./js/stamps.js?v=88"></script>
-  <script src="./js/months.js?v=88"></script>
-  <script src="./js/stylist.js?v=88"></script>
-  <script src="./js/pairs.js?v=88"></script>
-  <script src="./js/archive.js?v=88"></script>
-  <script src="./js/backup.js?v=88"></script>
-  <script src="./js/offline.js?v=88"></script>
-  <script src="./js/drafts.js?v=88"></script>
-  <script src="./js/keepsake.js?v=88"></script>
-  <script src="./js/guide.js?v=88"></script>
-  <script src="./js/app.js?v=88"></script>
+  <script src="./js/recess.js?v=89"></script>
+  <script src="./js/daydream.js?v=89"></script>
+  <script src="./js/tricks.js?v=89"></script>
+  <script src="./js/landscape.js?v=89"></script>
+  <script src="./js/sky-art.js?v=89"></script>
+  <script src="./js/scenery.js?v=89"></script>
+  <script src="./js/duet.js?v=89"></script>
+  <script src="./js/nuzzle.js?v=89"></script>
+  <script src="./js/crowns.js?v=89"></script>
+  <script src="./js/cheers.js?v=89"></script>
+  <script src="./js/bunny.js?v=89"></script>
+  <script src="./js/diary.js?v=89"></script>
+  <script src="./js/botany.js?v=89"></script>
+  <script src="./js/pottery.js?v=89"></script>
+  <script src="./js/shelf.js?v=89"></script>
+  <script src="./js/fauna.js?v=89"></script>
+  <script src="./js/friends.js?v=89"></script>
+  <script src="./js/sprig.js?v=89"></script>
+  <script src="./js/garden.js?v=89"></script>
+  <script src="./js/calendar-art.js?v=89"></script>
+  <script src="./js/seasons-art.js?v=89"></script>
+  <script src="./js/decals.js?v=89"></script>
+  <script src="./js/sunroom.js?v=89"></script>
+  <script src="./js/prints.js?v=89"></script>
+  <script src="./js/gif.js?v=89"></script>
+  <script src="./js/animated.js?v=89"></script>
+  <script src="./js/studio.js?v=89"></script>
+  <script src="./js/lookup.js?v=89"></script>
+  <script src="./js/week-art.js?v=89"></script>
+  <script src="./js/week.js?v=89"></script>
+  <script src="./js/post.js?v=89"></script>
+  <script src="./js/memory.js?v=89"></script>
+  <script src="./js/wreath.js?v=89"></script>
+  <script src="./js/journal.js?v=89"></script>
+  <script src="./js/interval.js?v=89"></script>
+  <script src="./js/distance.js?v=89"></script>
+  <script src="./js/cues.js?v=89"></script>
+  <script src="./js/coach.js?v=89"></script>
+  <script src="./js/stamps.js?v=89"></script>
+  <script src="./js/months.js?v=89"></script>
+  <script src="./js/stylist.js?v=89"></script>
+  <script src="./js/pairs.js?v=89"></script>
+  <script src="./js/archive.js?v=89"></script>
+  <script src="./js/backup.js?v=89"></script>
+  <script src="./js/offline.js?v=89"></script>
+  <script src="./js/drafts.js?v=89"></script>
+  <script src="./js/keepsake.js?v=89"></script>
+  <script src="./js/guide.js?v=89"></script>
+  <script src="./js/app.js?v=89"></script>
   <!-- park help begin -->
   <style>
     #park-help[hidden] { display:none!important }

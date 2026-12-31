@@ -20,6 +20,10 @@
 @media (max-width:363px) {
   #open-stamps { margin-left:-6px; }
 }
+@media (max-width:309px) {
+  .calendar-header {flex-wrap:wrap;row-gap:0;justify-content:space-between}
+  .calendar-header .month-count-pill span {display:none}
+}
 @media (max-width:344px) {
   .calendar-header:has(.back-month-btn:not(.hidden)) .month-count-pill svg { display:none; }
   .calendar-header:has(.back-month-btn:not(.hidden)) .month-count-pill { min-width:39px; justify-content:center; padding-inline:2px; }

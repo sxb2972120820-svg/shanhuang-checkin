@@ -4,6 +4,8 @@ const rabbitJournal = (() => {
 
   const $ = id => document.getElementById(id);
   const diary = rabbitDiary;
+  // 首次联网加载过程中若丢了花环脚本，日常打卡和手帐仍可使用。
+  const wreath = typeof rabbitWreath==='undefined' ? null : rabbitWreath;
   const dialog = $('journal');
   const pad = n => String(n).padStart(2,'0');
   const seasons = ['初雪','春樱','盛夏','红枫','初雪'];
@@ -605,6 +607,7 @@ const rabbitJournal = (() => {
     const today=app.getTodayKey();
     if (cursor>today) cursor=today;
     dialog.dataset.span=scope;
+    if(!year)wreath?.offer();
     if(!year&&scope!=='month')$('journal-sub').replaceChildren();
     showMark();
     if(!year&&scope!=='month'&&scope!=='find')rabbitMemory.offer(scope);
@@ -639,6 +642,7 @@ const rabbitJournal = (() => {
     }
     const prefix=cursor.slice(0,year?4:day?10:7);
     const keys=app.checkinDays().filter(key=>key.startsWith(prefix)).sort();
+    if(year)wreath?.offer(prefix,keys);
     if(year||scope==='month')rabbitMemory.offer(scope,keys);
     const info=diary.summary(keys,app.state.records,app.shiftDateKey);
     $('journal-prev').disabled=!available(pageDate(-1));
@@ -697,6 +701,7 @@ const rabbitJournal = (() => {
     app=options;
     lookup=rabbitLookup({...app,go,entry});
     rabbitMemory.bind({...app,go,pageLight});
+    wreath?.bind({...app,go});
     rabbitWeek.bind({...app,go,page,pick:key=>{cursor=key;}});
     rabbitStudio.bind({state:app.state,collection:app.collection,scene:()=>{
       if (scope==='day' && app.state.records[cursor]) {
@@ -732,6 +737,7 @@ const rabbitJournal = (() => {
       expanded='';
       forgetStyle();
       rabbitMemory.offer('closed');
+      wreath?.offer();
       lookup.clear();
       $('journal-sub').replaceChildren();
       rabbitWeek.hide();
